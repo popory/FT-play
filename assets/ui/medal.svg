@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="g" x2=".25" y2="1">
+      <stop stop-color="#fff6bd"/><stop offset=".23" stop-color="#db9a49"/>
+      <stop offset=".55" stop-color="#ffe597"/><stop offset=".72" stop-color="#8b4e23"/>
+      <stop offset=".97" stop-color="#ffcf77"/>
+    </linearGradient>
+    <path id="w" d="M49 93 30 91 15 81 31 84 9 71 20 73 4 55 11 57 3 36 12 43 16 61 28 77 45 85Z"/>
+  </defs>
+  <circle cx="50" cy="48" r="40" stroke="#0a101d" stroke-width="9" fill="none"/>
+  <circle cx="50" cy="48" r="40" stroke="url(#g)" stroke-width="6" fill="none"/>
+  <circle cx="50" cy="48" r="41" stroke="#784320" fill="none"/>
+  <circle cx="50" cy="48" r="37" stroke="#ffeb9b" fill="none"/>
+  <g stroke="#221924" stroke-width="1.4" fill="url(#g)" stroke-linejoin="round">
+    <use href="#w"/><use href="#w" transform="translate(100 0) scale(-1 1)"/>
+    <path d="M50 1 57 8 50 15 43 8Z"/>
+    <path d="M50 77 61 87 50 99 39 87Z"/>
+    <path fill="#8a2426" d="m50 80 7 7-7 8-7-8Z"/>
+  </g>
+  <path fill="#ff5142" d="M50 81 56 87 50 90 44 87Z"/>
+  <path fill="#fff8df" d="m50 82-1 5h-5Zm0-78 3 4-3 2-3-2Z"/>
+</svg>

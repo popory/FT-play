@@ -1,0 +1,76 @@
+// 유물 15종과 영웅 스킬 강화 6종. 효과의 동작은 sim/relics.js, 수치는 여기서 정한다.
+// style은 어떤 지휘에 어울리는지, needs는 부대에 그 병과가 있을 때만 나온다는 뜻이다.
+FT.RELICS = {
+  boots: {
+    name: '바람 장화', style: '교대', desc: '후퇴 명령을 받은 부대는 4초 동안 1.7배 빠르게 물러나고, 그동안 받는 피해가 절반이 됩니다.',
+    time: 4, speed: 1.7, taken: 0.5
+  },
+  drum: {
+    name: '교대의 북', style: '교대', desc: '교대하면 싸우러 들어온 부대 전원이 쉬지 않았어도 12초 동안 기세가 오릅니다. 15초에 한 번 울립니다.',
+    time: 12, cooldown: 15
+  },
+  stakes: {
+    name: '말뚝 방패', style: '사수', desc: '사수 중인 병사는 정면에서 받는 피해가 절반이 됩니다.',
+    taken: 0.5
+  },
+  thorns: {
+    name: '가시 갑옷', style: '사수', desc: '중장병을 근접 공격한 적은 그때마다 피해 8을 입습니다.',
+    damage: 8, needs: 'heavy'
+  },
+  horn: {
+    name: '선봉의 나팔', style: '돌격', desc: '돌격 명령을 받으면 5초 동안 1.4배 빨라지고, 각자의 첫 공격이 3배로 들어갑니다. 부대마다 15초에 한 번입니다.',
+    time: 5, speed: 1.4, opening: 3, cooldown: 15
+  },
+  chalice: {
+    name: '피의 잔', style: '돌격', desc: '적을 쓰러뜨린 아군은 자기 체력의 20%를 회복합니다.',
+    heal: 0.2
+  },
+  dagger: {
+    name: '뒤치기 단검', style: '측면', desc: '측면과 후면 공격이 1.5배에서 2.5배로 오릅니다. 대신 정면 공격은 0.9배가 됩니다.',
+    flank: 2.5, front: 0.9
+  },
+  laststand: {
+    name: '배수의 진', style: '포위', desc: '적에게 포위된 아군은 공격력이 2배가 됩니다.',
+    attack: 2
+  },
+  vengeance: {
+    name: '복수의 깃발', style: '포위', desc: '아군이 쓰러지면 주변 아군의 피로가 모두 사라지고 5초 동안 기세가 오릅니다.',
+    radius: 170, time: 5
+  },
+  banner: {
+    name: '왕의 깃발', style: '집결', desc: '영웅 가까이에 있는 아군은 피로가 절반만 쌓입니다.',
+    radius: 140, tire: 0.5
+  },
+  charm: {
+    name: '수호 부적', style: '집결', desc: '전투마다 치명상을 입은 아군 2명까지 체력 30%로 버팁니다. 영웅도 지켜 줍니다.',
+    count: 2, hp: 0.3
+  },
+  pierce: {
+    name: '관통 화살', style: '원거리', desc: '궁수의 화살이 적을 뚫고 지나가 뒤에 있는 적까지 셋을 맞힙니다.',
+    hits: 3, needs: 'archer'
+  },
+  frost: {
+    name: '서리 화살', style: '원거리', desc: '화살에 맞은 적은 2초 동안 이동과 공격이 40% 느려집니다.',
+    time: 2, slow: 0.4, needs: 'archer'
+  },
+  wolf: {
+    name: '외로운 늑대', style: '영웅', desc: '영웅 가까이에 아군이 없으면 영웅의 공격력이 1.6배, 받는 피해가 0.7배가 되고 피로가 쌓이지 않습니다.',
+    radius: 90, attack: 1.6, taken: 0.7
+  },
+  ember: {
+    name: '불씨 항아리', style: '난전', desc: '적이 쓰러지면 그 자리가 터져 가까운 적이 피해 15를 입습니다. 연달아 터질 수 있습니다.',
+    radius: 62, damage: 15
+  }
+};
+
+// 회전베기 강화. change의 값이 영웅의 skill 수치를 덮어쓴다. 같은 강화는 한 번만 나온다.
+FT.SKILLS = {
+  wide:  { name: '넓은 칼날', desc: '회전베기의 범위가 1.4배로 넓어집니다.', change: { radius: 100 } },
+  quick: { name: '빠른 호흡', desc: '회전베기를 9초가 아니라 6초마다 쓸 수 있고, 피로가 절반만 쌓입니다.', change: { cooldown: 6, fatigue: 6 } },
+  twice: { name: '두 번 베기', desc: '회전베기 직후 한 번 더 돌며 70%의 피해를 줍니다.', change: { twice: 0.7 } },
+  daze:  { name: '머리 울림', desc: '회전베기에 맞은 적이 1.5초 동안 기절해 방어력이 사라집니다. 보스는 0.5초만 기절합니다.', change: { stun: 1.5, bossStun: 0.5 } },
+  leech: { name: '피의 회전', desc: '회전베기로 맞힌 적 한 명마다 영웅이 체력 4%를 회복합니다.', change: { leech: 0.04 } },
+  cheer: { name: '승리의 함성', desc: '회전베기를 쓰면 주변 아군의 피로가 25 줄고 4초 동안 기세가 오릅니다.', change: { cheer: { radius: 150, fatigue: 25, time: 4 } } }
+};
+
+FT.REWARD_KINDS = { recruit: '신병', relic: '유물', skill: '스킬 강화' };

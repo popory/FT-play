@@ -1,0 +1,258 @@
+// 유닛의 판단(think)과 실행(act).
+// 판단은 약 0.2초마다, 실행은 매 틱 돌아간다.
+(function () {
+  const C = FT.CONFIG;
+  const A = C.ai;
+  const Combat = FT.Combat;
+  const AI = FT.AI = {};
+
+  AI.update = function (b, u, dt) {
+    u.thinkT -= dt;
+    if (u.thinkT <= 0) {
+      u.thinkT = 0.17 + b.rng() * 0.06;
+      if (u.team === 'ally') thinkAlly(b, u); else thinkEnemy(b, u);
+    }
+    act(b, u, dt);
+  };
+
+  // ── 목표 선택 ───────────────────────────────
+  function targetScore(b, u, e, d) {
+    let s = d;
+    const others = e.attackers - (u.target === e ? 1 : 0);
+    if (others >= A.crowdLimit) s += A.crowdPenalty;
+    if (e.state === 'retreat' || e.state === 'rest') s += A.fleePenalty;
+    if (u.target === e) s -= 25;
+    if (!u.type.ranged && d > 60 && !b.map.lineClear(u.x, u.y, e.x, e.y, 6)) s += 150;
+    if (u.team === 'ally' && u.personality === 'loyal' && FT.dist(e, b.controlled) < 130) s -= 90;
+    return s;
+  }
+
+  function pickTarget(b, u, radius, filter) {
+    let best = null, bestScore = Infinity;
+    const consider = e => {
+      if (e.dead || e.team === u.team || (filter && !filter(e))) return;
+      const d = FT.dist(u, e);
+      if (d > radius) return;
+      const s = targetScore(b, u, e, d);
+      if (s < bestScore) { bestScore = s; best = e; }
+    };
+    b.grid.near(u.x, u.y, Math.min(radius, 320), consider);
+    if (!best && radius > 320) b.units.forEach(consider);
+    return best;
+  }
+
+  const fight = (u, target, leash) => { u.target = target; u.plan = { kind: 'fight', leash }; u.state = 'engage'; };
+  const goTo = (u, x, y, stop) => { u.target = null; u.plan = { kind: 'goto', x, y, stop }; u.state = 'follow'; };
+
+  // ── 아군 ────────────────────────────────────
+  // 조작하지 않는 영웅은 항상 신중하게 행동한다.
+  AI.personalityOf = u => C.personality[u.isHero ? 'cautious' : u.personality];
+
+  function thinkAlly(b, u) {
+    const pers = AI.personalityOf(u);
+    const order = b.orders[u.squad];
+    const hp = u.hp / u.type.hp;
+    if (u.fleeing) { if (hp >= pers.returnAt) u.fleeing = false; }
+    else if (hp <= pers.retreatAt) { u.fleeing = true; b.emit({ type: 'shout', unit: u, text: '물러난다!' }); }
+
+    if (u.type.skill && u.skillCd <= 0 && u.surrounded) Combat.useSkill(b, u);
+
+    if (u.fleeing || order.name === 'retreat') return planRetreat(b, u);
+    if (u.type.heal) return planHeal(b, u, order);
+    if (order.name === 'charge') {
+      const t = pickTarget(b, u, Infinity);
+      return t ? fight(u, t) : planGather(b, u); // 싸울 적이 없으면 영웅을 따라간다
+    }
+
+    // 용맹한 병사는 가끔 명령보다 앞서 나간다.
+    if (u.personality === 'brave' && !u.isHero) {
+      if (b.time < u.brashUntil) {
+        const t = pickTarget(b, u, 260);
+        if (t) return fight(u, t);
+      } else if (u.nearD < 230 && u.nearD > 50 && b.rng() < C.brashChancePerSec * 0.2) {
+        u.brashUntil = b.time + C.brashTime;
+        b.emit({ type: 'shout', unit: u, text: '내가 간다!' });
+      }
+    }
+    if (order.name === 'hold') planHold(b, u, order); else planGather(b, u);
+  }
+
+  // 성직자는 싸우는 대신 다친 아군을 찾아 치료한다. 사수 중에는 자리에서 닿는 아군만 돌본다.
+  function planHeal(b, u, order) {
+    const lead = b.controlled, holding = order.name === 'hold';
+    const t = Combat.findWounded(b, u, holding ? Combat.rangeOf(u) : 320, a => holding || order.name === 'charge' || FT.dist(a, lead) < A.gatherLeash + 40);
+    if (t) {
+      u.target = t;
+      u.plan = { kind: 'heal', hold: holding };
+      u.state = 'engage';
+    } else if (holding) {
+      const spot = order.spots.get(u) || u;
+      goTo(u, spot.x, spot.y, 4);
+    } else if (order.name === 'charge') {
+      let near = lead, best = Infinity;
+      for (const a of b.livingAllies()) { const d = FT.dist(a, u); if (a !== u && !a.type.heal && a.squad === u.squad && d < best) { best = d; near = a; } }
+      goTo(u, near.x, near.y, 60);
+    } else {
+      const slot = b.slotFor(u);
+      goTo(u, slot.x, slot.y, 10);
+    }
+  }
+
+  function planGather(b, u) {
+    const lead = b.controlled;
+    const slot = b.slotFor(u);
+    const dLead = FT.dist(u, lead);
+    const reach = Combat.rangeOf(u);
+    // 멀리서 쏘는 적은 그 사거리만큼 먼 거리에서도 상대한다. 그러지 않으면(특히 언덕 위의 궁수에게) 맞기만 한다.
+    // 이 범위 안의 적은 영웅과 멀어지더라도 끝까지 쫓는다. 중간에 되돌아오면 궁수 앞에서 왕복만 하게 된다.
+    const zone = A.gatherRadius + (u.type.ranged ? 90 : 0);
+    const strayed = dLead >= A.gatherLeash && u.nearD >= reach + 6;
+    const t = pickTarget(b, u, u.type.ranged ? reach + 50 : 230, e =>
+      FT.dist(e, lead) < zone + (e.type.ranged ? Combat.rangeOf(e) - 100 : 0) || (!strayed && FT.dist(e, u) < 60));
+    if (t) fight(u, t); else goTo(u, slot.x, slot.y, 10);
+  }
+
+  function planHold(b, u, order) {
+    const spot = order.spots.get(u) || { x: u.x, y: u.y };
+    const t = pickTarget(b, u, Combat.rangeOf(u) + 40, e =>
+      Math.hypot(e.x - spot.x, e.y - spot.y) < Combat.reach(u, e) + (u.type.ranged ? 0 : 16));
+    // 도망치거나 밀려나 자리를 벗어났으면, 지금 닿는 적이 없는 한 자리로 돌아가는 것이 먼저다.
+    const away = Math.hypot(u.x - spot.x, u.y - spot.y) > 18;
+    if (t && (!away || FT.dist(u, t) <= Combat.reach(u, t))) return fight(u, t, { x: spot.x, y: spot.y, r: 18 });
+    goTo(u, spot.x, spot.y, 4);
+  }
+
+  // 적과 거리를 벌리고, 충분히 멀어지면 멈춰서 쉰다.
+  function planRetreat(b, u) {
+    if (u.nearD > A.retreatDist) {
+      goTo(u, u.x, u.y, 12);
+      u.state = 'rest';
+      return;
+    }
+    u.target = null;
+    u.state = 'retreat';
+    const near = u.near, camp = b.camp;
+    const toCamp = Math.atan2(camp.y - u.y, camp.x - u.x);
+    const toEnemy = Math.atan2(near.y - u.y, near.x - u.x);
+    const campD = Math.hypot(camp.x - u.x, camp.y - u.y);
+    if (campD > 60 && Math.abs(FT.angleDiff(toCamp, toEnemy)) > 1.1) {
+      u.plan = { kind: 'goto', x: camp.x, y: camp.y, stop: 40 };
+      return;
+    }
+    // 진영 쪽이 막혔으면 가장 안전한 방향을 찾는다.
+    let best = null, bestScore = u.nearD + 4;
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2;
+      const x = u.x + Math.cos(a) * 90, y = u.y + Math.sin(a) * 90;
+      if (!b.map.lineClear(u.x, u.y, x, y, u.r)) continue;
+      let gap = 400;
+      b.grid.near(x, y, 260, e => { if (!e.dead && e.team !== u.team) gap = Math.min(gap, Math.hypot(e.x - x, e.y - y)); });
+      const score = gap - Math.hypot(camp.x - x, camp.y - y) * 0.06;
+      if (score > bestScore) { bestScore = score; best = { x, y }; }
+    }
+    if (best) u.plan = { kind: 'goto', x: best.x, y: best.y, stop: 6 };
+    else fight(u, near); // 도망갈 곳이 없으면 맞서 싸운다.
+  }
+
+  // ── 적 ──────────────────────────────────────
+  function thinkEnemy(b, u) {
+    const g = b.groups[u.group];
+    if (!g.active) {
+      if (u.nearD < 230 || u.hitBy) b.activateGroup(u.group);
+      else { goTo(u, u.homeX, u.homeY, 10); return; }
+    }
+    // 방어전의 적은 군기를 노리고, 가까운 아군만 상대한다.
+    const flag = b.goal.kind === 'defend' ? b.goal : null;
+    const t = pickTarget(b, u, flag ? A.flagSight : Infinity);
+    if (t) fight(u, t); else if (flag) goTo(u, flag.x, flag.y, 40); else goTo(u, u.x, u.y, 10);
+  }
+
+  // ── 실행 ────────────────────────────────────
+  function act(b, u, dt) {
+    const p = u.plan;
+    u.wantX = u.wantY = 0;
+    if (p.kind === 'goto') {
+      const moving = AI.moveToward(b, u, p.x, p.y, p.stop, dt);
+      if (!moving && u.near && u.nearD < 300) face(u, u.near, dt);
+      return;
+    }
+    const t = u.target;
+    if (!t || t.dead) { u.thinkT = 0; return; }
+    const d = FT.dist(u, t);
+    const reach = Combat.reach(u, t);
+    const leash = p.leash || p.hold;
+
+    if (u.type.ranged) {
+      // 자리를 지키는 궁수는 다가갈 수 없으므로 사거리 끝까지 쏜다.
+      if (d <= reach * (leash ? 1 : 0.96)) {
+        face(u, t, dt);
+        if (Combat.canAttack(u)) Combat.startAttack(b, u, t, angleTo(u, t));
+        else if (!leash && !u.swing && u.nearD < 55) stepAway(b, u, u.near);
+      } else if (!leash || inLeash(u, t, leash)) AI.moveToward(b, u, t.x, t.y, reach * 0.85, dt);
+      return;
+    }
+
+    if (d <= reach) {
+      face(u, t, dt);
+      if (Combat.canAttack(u)) Combat.startAttack(b, u, t, angleTo(u, t));
+    } else if (!leash || inLeash(u, t, leash)) {
+      AI.moveToward(b, u, t.x, t.y, reach * 0.85, dt);
+      sidestep(b, u);
+    } else face(u, t, dt);
+  }
+
+  const angleTo = (u, t) => Math.atan2(t.y - u.y, t.x - u.x);
+  function face(u, t, dt) { u.facing = FT.turnToward(u.facing, angleTo(u, t), 7 * dt); }
+
+  function inLeash(u, t, l) {
+    const a = angleTo(u, t);
+    return Math.hypot(u.x + Math.cos(a) * 4 - l.x, u.y + Math.sin(a) * 4 - l.y) < l.r;
+  }
+
+  function stepAway(b, u, e) {
+    const a = Math.atan2(u.y - e.y, u.x - e.x);
+    if (b.map.isClear(u.x + Math.cos(a) * 14, u.y + Math.sin(a) * 14, u.r)) {
+      u.wantX = Math.cos(a) * 0.7;
+      u.wantY = Math.sin(a) * 0.7;
+    }
+  }
+
+  // 앞이 같은 편으로 막혔으면 옆으로 돌아 들어간다. 자연스럽게 포위가 만들어진다.
+  function sidestep(b, u) {
+    if (!u.wantX && !u.wantY) return;
+    let blocked = false;
+    const ax = u.x + u.wantX * 16, ay = u.y + u.wantY * 16;
+    b.grid.near(ax, ay, 14, o => {
+      if (o !== u && !o.dead && o.team === u.team && Math.hypot(o.x - ax, o.y - ay) < o.r + 5) blocked = true;
+    });
+    if (!blocked) return;
+    const side = u.id % 2 ? 1 : -1;
+    const wx = u.wantX * 0.35 - u.wantY * side, wy = u.wantY * 0.35 + u.wantX * side;
+    const l = Math.hypot(wx, wy);
+    u.wantX = wx / l; u.wantY = wy / l;
+  }
+
+  // 목표로 이동한다. 직선이 막히면 길찾기를 쓴다. 이동 중이면 true.
+  AI.moveToward = function (b, u, x, y, stop, dt) {
+    const d = Math.hypot(x - u.x, y - u.y);
+    if (d <= stop) { u.path = null; return false; }
+    u.pathT -= dt;
+    if (u.pathT <= 0) {
+      u.pathT = 0.35 + b.rng() * 0.25;
+      if (d < 20 || b.map.lineClear(u.x, u.y, x, y, u.r - 1)) u.path = null;
+      else u.path = b.map.findPath(u.x, u.y, x, y);
+    }
+    let tx = x, ty = y;
+    if (u.path && u.path.length) {
+      while (u.path.length > 1 &&
+        (Math.hypot(u.path[0].x - u.x, u.path[0].y - u.y) < 14 || b.map.lineClear(u.x, u.y, u.path[1].x, u.path[1].y, u.r))) u.path.shift();
+      tx = u.path[0].x; ty = u.path[0].y;
+    }
+    const l = Math.hypot(tx - u.x, ty - u.y);
+    if (l < 0.5) return false;
+    u.wantX = (tx - u.x) / l;
+    u.wantY = (ty - u.y) / l;
+    if (!u.swing) u.facing = FT.turnToward(u.facing, Math.atan2(u.wantY, u.wantX), 9 * dt);
+    return true;
+  };
+})();

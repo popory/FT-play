@@ -1,0 +1,203 @@
+// 1~10스테이지로 이어지는 한 판(런).
+// 전투 → finish → 보상 고르기(take) → 정비(move, hire, pull, leaveCamp) → 다음 스테이지 고르기(choose) → 전투
+(function () {
+  const C = FT.CONFIG.run, S = FT.CONFIG.slot;
+  const PERSONALITIES = ['brave', 'cautious', 'loyal'];
+
+  // 해금한 목록(id 배열)으로 고를 수 있는 것을 정한다. 아무것도 해금하지 않았으면 기본만 나온다.
+  FT.makePool = function (done = []) {
+    const locked = kind => FT.UNLOCKS.filter(u => u.kind === kind && !done.includes(u.id)).map(u => u.ref);
+    const open = (table, kind) => Object.keys(table).filter(k => !locked(kind).includes(k));
+    return {
+      units: open(FT.UNIT_TYPES, 'unit').filter(t => FT.UNIT_TYPES[t].cost),
+      relics: open(FT.RELICS, 'relic'),
+      parties: open(FT.PARTIES, 'party')
+    };
+  };
+
+  FT.Run = class {
+    // stage를 넘기면 그 앞까지 손실 없이 깬 것으로 치고 시작한다(확인용).
+    constructor(seed, { party = 'militia', pool = FT.makePool(), stage = 1 } = {}) {
+      this.seed = seed;
+      this.partyId = party;
+      this.pool = pool;
+      this.stage = 1;
+      this.status = 'active'; // active | won | lost
+      this.phase = 'battle';  // battle | reward | camp | choose | over
+      this.relics = [];
+      this.skills = [];
+      this.gold = C.startGold;
+      this.history = [];
+      this.party = FT.PARTIES[party].members.map(m => this.recruit(m));
+      this.setOptions();
+      while (this.stage < Math.min(stage, FT.LAST_STAGE)) this.skipStage();
+      this.phase = 'battle';
+    }
+
+    // 저장할 내용. 스테이지 후보와 전장은 시드로 다시 만들 수 있으므로 고른 번호만 남긴다.
+    toSave() {
+      const { seed, partyId, pool, stage, phase, relics, skills, gold, history, party, reward, camp } = this;
+      return { seed, partyId, pool, stage, phase, relics, skills, gold, history, party, reward, camp, option: this.option.index };
+    }
+    static restore({ option, ...fields }) {
+      const run = Object.assign(Object.create(FT.Run.prototype), fields, { status: 'active' });
+      if (run.camp && run.camp.pulls === undefined) Object.assign(run.camp, { pulls: 0, last: null }); // 뽑기가 없던 때의 저장
+      run.setOptions();
+      run.option = run.options[option] || run.options[0];
+      return run;
+    }
+
+    rng(salt) { return FT.makeRng(FT.hash(this.seed, this.stage, salt)); }
+    typeOf(m) { return FT.typeOf(m, this.skills); }
+    recruit(m) { return { level: 1, ...m, hp: FT.typeOf({ level: 1, ...m }).hp, fatigue: 0 }; }
+    get room() { return C.maxParty - this.party.length; }
+    get used() { return new Set([...this.party.map(m => m.name), ...this.history.flatMap(h => h.fallen)]); }
+
+    setOptions() {
+      this.options = FT.stageOptions(this.seed, this.stage);
+      this.option = this.options[0];
+    }
+    choose(i) { this.option = this.options[i]; }
+
+    newBattle() {
+      const def = FT.makeStage(this.seed, this.option, this.party);
+      return new FT.Battle({ ...def, relics: this.relics, skills: this.skills }, FT.hash(this.seed, this.stage, 3, this.option.index));
+    }
+
+    // 끝난 전투를 반영하고, 결과 화면에 보여줄 내용을 돌려준다.
+    finish(b) {
+      const won = b.status === 'won', o = this.option;
+      const record = {
+        stage: this.stage, goal: o.goal, tier: o.tier, boss: o.boss, won, time: b.time, gold: won ? o.gold : 0,
+        fallen: b.fallen.filter(u => !u.isHero).map(u => u.name), kills: b.enemyTotal - b.enemiesLeft(), called: b.allies.filter(u => u.summoned).length
+      };
+      this.history.push(record);
+      this.gold += record.gold;
+      this.party = b.livingAllies().filter(u => !u.summoned).map(u => ({ ...u.member, hp: u.hp, fatigue: u.fatigue })); // 지원병은 돌아간다
+      if (!won) this.status = 'lost';
+      else if (this.stage === FT.LAST_STAGE) this.status = 'won';
+      else {
+        for (const m of this.party) this.rest(m, C.heal, C.rest);
+        this.reward = this.makeReward();
+        this.phase = 'reward';
+        return record;
+      }
+      this.phase = 'over';
+      return record;
+    }
+
+    rest(m, heal, fatigue) {
+      const max = this.typeOf(m).hp;
+      m.hp = Math.min(max, m.hp + max * heal);
+      m.fatigue = Math.max(0, m.fatigue - fatigue);
+    }
+
+    // ── 보상 ──
+    // 세 장 중 두 장은 스테이지를 고를 때 약속한 종류, 한 장은 다른 종류다.
+    makeReward() {
+      const rng = this.rng(4), tier = FT.TIERS[this.option.tier], main = this.option.reward;
+      const other = FT.shuffle(rng, Object.keys(FT.REWARD_KINDS).filter(k => k !== main))[0];
+      const relics = FT.shuffle(rng, Object.keys(FT.RELICS)).filter(id =>
+        this.pool.relics.includes(id) && !this.relics.includes(id) && (!FT.RELICS[id].needs || this.party.some(m => m.type === FT.RELICS[id].needs)));
+      const skills = FT.shuffle(rng, Object.keys(FT.SKILLS)).filter(id => !this.skills.includes(id));
+      const names = this.freeNames(rng);
+      const cards = [main, main, other].map(kind => {
+        if (kind === 'relic' && relics.length) return { kind, id: relics.shift() };
+        if (kind === 'skill' && skills.length) return { kind, id: skills.shift() };
+        // 고를 유물이나 강화가 떨어져도 신병이 온다. 첫 신병은 한 레벨 높고, 어려운 곳에서는 한 명이 더 온다.
+        const level = this.stage >= 6 ? 2 : 1;
+        return { kind: 'recruit', members: [level + 1, level].slice(0, tier.recruits).map(lv => this.newcomer(rng, names, lv)) };
+      });
+      return { cards, picks: Math.min(tier.picks, cards.length) };
+    }
+
+    // 이름이 떨어지면 먼저 간 병사의 이름을 이어받은 2세가 온다.
+    freeNames(rng) {
+      const used = this.used, names = FT.shuffle(rng, FT.RECRUIT_NAMES);
+      if (this.camp) for (const o of this.camp.market) used.add(o.member.name);
+      return [...names, ...names.map(n => n + ' 2세')].filter(n => !used.has(n));
+    }
+    newcomer(rng, names, level, type = this.pool.units[Math.floor(rng() * this.pool.units.length)]) {
+      return this.recruit({ type, level, name: names.shift(), personality: PERSONALITIES[Math.floor(rng() * 3)] });
+    }
+
+    // 인원이 적은 부대에 넣는다. 자리가 없으면 금화로 바꾼다.
+    join(m) {
+      if (this.room <= 0) { this.gold += C.noRoomGold; return false; }
+      const count = s => this.party.filter(p => p.squad === s).length;
+      this.party.push({ ...m, squad: count(1) < count(2) ? 1 : 2 });
+      return true;
+    }
+
+    take(picked) {
+      for (const i of picked.slice(0, this.reward.picks)) {
+        const card = this.reward.cards[i];
+        if (card.kind === 'relic') this.relics.push(card.id);
+        else if (card.kind === 'skill') this.skills.push(card.id);
+        else card.members.forEach(m => this.join(m));
+      }
+      this.reward = null;
+      this.openCamp();
+    }
+
+    // ── 정비 ──
+    openCamp() {
+      const rng = this.rng(7), names = this.freeNames(rng);
+      const market = Array.from({ length: 3 }, () => {
+        const level = this.hiredLevel(rng), m = this.newcomer(rng, names, level);
+        return { member: m, cost: Math.round(FT.UNIT_TYPES[m.type].cost * C.priceByLevel[level - 1] / 5) * 5, sold: false };
+      });
+      this.camp = { market, pulls: 0, last: null };
+      this.phase = 'camp';
+    }
+    hiredLevel(rng) { return 1 + (rng() < (this.stage >= 5 ? 0.6 : 0.15) ? 1 : 0); }
+
+    // 용병 뽑기. 무엇이 나오는지는 시드와 몇 번째 뽑기인지로 정해지므로, 새로고침해도 결과가 바뀌지 않는다.
+    get pullCost() { return S.pull.cost + S.pull.perStage * this.stage + S.pull.step * this.camp.pulls; }
+    canPull() { return this.gold >= this.pullCost && this.room > 0; }
+    pull() {
+      if (!this.canPull()) return null;
+      const rng = this.rng(100 + this.camp.pulls), names = this.freeNames(rng), before = this.gold - this.pullCost;
+      this.gold = before;
+      this.camp.pulls++;
+      const { pick, ...spin } = FT.spinSlot(rng, this.pool.units.map(type => ({ type })));
+      const level = Math.min(FT.CONFIG.level.max, this.hiredLevel(rng) + (spin.count === 3 ? S.jackpotLevel : 0));
+      const members = Array.from({ length: spin.count }, () => this.newcomer(rng, names, level, pick.type));
+      const joined = members.filter(m => this.join(m)).map(m => m.name);
+      return (this.camp.last = { ...spin, type: pick.type, level, joined, refund: this.gold - before });
+    }
+
+    move(m) { m.squad = 3 - m.squad; }
+    canHire(i) { const o = this.camp.market[i]; return !o.sold && this.gold >= o.cost && this.room > 0; }
+    hire(i) {
+      if (!this.canHire(i)) return false;
+      const o = this.camp.market[i];
+      this.gold -= o.cost;
+      o.sold = true;
+      return this.join(o.member);
+    }
+    canTrain(m) { return m.type !== 'hero' && m.level < FT.CONFIG.level.max; }
+
+    // trainee가 있으면 그 병사를 훈련하고, 없으면 모두 쉰다.
+    leaveCamp(trainee = null) {
+      if (trainee) {
+        const before = this.typeOf(trainee).hp;
+        trainee.level++;
+        trainee.hp += this.typeOf(trainee).hp - before;
+      } else for (const m of this.party) this.rest(m, C.campHeal, 100);
+      this.camp = null;
+      this.stage++;
+      this.setOptions();
+      this.phase = 'choose';
+    }
+
+    // 확인용: 첫 후보를 손실 없이 깨고 앞에서부터 고른 것으로 친다.
+    skipStage() {
+      this.gold += this.option.gold;
+      this.reward = this.makeReward();
+      this.take([0, 1]);
+      for (let i = 0; i < 3; i++) this.hire(i);
+      this.leaveCamp(this.party.find(m => this.canTrain(m)));
+    }
+  };
+})();

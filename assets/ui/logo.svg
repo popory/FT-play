@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 266" fill="none">
+  <title>난전</title>
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff9c7"/><stop offset=".32" stop-color="#fff4bb"/>
+      <stop offset=".55" stop-color="#ffe18d"/><stop offset=".56" stop-color="#f6bf60"/>
+      <stop offset=".89" stop-color="#e99a38"/><stop offset="1" stop-color="#ffe596"/>
+    </linearGradient>
+    <linearGradient id="blade" x2="1" y2="0">
+      <stop stop-color="#78acc6"/><stop offset=".49" stop-color="#e6ffff"/>
+      <stop offset=".5" stop-color="#5983a5"/><stop offset="1" stop-color="#bbecfa"/>
+    </linearGradient>
+    <linearGradient id="scroll">
+      <stop stop-color="#081526" stop-opacity="0"/><stop offset=".22" stop-color="#0e2136"/>
+      <stop offset=".78" stop-color="#0e2136"/><stop offset="1" stop-color="#081526" stop-opacity="0"/>
+    </linearGradient>
+    <path id="letters" fill-rule="evenodd" d="
+      M43 69 L88 74 81 82 77 120 Q109 120 147 109 L146 121 Q115 136 67 144 L48 132 53 126 57 83 Z
+      M143 48 L184 55 179 65 176 92 191 89 199 81 223 97 213 105 174 108 170 151 151 162 150 133 156 62 Z
+      M74 149 L111 154 105 163 104 184 Q144 184 184 177 L195 169 217 190 205 196 Q139 194 90 205 L74 195 79 188 82 159 Z
+      M253 75 Q294 76 330 68 L342 59 365 75 356 82 319 87 313 101 348 125 340 143 303 115 Q281 138 235 151 L255 136 Q282 116 293 90 L271 94 Z
+      M371 45 L414 53 406 65 401 143 381 159 380 114 353 119 337 104 381 99 383 58 Z
+      M291 148 L330 155 324 164 323 184 Q372 184 405 177 L417 169 444 193 427 197 Q366 193 311 205 L292 194 298 187 300 159 Z"/>
+    <path id="wing" d="M226 51 199 42 170 22 181 39 213 56 190 50 200 60 218 63 203 65 212 70 230 66Z"/>
+    <path id="rule" d="M4 235 143 233 154 235 143 237ZM124 230 150 226 142 230ZM158 235 164 230 170 235 164 240Z"/>
+  </defs>
+  <g stroke="#0b172a" stroke-linejoin="round">
+    <path d="M225 17 236 18 234 53 245 67 231 191 215 219 211 192 218 68 223 50Z" fill="url(#blade)" stroke-width="6"/>
+    <path d="M226 16 235 16 232 52 223 52Z" fill="#954134" stroke-width="3"/>
+    <path d="m224 25 11-3m-11 11 10-3m-11 11 10-3" stroke="#e59542" stroke-width="3"/>
+    <g fill="url(#gold)" stroke-width="3">
+      <path d="m221 15 10-11 10 11-10 9Z"/>
+      <use href="#wing"/><use href="#wing" transform="translate(452 0) scale(-1 1)"/>
+      <path d="M226 39 241 58 225 81 210 58Z"/>
+    </g>
+    <path d="m226 47 8 11-9 14-8-14Z" stroke-width="2" fill="#de3330"/>
+    <path d="m226 50-1 9-6-1Z" fill="#fff5c9" stroke="none"/>
+    <g transform="translate(5 0) skewX(-3)">
+      <use href="#letters" transform="translate(-2 7)" stroke-width="12" fill="#0c1928"/>
+      <use href="#letters" stroke-width="12" fill="#101a29"/>
+      <use href="#letters" transform="translate(0 4)" stroke="#964e22" stroke-width="4" fill="#ac591e"/>
+      <use href="#letters" fill="url(#gold)" stroke="#fff1b4" stroke-width="2"/>
+      <path d="m53 72 31 4-22 4-7 45 4-43Zm100-21 27 6-21 4Zm-67 104 20 1-17 6-5 24Zm181-78 66-6-43 8Zm114-29 26 6-20 4Zm-78 106 22 3-19 5-4 20Z" stroke="none" fill="#fffef1"/>
+    </g>
+  </g>
+  <path fill="url(#scroll)" d="M18 218H482V252H18Z"/>
+  <g fill="#ffe399">
+    <use href="#rule"/><use href="#rule" transform="translate(500 0) scale(-1 1)"/>
+    <text x="254" y="241" text-anchor="middle" font-family="Georgia,serif" font-size="17" font-weight="bold" letter-spacing="7">NANJEON</text>
+  </g>
+  <path fill="#fffef0" d="M402 34 405 51 425 54 405 57 401 77 399 57 381 53 399 51ZM79 177 82 192 97 195 82 197 79 212 77 197 63 195 77 193Z"/>
+</svg>

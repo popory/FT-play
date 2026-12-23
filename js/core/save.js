@@ -1,0 +1,42 @@
+// 하던 판과 설정을 브라우저의 localStorage에 저장한다. 판이 끝나도 남는 기록은 meta.js에 있다.
+(function () {
+  const RUN = 'nanjeon.run', SETTINGS = 'nanjeon.settings';
+  const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } };
+  const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } };
+
+  // 손상됐거나 지금 게임에 없는 병과와 유물이 들어 있으면 쓰지 않는다.
+  const usable = d => !!d && d.v === FT.Save.VERSION && d.run.stage >= 1 && d.run.stage <= FT.LAST_STAGE &&
+    d.run.party.some(m => m.type === 'hero') && d.run.party.every(m => FT.UNIT_TYPES[m.type] && m.hp > 0) &&
+    [...d.run.relics, ...d.run.pool.relics].every(id => FT.RELICS[id]) && d.run.skills.every(id => FT.SKILLS[id]) &&
+    d.run.pool.units.every(t => FT.UNIT_TYPES[t]) && !!FT.PARTIES[d.run.partyId];
+
+  FT.Save = {
+    VERSION: 1, // 저장 형식이 바뀌면 올린다. 예전 형식은 무시한다.
+
+    // journal이 있으면 전투 도중의 상태까지 저장한다.
+    write(run, journal) { return write(RUN, { v: this.VERSION, run: run.toSave(), battle: journal ? journal.toSave() : null }); },
+    // { run, battle } 또는 null
+    read() {
+      try {
+        const d = read(RUN);
+        return usable(d) ? { run: FT.Run.restore(d.run), battle: d.battle } : null;
+      } catch (e) { return null; }
+    },
+    clear() { try { localStorage.removeItem(RUN); } catch (e) { /* 저장할 수 없는 환경 */ } }
+  };
+
+  const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  FT.Settings = {
+    volume: 0.6, muted: false, shake: !calm, contrast: 0.8,
+    load() {
+      const d = read(SETTINGS) || {};
+      if (Number.isFinite(d.contrast)) this.contrast = FT.clamp(d.contrast, 0.6, 1);
+      if (Number.isFinite(d.volume)) this.volume = FT.clamp(d.volume, 0, 1);
+      for (const k of ['muted', 'shake']) if (typeof d[k] === 'boolean') this[k] = d[k];
+    },
+    set(change) {
+      Object.assign(this, change);
+      write(SETTINGS, { volume: this.volume, muted: this.muted, shake: this.shake, contrast: this.contrast });
+    }
+  };
+})();

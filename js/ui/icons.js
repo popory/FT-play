@@ -1,0 +1,46 @@
+// 그림의 위치는 왼쪽 위부터 행 순서로 센다. 전투용 캐릭터 시트는 별도로 쓴다.
+(function () {
+  const portraits = ['hero', 'sword', 'heavy', 'archer', 'spear', 'mage', 'cleric', 'bossVarg', 'bossGordan'];
+  const treasures = [
+    'boots', 'drum', 'stakes', 'thorns',
+    'horn', 'chalice', 'dagger', 'laststand',
+    'vengeance', 'banner', 'charm', 'pierce',
+    'frost', 'wolf', 'ember', 'skill'
+  ];
+  const position = (index, columns) => {
+    const step = 100 / (columns - 1);
+    return `${index % columns * step}% ${Math.floor(index / columns) * step}%`;
+  };
+
+  // 메뉴와 지휘판에 공통으로 사용하는 문장과 기호
+  const marks = {
+    charge: 'M4 17 17 4l4-1-1 4L7 20M3 13l8 8M5 19l-2 2M4 3l4 1 3 3-3 3-3-3ZM16 13l4 4M13 21l8-8M19 19l2 2',
+    crest: 'M12 2 3 5v8l3 5 6 4 6-4 3-5V5ZM12 6l1.6 4 4.4 1-4.4 1.5L12 17l-1.6-4.5L6 11l4.4-1Z',
+    gear: 'M10 2h4l.6 3 2 .9L19 4.6l2.6 3.6-2 2.1v3.4l2 2.1-2.6 3.6-2.4-1.3-2 .9-.6 3h-4l-.6-3-2-.9L5 19.4l-2.6-3.6 2-2.1v-3.4l-2-2.1L5 4.6l2.4 1.3 2-.9ZM15.4 12a3.4 3.4 0 1 0-6.8 0 3.4 3.4 0 1 0 6.8 0',
+    book: 'M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15M6 8l3 1m-3 3 3 1m6-4 3-1m-3 5 3-1',
+    next: 'M9 5l7 7-7 7',
+    close: 'M5 5l14 14M5 19 19 5',
+    lock: 'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+    check: 'M4 12l5 5L20 6',
+    crown: 'M4 16 2 6l6 5 4-8 4 8 6-5-2 10ZM5 20h14',
+    pause: 'M8 6h1v12H8ZM15 6h1v12h-1Z'
+  };
+  FT.Icons = {
+    mark(id) {
+      return `<svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${marks[id]}"/></svg>`;
+    },
+    img(id, alt = '') {
+      const slot = treasures.indexOf(id);
+      const label = alt ? `role="img" aria-label="${alt}"` : 'aria-hidden="true"';
+      if (slot < 0) return `<span class="art empty" ${label}>×</span>`;
+      return `<span class="art" ${label} style="background-position:${position(slot, 4)}"></span>`;
+    },
+    portrait(id) {
+      const slot = portraits.indexOf(id);
+      if (slot < 0) return this.face(id);
+      return `<span class="face portrait" aria-hidden="true" style="background-position:${position(slot, 3)}"></span>`;
+    },
+    // 로컬 파일에서도 캔버스의 픽셀을 다시 읽지 않고 첫 칸을 보여 준다.
+    face(typeId) { return `<span class="face" aria-hidden="true" style="background-image:url('${FT.Sprites.portrait(typeId)}')"></span>`; }
+  };
+})();

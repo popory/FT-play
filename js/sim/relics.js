@@ -1,0 +1,105 @@
+// 부대의 성장(레벨, 스킬 강화)과 유물의 효과. combat.js와 battle.js가 정해진 순간마다 부른다.
+(function () {
+  const C = FT.CONFIG, R = FT.RELICS;
+
+  // 레벨과 스킬 강화를 반영한 병과 수치. p는 { type, level }이다.
+  const types = new Map();
+  FT.typeOf = function (p, skills = []) {
+    const base = FT.UNIT_TYPES[p.type], up = (p.level || 1) - 1, ups = p.type === 'hero' ? skills : [];
+    if (!up && !ups.length) return base;
+    const key = `${p.type}/${up}/${ups.join()}`;
+    if (!types.has(key)) {
+      const L = C.level, t = {
+        ...base, hp: Math.round(base.hp * (1 + L.hp * up)), atk: Math.round(base.atk * (1 + L.atk * up)), armor: base.armor + L.armor * up
+      };
+      if (ups.length) t.skill = Object.assign({}, base.skill, ...ups.map(id => FT.SKILLS[id].change));
+      types.set(key, t);
+    }
+    return types.get(key);
+  };
+
+  const alliesNear = (b, at, radius) => b.livingAllies().filter(u => u !== at && FT.dist(u, at) < radius);
+  const rally = (b, u, time) => {
+    u.rallyUntil = Math.max(u.rallyUntil, b.time + time);
+    b.emit({ type: 'rally', unit: u });
+  };
+
+  const Relics = FT.Relics = {
+    rally,
+
+    // 매 틱: 위치와 명령에 따라 달라지는 배율을 다시 계산한다.
+    refresh(b) {
+      if (!b.relics.size) return;
+      const hero = b.hero;
+      b.alone = b.has('wolf') && !hero.dead && !alliesNear(b, hero, R.wolf.radius).length;
+      for (const u of b.allies) {
+        if (u.dead) continue;
+        const o = b.orders[u.squad], m = u.boost;
+        m.speed = b.time < o.hasteUntil ? o.haste : 1;
+        m.attack = u.surrounded && b.has('laststand') ? R.laststand.attack : 1;
+        m.tire = b.has('banner') && FT.dist(u, hero) < R.banner.radius ? R.banner.tire : 1;
+        if (u === hero && b.alone) { m.attack *= R.wolf.attack; m.tire = 0; }
+      }
+    },
+
+    // 때린 방향과 유물에 따른 피해 배율
+    hitMult(b, attacker, target, flank) {
+      let m = flank ? C.combat.flankMult : 1;
+      if (attacker.team === 'ally') {
+        if (b.has('dagger')) m = flank ? R.dagger.flank : R.dagger.front;
+        if (attacker.opening) { attacker.opening = false; m *= R.horn.opening; }
+      } else {
+        const o = b.orders[target.squad];
+        if (!flank && o.name === 'hold' && b.has('stakes') && target !== b.controlled && !target.fleeing) m *= R.stakes.taken;
+        if (o.name === 'retreat' && b.has('boots') && b.time < o.hasteUntil) m *= R.boots.taken;
+        if (target === b.hero && b.alone) m *= R.wolf.taken;
+      }
+      return m;
+    },
+
+    afterHit(b, attacker, target, melee) {
+      if (melee && target.typeId === 'heavy' && !attacker.dead && b.has('thorns')) FT.Combat.hurt(b, target, attacker, R.thorns.damage);
+    },
+
+    // 쓰러질 아군을 부적이 살리면 true
+    saves(b, u) {
+      if (u.team !== 'ally' || u.summoned || !b.has('charm') || b.charmUsed >= R.charm.count) return false;
+      b.charmUsed++;
+      u.hp = Math.round(u.type.hp * R.charm.hp);
+      b.emit({ type: 'shout', unit: u, text: '부적이 지켰다!' });
+      return true;
+    },
+
+    onDeath(b, killer, dead) {
+      if (dead.team === 'ally') {
+        if (b.has('vengeance')) for (const u of alliesNear(b, dead, R.vengeance.radius)) { u.fatigue = 0; rally(b, u, R.vengeance.time); }
+        return;
+      }
+      if (killer.team !== 'ally') return;
+      if (b.has('chalice') && !killer.dead) FT.Combat.heal(b, killer, killer.type.hp * R.chalice.heal);
+      if (b.has('ember')) {
+        b.emit({ type: 'blast', x: dead.x, y: dead.y, radius: R.ember.radius });
+        for (const e of b.units) if (e.team === 'enemy' && !e.dead && FT.dist(e, dead) < R.ember.radius + e.r) FT.Combat.hurt(b, killer, e, R.ember.damage);
+      }
+    },
+
+    // 같은 명령을 다시 내려서는 효과가 새로 생기지 않는다.
+    onOrder(b, squad, before, order, members) {
+      if (before.name === order.name) { order.haste = before.haste; order.hasteUntil = before.hasteUntil; return; }
+      if (order.name === 'retreat' && b.has('boots')) { order.haste = R.boots.speed; order.hasteUntil = b.time + R.boots.time; }
+      if (order.name === 'charge' && b.has('horn') && b.time >= b.hornReady[squad]) {
+        b.hornReady[squad] = b.time + R.horn.cooldown;
+        order.haste = R.horn.speed;
+        order.hasteUntil = b.time + R.horn.time;
+        for (const u of members) u.opening = true;
+        b.emit({ type: 'shout', unit: members[0] || b.hero, text: '돌격이다!' });
+      }
+    },
+
+    onRotate(b, squad) {
+      if (!b.has('drum') || b.time < b.drumReady) return;
+      b.drumReady = b.time + R.drum.cooldown;
+      for (const u of b.livingAllies()) if (u.squad === squad && u !== b.controlled) rally(b, u, R.drum.time);
+    }
+  };
+})();

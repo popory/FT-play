@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 66" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#fff4bf"/><stop offset=".43" stop-color="#ffdc85"/>
+      <stop offset=".52" stop-color="#ffcf69"/><stop offset="1" stop-color="#d7943c"/>
+    </linearGradient>
+    <g id="end">
+      <path d="m1 33 16-7 11-15 7 22-7 22-11-15Z" fill="#142239" stroke="#f6d18b"/>
+      <path d="m8 33 15-3 5-11 6 14-6 14-5-11Z" fill="url(#brass)"/>
+      <path d="m25 33 3-7 3 7-3 7Z" fill="#953925"/>
+      <path d="M37 16 46 31 74 33 46 35 37 50 41 33Z" fill="#995020"/>
+      <path d="M51 29 59 20 103 16 61 22Z M51 37 59 46 103 50 61 44Z" fill="#b7732a"/>
+    </g>
+  </defs>
+  <path d="M18 33 34 2H326L342 33 326 64H34Z" fill="#472817" stroke="#0b1727" stroke-width="3"/>
+  <path d="M19 32 35 3H325L341 32 325 61H35Z" fill="url(#brass)" stroke="#fff0ae" stroke-width="2"/>
+  <path d="M27 32 39 8H321L333 32 321 56H39Z" fill="none" stroke="#905022"/>
+  <path d="M43 10H317" stroke="#fff7cd" stroke-width="2"/>
+  <use href="#end"/><use href="#end" transform="translate(360 0) scale(-1 1)"/>
+</svg>

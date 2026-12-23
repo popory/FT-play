@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>난전</title>
+  <link rel="preload" as="image" href="assets/characters/portraits.png">
+  <link rel="preload" as="image" href="assets/ui/treasures.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/interface.css">
+</head>
+<body class="modal">
+  <canvas id="view"></canvas>
+
+  <div id="hud">
+    <section id="me" class="panel">
+      <header><span id="me-face"></span><b id="me-name"></b><span id="me-type"></span><strong id="me-alert" hidden>포위! 방어 절반</strong></header>
+      <div class="stat"><label>체력</label><div class="bar hp big"><em id="me-hp"></em></div><span id="me-hp-text"></span></div>
+      <div class="stat"><label>피로</label><div class="bar ft big"><em id="me-ft"></em></div><span id="me-ft-text"></span></div>
+      <div id="me-skill"><kbd>E</kbd><span id="me-skill-text"></span><i id="recharge" aria-hidden="true"></i></div>
+      <div id="me-ground" hidden></div>
+      <div id="me-relics" hidden></div>
+    </section>
+
+    <section id="goal" class="panel">
+      <span id="boss-face" hidden></span>
+      <div class="goal-top"><i id="goal-stage"></i><b id="goal-name"></b><time id="clock"></time><button id="pause" data-icon="pause" title="일시정지 (P)" aria-label="일시정지"></button></div>
+      <div class="bar goal"><em id="goal-fill"></em></div>
+      <span id="goal-count"></span><strong id="goal-alert" hidden></strong>
+    </section>
+
+    <div id="right-wing">
+      <section id="map" class="panel"><canvas id="minimap" width="384" height="256"></canvas></section>
+      <section id="slot" class="panel" title="적을 쓰러뜨리면 찹니다. 내 부대 병사와 같은 지원병이 와서 잠시 싸우고 돌아갑니다.">
+        <div id="slot-reels" class="reels"></div>
+        <div class="bar"><em id="slot-fill"></em></div>
+        <button id="summon"><kbd>F</kbd><b>소환</b><span id="slot-text"></span></button>
+      </section>
+    </div>
+
+    <div id="toast" aria-live="polite"></div>
+    <div id="danger"></div>
+
+    <div id="unit-info" hidden aria-hidden="true"></div>
+    <div id="bottom">
+      <section id="squad1" class="panel squad">
+        <header><b>1군</b><span id="squad1-count"></span><em id="squad1-chip" class="chip" hidden></em><strong id="squad1-order"></strong></header>
+        <div id="squad1-list" class="cards"></div>
+      </section>
+      <section id="command" class="panel">
+        <div id="targets"><kbd>Q</kbd>
+          <button data-target="1">1군</button><button data-target="2">2군</button><button data-target="0">전체</button>
+          <button id="rotate" title="지친 부대를 물리고 쉬던 부대를 넣습니다"><kbd>R</kbd>교대</button>
+        </div>
+        <div id="orders"></div>
+      </section>
+      <section id="squad2" class="panel squad">
+        <header><b>2군</b><span id="squad2-count"></span><em id="squad2-chip" class="chip" hidden></em><strong id="squad2-order"></strong></header>
+        <div id="squad2-list" class="cards"></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="banner" aria-live="polite"><b></b><span></span></div>
+  <div id="loading" hidden>전투를 되살리는 중 <b id="loading-text"></b></div>
+  <pre id="debug" hidden></pre>
+
+  <div id="paused" hidden>
+    <b>일시정지</b><span>명령, 대상, 조작 캐릭터를 바꿀 수 있습니다.</span>
+    <button id="resume" class="primary"><kbd>P</kbd> 계속</button>
+    <div class="settings"></div>
+    <button id="leave-battle" class="plain">저장하고 처음으로</button>
+  </div>
+
+  <div id="title" class="dialog">
+    <div class="title-rim" aria-hidden="true"></div>
+    <div class="motes" aria-hidden="true"></div>
+    <h1 id="title-name"></h1>
+    <div class="title-menu">
+      <div id="title-saved" hidden>
+        <p><b id="saved-where"></b><span id="saved-what"></span></p>
+        <button id="continue" class="primary">이어하기</button>
+      </div>
+      <button id="party-preview" aria-haspopup="dialog" aria-controls="company">
+        <span class="faces"></span><b></b><i data-icon="next"></i>
+      </button>
+      <button id="start" class="primary">원정 시작</button>
+      <p id="title-note" class="note" hidden></p>
+    </div>
+    <nav aria-label="게임 메뉴">
+      <button aria-haspopup="dialog" aria-controls="guide"><i data-icon="book"></i>조작법</button>
+      <button aria-haspopup="dialog" aria-controls="collection"><i data-icon="crest"></i>해금 도감 <i id="title-unlock-count"></i></button>
+      <button aria-haspopup="dialog" aria-controls="options"><i data-icon="gear"></i>설정</button>
+    </nav>
+    <dialog id="company" class="sheet" aria-labelledby="company-heading">
+      <button class="close" aria-label="닫기" data-icon="close"></button>
+      <h1 id="company-heading">시작 부대</h1>
+      <div id="title-parties"></div>
+      <div class="foot-row">
+        <label for="seed">원정 시드</label><input id="seed" inputmode="numeric" maxlength="10" placeholder="무작위" autocomplete="off">
+      </div>
+    </dialog>
+    <dialog id="options" class="sheet" aria-labelledby="options-heading">
+      <button class="close" aria-label="닫기" data-icon="close"></button>
+      <h1 id="options-heading">환경 설정</h1>
+      <div class="settings"></div>
+    </dialog>
+    <dialog id="collection" class="sheet" aria-labelledby="collection-heading">
+      <button class="close" aria-label="닫기" data-icon="close"></button>
+      <h1 id="collection-heading">해금 도감</h1>
+      <ul id="title-unlocks"></ul>
+    </dialog>
+    <dialog id="guide" class="sheet" aria-labelledby="guide-heading">
+      <button class="close" aria-label="닫기" data-icon="close"></button>
+      <h1 id="guide-heading">조작법과 전투 요령</h1>
+        <p>전투에서 이기면 보상을 고르고 부대를 정비합니다. 쓰러진 병사는 돌아오지 않고, 로웬이 쓰러지면 처음부터 다시 시작합니다.</p>
+        <dl class="keys">
+          <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>이동 (방향키도 가능)</dd>
+          <dt><kbd>Space</kbd></dt><dd>공격, 누르고 있으면 연속 공격</dd>
+          <dt><kbd>E</kbd></dt><dd>영웅 스킬 회전베기</dd>
+          <dt><kbd>Tab</kbd></dt><dd>조작할 아군 바꾸기</dd>
+          <dt><kbd>Q</kbd></dt><dd>명령 대상 바꾸기: 1군, 2군, 전체</dd>
+          <dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></dt><dd>돌격, 집결, 사수, 후퇴</dd>
+          <dt><kbd>R</kbd></dt><dd>교대: 지친 부대를 물리고 쉬던 부대 투입</dd>
+          <dt><kbd>F</kbd></dt><dd>소환 슬롯: 내 부대의 얼굴로 지원병 부르기</dd>
+          <dt><kbd>P</kbd><kbd>Esc</kbd></dt><dd>일시정지 (정지 중 명령 가능)</dd>
+          <dt><kbd>M</kbd></dt><dd>소리 끄기와 켜기</dd>
+        </dl>
+        <div class="status-key" aria-label="병사 머리 위 상태 표시">
+          <span><i>›‹</i>포위</span><span><i>✦</i>기절</span><span><i>✳</i>서리</span><span><i>⧖</i>탈진</span>
+        </div>
+        <ul class="tips">
+          <li>부대에 “지침”이 뜨면 R로 교대하세요. 후방에서 다 쉬고 돌아온 병사는 “기세”가 올라 8초 동안 강해집니다.</li>
+          <li>적을 쓰러뜨리면 소환 슬롯이 찹니다. 같은 얼굴이 나온 수만큼 그 병사가 옵니다.</li>
+          <li>적의 옆과 뒤를 치면 피해가 1.5배입니다.</li>
+          <li>적 3명에게 둘러싸이면 방어력이 절반이 됩니다. 적도 마찬가지입니다.</li>
+        </ul>
+    </dialog>
+  </div>
+
+  <div id="brief" class="dialog" hidden>
+    <div class="sheet">
+      <ol id="brief-track" class="track"></ol>
+      <div id="brief-lineup" class="lineup"></div>
+      <div id="brief-stage" class="stage-no"></div>
+      <h1 id="brief-title"></h1>
+      <p id="brief-goal"></p>
+      <dl id="brief-rows" class="rows"></dl>
+      <p id="brief-tip" class="warn" hidden></p>
+      <button id="fight" class="primary">출전</button>
+    </div>
+  </div>
+
+  <div id="result" class="dialog" hidden>
+    <div class="sheet">
+      <div id="result-stage" class="stage-no"></div>
+      <div class="emblem" data-icon="crown"></div>
+      <h1>승리</h1>
+      <dl id="result-rows" class="rows"></dl>
+      <p id="result-note"></p>
+      <button id="next" class="primary">보상 고르기</button>
+    </div>
+  </div>
+
+  <div id="reward" class="dialog" hidden>
+    <div class="sheet wide">
+      <h1>전리품 선택</h1>
+      <p id="reward-sub"></p>
+      <div id="reward-cards" class="picks"></div>
+      <button id="take" class="primary">받기</button>
+    </div>
+  </div>
+
+  <div id="camp" class="dialog" hidden>
+    <div class="sheet wide">
+      <div class="camp-top"><h1>부대 정비</h1><span id="camp-size"></span><b id="camp-gold"></b></div>
+      <div class="camp-grid">
+        <section><h2 class="s1">1군 <i id="camp-n1"></i></h2><div id="camp-1" class="troop"></div></section>
+        <section><h2 class="s2">2군 <i id="camp-n2"></i></h2><div id="camp-2" class="troop"></div></section>
+        <section class="market">
+          <h2>용병 뽑기</h2>
+          <div id="camp-slot">
+            <div id="camp-reels" class="reels"></div>
+            <button id="pull" data-act="pull" data-focus="pull"><kbd>F</kbd><b id="pull-name"></b><span id="pull-cost"></span></button>
+            <p id="pull-text" aria-live="polite"></p>
+          </div>
+          <h2>골라서 고용</h2>
+          <div id="market"></div>
+        </section>
+        <section class="night">
+          <h2>야영 계획</h2>
+          <div class="acts">
+            <button id="act-rest"><b>휴식</b><span>전원 체력 50% 회복, 피로 0</span></button>
+            <button id="act-train"><b>훈련</b><span>병사 한 명 레벨 +1</span></button>
+          </div>
+          <div id="camp-owned"></div>
+        </section>
+      </div>
+      <button id="leave" class="primary">정비 마치기</button>
+    </div>
+  </div>
+
+  <div id="choose" class="dialog" hidden>
+    <div class="sheet wide">
+      <ol id="choose-track" class="track"></ol>
+      <h1>다음 전장 선택</h1>
+      <p>어려운 곳일수록 보상이 좋습니다. 부대에 맞는 곳을 고르세요.</p>
+      <div id="choose-cards" class="picks"></div>
+      <button id="go" class="primary">출전</button>
+    </div>
+  </div>
+
+  <div id="over" class="dialog" hidden>
+    <div class="sheet">
+      <ol id="over-track" class="track"></ol>
+      <div id="over-emblem" class="emblem"></div>
+      <h1 id="over-title"></h1>
+      <p id="over-sub"></p>
+      <dl id="over-rows" class="rows"></dl>
+      <div id="over-unlocks" hidden></div>
+      <button id="again" class="primary">처음으로</button>
+    </div>
+  </div>
+
+  <script src="js/data/config.js"></script>
+  <script src="js/data/units.js"></script>
+  <script src="js/data/relics.js"></script>
+  <script src="js/data/unlocks.js"></script>
+  <script src="js/data/stages.js"></script>
+  <script src="js/data/sounds.js"></script>
+  <script src="js/core/util.js"></script>
+  <script src="js/core/meta.js"></script>
+  <script src="js/core/save.js"></script>
+  <script src="js/sim/map.js"></script>
+  <script src="js/sim/mapgen.js"></script>
+  <script src="js/sim/goals.js"></script>
+  <script src="js/sim/relics.js"></script>
+  <script src="js/sim/combat.js"></script>
+  <script src="js/sim/ai.js"></script>
+  <script src="js/sim/slot.js"></script>
+  <script src="js/sim/boss.js"></script>
+  <script src="js/sim/battle.js"></script>
+  <script src="js/sim/stage.js"></script>
+  <script src="js/sim/run.js"></script>
+  <script src="js/sim/journal.js"></script>
+  <script src="js/ui/sound.js"></script>
+  <script src="js/ui/sprites.js"></script>
+  <script src="js/ui/icons.js"></script>
+  <script src="js/ui/reels.js"></script>
+  <script src="js/ui/terrain.js"></script>
+  <script src="js/ui/renderer.js"></script>
+  <script src="js/ui/hud.js"></script>
+  <script src="js/ui/screens.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

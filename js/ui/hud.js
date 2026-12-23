@@ -1,0 +1,239 @@
+// HUD와 안내·일시정지·결과 창. 글자가 많은 부분은 캔버스 대신 HTML로 그린다.
+(function () {
+  const $ = id => document.getElementById(id);
+  const pct = v => `${Math.round(FT.clamp(v, 0, 1) * 100)}%`;
+
+  FT.Hud = class {
+    // actions: { order(name), target(n), rotate(), summon(), control(unit) }
+    constructor(actions) {
+      this.actions = actions;
+      this.timer = 0;
+      window.addEventListener('resize', () => this.inspect(null));
+      const box = $('orders');
+      const badges = { charge: 'laststand', gather: 'banner', hold: 'stakes', retreat: 'boots' };
+      this.orderBtns = {};
+      for (const [name, o] of Object.entries(FT.ORDERS)) {
+        const btn = document.createElement('button');
+        btn.className = 'order';
+        btn.innerHTML = `${FT.Icons.img(badges[name])}<kbd>${o.key}</kbd><b>${o.name}</b><small>${o.hint}</small>`;
+        btn.title = o.hint;
+        btn.onclick = () => actions.order(name);
+        box.appendChild(btn);
+        this.orderBtns[name] = btn;
+      }
+      this.targetBtns = [...document.querySelectorAll('#targets button[data-target]')];
+      this.targetBtns.forEach(btn => { btn.onclick = () => actions.target(Number(btn.dataset.target)); });
+      $('rotate').onclick = () => actions.rotate();
+      $('summon').onclick = () => actions.summon();
+      this.reels = new FT.Reels($('slot-reels'));
+      // HUD 버튼이 포커스를 가져가면 Space 공격이 버튼 클릭이 되므로 막는다.
+      $('hud').addEventListener('mousedown', e => e.preventDefault());
+    }
+
+    setBattle(b) {
+      this.inspect(null);
+      this.b = b;
+      this.cards = new Map();
+      for (const s of [1, 2]) {
+        const own = b.allies.filter(a => !a.summoned), list = $(`squad${s}-list`), members = own.filter(a => a.squad === s);
+        list.innerHTML = '';
+        list.classList.toggle('many', own.length > 8);
+        for (const u of members) {
+          const el = document.createElement('button');
+          el.className = 'card';
+          el.setAttribute('aria-label', `${u.name} (${u.type.name} 레벨 ${u.level}, ${FT.AI.personalityOf(u).name}) 조작하기`);
+          el.onpointerenter = e => { if (e.pointerType === 'mouse') this.inspect(u, el); };
+          el.onpointerleave = el.onblur = () => { if (this.inspected === u) this.inspect(null); };
+          el.onfocus = () => { if (el.matches(':focus-visible')) this.inspect(u, el); };
+          el.innerHTML = `${FT.Icons.portrait(u.typeId)}<span class="who"><b>${u.name}</b><i>${u.type.name}${u.level > 1 ? ' ' + u.level : ''}</i></span>
+            <span class="bar hp"><em></em></span><span class="bar ft"><em></em></span>
+            <span class="foot"><i class="pers">${FT.AI.personalityOf(u).name}</i><i class="state"></i></span>`;
+          el.onclick = () => this.actions.control(u);
+          list.appendChild(el);
+          this.cards.set(u, { el, hp: el.querySelector('.hp em'), ft: el.querySelector('.ft em'), state: el.querySelector('.state') });
+        }
+      }
+      const boss = b.def.boss;
+      $('boss-face').hidden = !boss;
+      $('boss-face').innerHTML = boss ? FT.Icons.portrait(boss) : '';
+      $('goal-name').textContent = FT.GOALS[b.goal.kind].name;
+      $('goal').classList.toggle('place', !!FT.GOALS[b.goal.kind].radius);
+      $('goal-stage').textContent = `${b.def.n} / ${FT.LAST_STAGE}`;
+      $('me-relics').hidden = !b.relics.size;
+      $('me-relics').innerHTML = [...b.relics].map(id => `<span title="${FT.RELICS[id].name}: ${FT.RELICS[id].desc}">${FT.Icons.img(id, FT.RELICS[id].name)}</span>`).join('');
+      this.faces = [...new Set(b.slot.faces.map(f => f.type))];
+      this.reels.set(null, this.faces);
+      this.told = false;
+      this.left = null;
+      this.update();
+    }
+
+    tick(dt) {
+      const p = this.b.slot.spin;
+      if (p && (p !== this.reels.spin || !this.rolled)) {
+        if (p !== this.reels.spin) this.reels.set(p, this.faces);
+        this.rolled = this.reels.draw(this.b.time - p.from);
+      }
+      this.timer -= dt;
+      if (this.timer <= 0) { this.update(); this.hint(); }
+    }
+
+    // 놓치기 쉬운 두 가지를 알려준다: 슬롯이 처음 찼을 때, 자리만 지켜서 남은 적과 끝이 나지 않을 때
+    hint() {
+      const b = this.b, left = b.enemiesLeft();
+      if (b.status !== 'playing') return;
+      if (b.canSummon && !b.slot.used && !this.told) { this.told = true; this.toast('소환 준비! F를 누르면 지원병이 옵니다'); }
+      if (left !== this.left) { this.left = left; this.leftAt = b.time; }
+      const still = [1, 2].every(s => ['hold', 'retreat'].includes(b.orders[s].name)) && b.groups.every(g => g.active || g.advanceAt === Infinity);
+      if (b.goal.kind === 'annihilate' && still && b.time - this.leftAt > 20) {
+        this.leftAt = b.time;
+        this.toast('남은 적이 다가오지 않습니다. 1번 돌격으로 끝내세요');
+      }
+    }
+
+    update() {
+      this.timer = 0.08;
+      const b = this.b, c = b.controlled;
+      const F = FT.CONFIG.fatigue;
+
+      if (this.portrait !== c.typeId) {
+        this.portrait = c.typeId;
+        $('me-face').innerHTML = FT.Icons.portrait(c.typeId);
+      }
+      $('me-name').textContent = c.name;
+      $('me-type').textContent = `${c.squad}군 ${c.type.name}`;
+      $('me-hp').style.width = pct(c.hp / c.type.hp);
+      $('me-hp-text').textContent = `${Math.ceil(c.hp)} / ${c.type.hp}`;
+      $('me-ft').style.width = pct(c.fatigue / 100);
+      $('me-ft-text').textContent = c.fatigue >= F.exhausted ? '탈진: 공격·이동 절반' : c.fatigue >= F.tired ? '지침: 공격 느려짐' : `${Math.round(c.fatigue)}`;
+      const sk = c.type.skill;
+      $('recharge').hidden = !sk;
+      if (sk) $('recharge').style.setProperty('--ready', pct(1 - c.skillCd / sk.cooldown));
+      $('me-skill').classList.toggle('off', !sk || c.skillCd > 0);
+      $('me-skill-text').textContent = !sk ? '고유 스킬 없음' : c.skillCd > 0 ? `${sk.name} ${Math.ceil(c.skillCd)}초` : `${sk.name} 준비됨`;
+      $('me-alert').hidden = !c.surrounded;
+      $('danger').classList.toggle('on', !c.dead && c.hp < c.type.hp * 0.3);
+      const ground = [
+        c.ground === FT.TILE.FOREST ? '수풀: 이동 느려짐' : c.ground === FT.TILE.HILL ? '언덕: 원거리 사거리 증가' : '',
+        c === b.hero && b.alone ? '외로운 늑대: 공격력 증가' : ''
+      ].filter(Boolean).join(' · ');
+      $('me-ground').hidden = !ground;
+      $('me-ground').textContent = ground;
+
+      const goal = FT.GOALS[b.goal.kind].progress(b);
+      $('goal-count').textContent = goal.text;
+      $('goal-fill').style.width = pct(goal.value);
+      $('goal-alert').hidden = !goal.alert;
+      $('goal-alert').textContent = goal.alert || '';
+      $('clock').textContent = clock(b.time);
+
+      this.updateSlot();
+      for (const s of [1, 2]) {
+        const members = b.allies.filter(u => u.squad === s && !u.summoned), called = b.allies.filter(u => u.squad === s && u.summoned && !u.dead).length;
+        $(`squad${s}-order`).textContent = FT.ORDERS[b.orders[s].name].name;
+        $(`squad${s}-count`).textContent = `${members.filter(u => !u.dead).length} / ${members.length}명${called ? ` +지원 ${called}` : ''}`;
+        $(`squad${s}`).classList.toggle('selected', b.orderTarget === s || b.orderTarget === 0);
+        this.updateChip(s);
+      }
+      $('rotate').classList.toggle('urge', this.shouldRotate());
+      const cur = b.orderTarget ? [b.orders[b.orderTarget].name] : [b.orders[1].name, b.orders[2].name];
+      for (const [name, btn] of Object.entries(this.orderBtns)) btn.classList.toggle('on', cur.includes(name));
+      for (const btn of this.targetBtns) btn.classList.toggle('on', Number(btn.dataset.target) === b.orderTarget);
+
+      for (const [u, card] of this.cards) {
+        const hp = u.hp / u.type.hp;
+        card.hp.style.width = pct(hp);
+        card.hp.className = hp > 0.4 ? '' : hp > 0.2 ? 'warn' : 'bad';
+        card.ft.style.width = pct(u.fatigue / 100);
+        card.ft.className = u.fatigue >= F.exhausted ? 'bad' : u.fatigue >= F.tired ? 'warn' : '';
+        card.state.textContent = u.dead ? '전사' : u === c ? '조작 중' : u.surrounded ? '포위!' : b.time < u.rallyUntil ? '기세' : FT.STATE_NAMES[u.state];
+        card.el.classList.toggle('dead', u.dead);
+        card.el.classList.toggle('mine', u === c);
+        card.el.classList.toggle('danger', !u.dead && u.surrounded);
+        card.el.classList.toggle('rally', !u.dead && b.time < u.rallyUntil);
+      }
+      this.refreshInfo();
+    }
+
+    // 선택하기 전에 조작 대상의 현재 체력과 상태를 확인한다.
+    inspect(unit, button) {
+      const tip = $('unit-info');
+      this.inspected = unit;
+      tip.hidden = !unit;
+      if (!unit) return;
+      tip.innerHTML = `${FT.Icons.portrait(unit.typeId)}
+        <b>${unit.name} · ${unit.type.name} Lv.${unit.level}</b>
+        <span>${FT.AI.personalityOf(unit).name} · <i></i></span>
+        <span class="vitals"></span>`;
+      const rect = button.getBoundingClientRect();
+      const middle = Math.max(132, Math.min(innerWidth - 132, rect.left + rect.width / 2));
+      tip.style.left = `${middle}px`;
+      tip.style.bottom = `${innerHeight - $('bottom').getBoundingClientRect().top + 7}px`;
+      this.refreshInfo();
+    }
+
+    refreshInfo() {
+      const u = this.inspected;
+      if (!u) return;
+      const tip = $('unit-info');
+      tip.querySelector('i').textContent = this.cards.get(u).state.textContent;
+      tip.querySelector('.vitals').textContent = `체력 ${Math.ceil(Math.max(0, u.hp))}/${u.type.hp}  ·  피로 ${Math.round(u.fatigue)}`;
+    }
+
+    updateSlot() {
+      const b = this.b, s = b.slot, p = s.spin, need = b.summonCost, busy = p && !p.done;
+      const fresh = p && p.done && b.time < p.from + p.stops[2] + 3; // 결과를 잠시 보여준다
+      $('slot-text').textContent = !s.faces.length ? '부를 병사 없음' : busy ? '도는 중'
+        : fresh ? `${FT.UNIT_TYPES[p.pick.type].name} ${p.count}명 합류` : b.canSummon ? '준비됨' : `${Math.min(s.charge, need)} / ${need}`;
+      $('slot-fill').style.width = pct(busy ? 1 : s.charge / need);
+      $('slot').classList.toggle('ready', b.canSummon);
+      $('slot').classList.toggle('off', !s.faces.length);
+    }
+
+    // 부대 이름 옆에 교대할 때를 알려주는 표시
+    updateChip(s) {
+      const st = this.b.squadStatus(s), S = FT.CONFIG.squad, chip = $(`squad${s}-chip`);
+      const rear = this.b.orders[s].name === 'retreat';
+      const [text, kind] = !st ? ['', '']
+        : rear ? (st.fatigue <= S.ready ? ['회복됨', 'ready'] : ['쉬는 중', 'rest'])
+        : st.fatigue >= S.tired ? ['지침', 'tired'] : ['', ''];
+      chip.hidden = !text;
+      chip.textContent = text;
+      chip.className = `chip ${kind}`;
+    }
+
+    // 싸우는 부대가 지쳤고, 대신 들어갈 부대가 준비됐는가
+    shouldRotate() {
+      const b = this.b, S = FT.CONFIG.squad;
+      return [1, 2].some(s => {
+        const me = b.squadStatus(s), other = b.squadStatus(3 - s);
+        return me && other && b.orders[s].name !== 'retreat' && me.fatigue >= S.tired && other.fatigue < S.tired;
+      });
+    }
+
+    toast(text) {
+      $('toast').textContent = text;
+      replay($('toast'), 'show');
+    }
+
+    // 보스 안내는 목표판 아래에 초상화와 함께 띄운다.
+    banner(title, sub = '', kind = '', boss = null) {
+      const el = $('banner');
+      el.querySelector('.portrait')?.remove();
+      if (boss) el.firstChild.insertAdjacentHTML('afterend', FT.Icons.portrait(boss));
+      el.firstChild.textContent = title;
+      el.lastChild.textContent = sub;
+      el.className = kind;
+      replay(el, 'show');
+    }
+    clearBanner() { $('banner').className = ''; }
+  };
+
+  function replay(el, cls) { // CSS 애니메이션을 처음부터 다시 튼다
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+  function clock(t) { return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; }
+  FT.clockText = clock;
+})();

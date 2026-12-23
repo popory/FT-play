@@ -1,0 +1,70 @@
+// 승리 조건 4종. check는 'won' | 'lost' | null, progress는 HUD에 보여줄 진행도를 돌려준다.
+(function () {
+  const G = FT.CONFIG.goals;
+  const inZone = (b, u, r) => Math.hypot(u.x - b.goal.x, u.y - b.goal.y) < r;
+
+  FT.GOALS = {
+    annihilate: {
+      name: '적 전멸',
+      brief: '적을 모두 쓰러뜨리면 승리합니다.',
+      check: b => (b.enemiesLeft() ? null : 'won'),
+      progress(b) {
+        const down = b.enemyTotal - b.enemiesLeft();
+        return { text: `${down} / ${b.enemyTotal}`, value: down / b.enemyTotal };
+      }
+    },
+
+    slay: {
+      name: '적장 처치',
+      brief: '적장을 쓰러뜨리면 승리합니다. 부하를 모두 잡을 필요는 없습니다.',
+      check: b => (b.targets.every(u => u.dead) ? 'won' : null),
+      progress(b) {
+        const t = b.targets[0], hp = t.hp / t.type.hp;
+        return { text: `${t.name} ${Math.ceil(hp * 100)}%`, value: hp };
+      },
+      focus: b => b.targets.find(u => !u.dead)
+    },
+
+    defend: {
+      name: `${G.defend.time}초 방어`,
+      brief: `${G.defend.time}초 동안 군기를 지키면 승리합니다. 군기 주변을 적만 ${G.defend.captureTime}초 동안 차지하면 패배합니다.`,
+      radius: G.defend.radius,
+      update(b, dt) {
+        let ally = false, enemy = false;
+        for (const u of b.units) if (inZone(b, u, G.defend.radius)) { if (u.team === 'ally') ally = true; else enemy = true; }
+        if (enemy && !ally) b.capture += dt;
+        else if (ally && !enemy) b.capture = Math.max(0, b.capture - dt);
+      },
+      check: b => (b.capture >= G.defend.captureTime ? 'lost' : b.time >= G.defend.time ? 'won' : null),
+      progress(b) {
+        const left = Math.max(0, G.defend.time - b.time);
+        return {
+          text: `${Math.ceil(left)}초 남음`, value: 1 - left / G.defend.time,
+          alert: b.capture > 0 ? `군기를 빼앗기는 중 ${Math.round(b.capture / G.defend.captureTime * 100)}%` : ''
+        };
+      },
+      focus: b => b.goal
+    },
+
+    breakthrough: {
+      name: '목표 지점 돌파',
+      brief: `영웅과 살아 있는 아군의 ${G.breakthrough.share * 100}% 이상이 깃발이 있는 곳에 도착하면 승리합니다. 뒤에서 추격대가 따라옵니다.`,
+      radius: G.breakthrough.radius,
+      count(b) {
+        const alive = b.livingAllies().filter(u => !u.summoned); // 지원병은 세지 않는다
+        return { here: alive.filter(u => inZone(b, u, G.breakthrough.radius)).length, need: Math.ceil(alive.length * G.breakthrough.share) };
+      },
+      check(b) {
+        if (!inZone(b, b.hero, G.breakthrough.radius)) return null;
+        const { here, need } = this.count(b);
+        return here >= need ? 'won' : null;
+      },
+      progress(b) {
+        const { here, need } = this.count(b), d = FT.dist(b.hero, b.goal);
+        if (here) return { text: `${here} / ${need}명 도착`, value: here / need, alert: inZone(b, b.hero, G.breakthrough.radius) ? '' : '영웅이 아직 도착하지 않았습니다' };
+        return { text: `${Math.max(0, Math.round((d - G.breakthrough.radius) / 32))}칸 남음`, value: FT.clamp(1 - d / b.goal.startDist, 0, 1) };
+      },
+      focus: b => b.goal
+    }
+  };
+})();

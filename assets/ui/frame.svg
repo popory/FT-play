@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="bronze" x2=".84" y2="1">
+      <stop stop-color="#ffefb0"/><stop offset=".28" stop-color="#ce9d58"/>
+      <stop offset=".45" stop-color="#fff3b1"/><stop offset=".68" stop-color="#a16a32"/>
+      <stop offset="1" stop-color="#ffd881"/>
+    </linearGradient>
+    <g id="knot">
+      <path fill="#111c28" stroke="#e1b36a" d="M8 2h28l-6 5H19L7 19v11l-5 6V8Z"/>
+      <path fill="url(#bronze)" fill-rule="evenodd" d="M1 1h12l7 7h20l-8 4H21l-9 9v11l-4 8V20l-7-7Zm6 3 9 8-4 4-8-9ZM26 15l-8 3-3 8-1-6 6-6Z"/>
+      <path fill="#f1c573" stroke="#573720" d="M9 3l7 6-7 7-6-7Z"/>
+      <path fill="#52361e" d="m9 5 5 4-5 5-4-5Z"/>
+      <path fill="#b0382c" d="m9 6 3 3-3 4-3-4Z"/>
+      <path fill="#fff3ac" d="m9 6 1 3H6Z"/>
+      <path stroke="#e9bc73" d="M23 1.5h37M1.5 23v37"/>
+      <path fill="url(#bronze)" d="M32 7l8-3 12 1-12 1ZM7 32l-3 8 1 12 1-12Z"/>
+      <path fill="#fbe6a0" d="M41 10l3-2 3 2-3 2ZM10 41l-2 3 2 3 2-3Z"/>
+    </g>
+  </defs>
+  <use href="#knot"/><use href="#knot" transform="rotate(90 60 60)"/>
+  <use href="#knot" transform="rotate(180 60 60)"/><use href="#knot" transform="rotate(270 60 60)"/>
+</svg>

@@ -3,22 +3,28 @@
   const G = FT.Game;
   const active = () => G.mode === 'playing' || G.mode === 'paused';
 
+  // 일시정지 중에는 주기 저장도 멈추므로 새 지시를 반영한 시점에 저장한다.
+  function updateCommand() {
+    G.hud.update();
+    if (G.mode === 'paused') G.persist();
+  }
+
   G.giveOrder = function (name) {
     if (!active()) return;
     G.journal.order(name);
     const who = G.battle.orderTarget === 0 ? '전군' : `${G.battle.orderTarget}군`;
     G.hud.toast(`${who} ${FT.ORDERS[name].name}!`);
-    G.hud.update();
+    updateCommand();
   };
 
-  G.aimOrder = function (target) { G.battle.orderTarget = target; G.hud.update(); };
-  G.cycleTarget = function () { G.battle.cycleOrderTarget(); G.hud.update(); };
+  G.aimOrder = function (target) { G.battle.orderTarget = target; updateCommand(); };
+  G.cycleTarget = function () { G.battle.cycleOrderTarget(); updateCommand(); };
 
   G.rotate = function () {
     if (!active()) return;
     const r = G.journal.rotate();
     G.hud.toast(!r ? '교대할 부대가 없습니다' : r.swapped ? `${r.out}군 후퇴, ${r.next}군 투입!` : `${r.out}군 후퇴, ${r.next}군이 막는다!`);
-    G.hud.update();
+    updateCommand();
   };
 
   G.summon = function () {
@@ -31,6 +37,6 @@
     hud.update();
   };
 
-  G.controlUnit = function (u) { if (active()) { G.journal.control(u); G.hud.update(); } };
-  G.cycleControl = function (dir) { G.journal.cycleControl(dir); G.hud.update(); };
+  G.controlUnit = function (u) { if (active()) { G.journal.control(u); updateCommand(); } };
+  G.cycleControl = function (dir) { G.journal.cycleControl(dir); updateCommand(); };
 })();

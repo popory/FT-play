@@ -67,8 +67,10 @@
       const base = get(id, dir, frame);
       const outline = style !== 'flash';
       if (outline) {
-        const thickness = style === 'gold' ? 2 : 1;
-        for (let r = 1; r <= thickness; r++) {
+        // 48칸을 36칸으로 줄일 때 영웅의 하늘색 선이 빠지지 않도록 바깥 한 칸만 옅게 덧댄다.
+        const thickness = style === 'gold' || style === 'hero' ? 2 : 1;
+        for (let r = thickness; r > 0; r--) {
+          g.globalAlpha = style === 'hero' && r === 2 ? 0.55 : 1;
           for (const [x, y] of [[-r, 0], [r, 0], [0, r], [0, -r]]) g.drawImage(base, x, y);
         }
       } else g.drawImage(base, 0, 0);

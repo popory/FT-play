@@ -334,6 +334,7 @@
     else if (ORDER_KEYS[code]) giveOrder(ORDER_KEYS[code]);
     else if (mode === 'playing') {
       if (code === 'KeyE') journal.skill();
+      else if (code === 'KeyC') journal.roll();
       else held.add(code);
     }
   });
@@ -362,6 +363,7 @@
       if (e.count === 3) hud.banner('잭팟!', `지원병 ${who}${e.level > 1 ? `, 레벨 ${e.level}` : ''}`); else hud.toast(`지원병 ${who} 합류!`);
     }
     else if (e.type === 'advance' && e.boss) hud.banner(e.boss.name, e.boss.type.tip, 'boss', e.boss.typeId);
+    else if (e.type === 'counter') stop(0.07);
     else if (e.type === 'death' && e.mine) stop(0.05);
     else if (e.type === 'slam' || e.type === 'crash') stop(0.07);
   }

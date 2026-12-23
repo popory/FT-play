@@ -19,10 +19,7 @@
   const lineup = option => {
     const roster = FT.enemyRoster(option);
     const types = Object.keys(roster).filter(id => roster[id]).sort((a, b) => roster[b] - roster[a]);
-    const front = option.boss || FT.THEMES[option.theme].main || types[0];
-    const rest = types.filter(t => t !== front);
-    return [rest[0], front, rest[1] || rest[0]].filter(Boolean)
-      .map(t => Icons.face(t)).join('');
+    return types.map(t => `<span class="foe" title="${typeName(t)} ${roster[t]}명">${Icons.portrait(t)}</span>`).join('');
   };
   const rosterText = roster => Object.entries(roster).filter(([t, n]) => n && !FT.UNIT_TYPES[t].boss).map(([t, n]) => `${typeName(t)} ${n}`).join(', ');
   const levelText = m => (m.level > 1 ? ` 레벨 ${m.level}` : '');

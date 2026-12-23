@@ -62,13 +62,69 @@
   function strike(b, u, s) {
     let target = s.target;
     if (!target || target.dead) target = Combat.findInFront(b, u, s.angle, 8);
-    b.emit({ type: 'slash', x: u.x, y: u.y, angle: s.angle, range: u.type.range, team: u.team, thrust: u.type.weapon === 'spear' });
+    b.emit({ type: 'slash', x: u.x, y: u.y, angle: s.angle, range: u.type.range, team: u.team, thrust: u.type.weapon === 'spear', wide: u.type.cleave && u.type.cleave.arc * DEG });
     if (!target || FT.dist(u, target) > Combat.reach(u, target) + 10) {
       Combat.addFatigue(u, 1);
       return;
     }
     Combat.addFatigue(u, C.fatigue.perAttack);
-    Combat.damage(b, u, target, u.type.atk, u.x, u.y, C.combat.knockback, true);
+    const counter = b.time < u.counterUntil, atk = u.type.atk * (counter ? u.type.roll.counter : 1), also = beside(b, u, target, s.angle);
+    if (counter) {
+      u.counterUntil = -1;
+      b.emit({ type: 'counter', x: target.x, y: target.y });
+    }
+    Combat.damage(b, u, target, atk, u.x, u.y, C.combat.knockback, true);
+    for (const e of also) Combat.damage(b, u, e, atk * u.type.cleave.share, u.x, u.y, C.combat.knockback, true);
+  }
+
+  // 한 번 휘둘러 함께 베이는 적. 가까운 순서로 고른다.
+  function beside(b, u, target, angle) {
+    const w = u.type.cleave, list = [];
+    if (!w) return list;
+    b.grid.near(u.x, u.y, Combat.rangeOf(u) + 20, e => {
+      if (e === target || e.dead || e.team === u.team || FT.dist(u, e) > Combat.reach(u, e) + 10) return;
+      if (Math.abs(FT.angleDiff(Math.atan2(e.y - u.y, e.x - u.x), angle)) <= w.arc / 2 * DEG) list.push(e);
+    });
+    return list.sort((p, q) => FT.dist(u, p) - FT.dist(u, q) || p.id - q.id).slice(0, w.max - 1);
+  }
+
+  // ── 구르기 ──
+  // 방향을 누르지 않았으면 가까운 적의 반대쪽으로 물러난다. 휘두르던 공격은 그만둔다.
+  Combat.startRoll = function (b, u, mx, my) {
+    const R = u.type.roll;
+    if (!R || u.dead || u.roll || u.rollCd > 0) return false;
+    const angle = mx || my ? Math.atan2(my, mx) : u.near && !u.near.dead && u.nearD < C.fatigue.safeDist ? Math.atan2(u.y - u.near.y, u.x - u.near.x) : u.facing;
+    // 나를 향해 이미 휘두르던 적이 있으면, 닿지 않는 곳으로 벗어나더라도 피한 것으로 친다.
+    const aimed = b.units.some(e => e.team !== u.team && !e.dead && !e.type.ranged && e.swing && !e.swing.done && e.swing.target === u && FT.dist(e, u) <= Combat.reach(e, u) + 10);
+    u.roll = { t: 0, x: Math.cos(angle), y: Math.sin(angle), dodged: false };
+    u.rollCd = R.cooldown;
+    u.facing = angle;
+    u.swing = null;
+    u.cd = 0;
+    b.stats.rolls++;
+    Combat.addFatigue(u, R.fatigue);
+    b.emit({ type: 'roll', unit: u, x: u.x, y: u.y });
+    if (aimed) dodge(b, u);
+    return true;
+  };
+
+  // 구르면서 한 걸음 나아간다. 굴러가는 거리는 피로나 수풀에 영향받지 않는다.
+  Combat.moveRoll = function (u, dt) {
+    const R = u.type.roll, p = u.roll, v = R.dist / R.time;
+    p.t += dt;
+    u.vx = p.x * v; u.vy = p.y * v;
+    u.kx = u.ky = 0;
+    u.x += u.vx * dt; u.y += u.vy * dt;
+    if (p.t < R.time) return;
+    u.roll = null;
+    u.vx *= 0.25; u.vy *= 0.25;
+  };
+
+  function dodge(b, u) {
+    if (u.roll.dodged) return;
+    u.roll.dodged = true;
+    u.counterUntil = b.time + u.type.roll.window;
+    b.emit({ type: 'dodge', unit: u, x: u.x, y: u.y });
   }
 
   // 성직자의 치료
@@ -117,7 +173,9 @@
       b.grid.near(p.x, p.y, 20, u => {
         if (u.dead || u.team === p.team || p.seen.includes(u)) return;
         const d = Math.hypot(u.x - p.x, u.y - p.y);
-        if (d < u.r + 3 && d < best) { best = d; hit = u; }
+        if (d >= u.r + 3) return;
+        if (u.roll) dodge(b, u); // 구르는 사람 위로 지나간다
+        else if (d < best) { best = d; hit = u; }
       });
       if (p.blast) {
         if (hit || p.left <= 0) { explode(b, p); p.left = 0; }
@@ -135,8 +193,10 @@
   Combat.isFlank = (target, fromX, fromY) =>
     Math.abs(FT.angleDiff(Math.atan2(fromY - target.y, fromX - target.x), target.facing)) > C.combat.frontArc * DEG;
 
+  // 굴러서 피했으면 false를 돌려준다.
   Combat.damage = function (b, attacker, target, atk, fromX, fromY, knock, melee) {
     if (target.dead) return;
+    if (target.roll) { dodge(b, target); return false; }
     atk *= attacker.boost.attack;
     if (Combat.rallied(b, attacker)) atk *= C.rally.attackMult;
     const armor = target.stun > 0 ? 0 : target.type.armor * (target.surrounded ? C.combat.surroundArmorMult : 1);
@@ -167,6 +227,7 @@
     target.hp = 0;
     target.dead = true;
     b.emit({ type: 'death', unit: target, x: target.x, y: target.y, mine });
+    if (target.team === 'enemy' && attacker.type.skill) attacker.skillCd = Math.max(0, attacker.skillCd - attacker.type.skill.refund);
     FT.Relics.onDeath(b, attacker, target);
   };
 
@@ -222,6 +283,7 @@
     });
     if (sk.leech) Combat.heal(b, u, u.type.hp * sk.leech * targets.length);
     for (const e of targets) {
+      if (!e.type.boss) e.swing = null; // 맞은 적은 휘두르던 공격이 끊긴다
       // 큰 기술을 준비하던 보스는 멈추지 않는다.
       if (sk.stun && !e.cast) { e.stun = Math.max(e.stun, e.type.boss ? sk.bossStun : sk.stun); e.swing = null; }
       Combat.damage(b, u, e, u.type.atk * mult, u.x, u.y, sk.knockback);

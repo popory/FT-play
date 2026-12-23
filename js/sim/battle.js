@@ -19,7 +19,7 @@
       this.telegraphs = [];           // 보스 기술의 예고 범위
       this.goal = { ...def.goal };    // { kind, x, y }
       this.capture = 0;               // 방어전에서 적이 군기를 차지한 시간(초)
-      this.stats = { damage: { ally: 0, enemy: 0 }, orders: 0 };
+      this.stats = { damage: { ally: 0, enemy: 0 }, orders: 0, rolls: 0 };
       this.camp = { x: def.camp[0] * def.tile, y: def.camp[1] * def.tile };
       this.relics = new Set(def.relics);
       this.skills = def.skills || [];
@@ -28,7 +28,7 @@
       this.drumReady = 0;
       this.hornReady = { 1: 0, 2: 0 };
       this.echoes = [];                 // 조금 뒤에 이어질 회전베기
-      this.input = { mx: 0, my: 0, attack: false, skill: false };
+      this.input = { mx: 0, my: 0, attack: false, skill: false, roll: false };
       this.idleTime = 0;
       this.formAngle = def.facing;
       this.orderTarget = 1; // 1, 2, 0(전체)
@@ -58,6 +58,7 @@
         x, y, px: x, py: y, homeX: x, homeY: y, vx: 0, vy: 0, kx: 0, ky: 0, r: type.radius, ground: 0,
         facing: team === 'ally' ? this.def.facing : Math.PI - this.def.facing, wantX: 0, wantY: 0, walked: 0,
         hp: type.hp, fatigue: 0, cd: this.rng() * 0.3, skillCd: 0, swing: null, spin: 0, flash: 0, stun: 0,
+        roll: null, rollCd: 0, counterUntil: -1,
         boost: { speed: 1, attack: 1, tire: 1 }, chill: 0, opening: false, lastCast: -99,
         lastCombat: -99, hitBy: null, dead: false, surrounded: false, attackers: 0,
         near: null, nearD: Infinity, senseT: 0,
@@ -271,6 +272,7 @@
         u.px = u.x; u.py = u.y;
         u.cd -= dt;
         u.skillCd = Math.max(0, u.skillCd - dt);
+        u.rollCd = Math.max(0, u.rollCd - dt);
         u.flash = Math.max(0, u.flash - dt);
         u.spin = Math.max(0, u.spin - dt);
         u.chill = Math.max(0, u.chill - dt);
@@ -341,7 +343,13 @@
       u.wantX = len ? inp.mx / Math.max(1, len) : 0;
       u.wantY = len ? inp.my / Math.max(1, len) : 0;
       u.state = 'engage';
-      this.idleTime = len || inp.attack || inp.skill ? 0 : this.idleTime + dt;
+      this.idleTime = len || inp.attack || inp.skill || inp.roll ? 0 : this.idleTime + dt;
+      if (inp.roll && !u.roll && !(u.rollCd > 0 && u.rollCd <= u.type.roll.buffer)) {
+        inp.roll = false;
+        if (!u.type.roll) this.emit({ type: 'shout', unit: u, text: '구르기는 영웅만 할 수 있음' });
+        else Combat.startRoll(this, u, u.wantX, u.wantY);
+      }
+      if (u.roll) return; // 구르는 동안 누른 스킬은 일어서면서 쓴다
       if (len && !u.swing) u.facing = FT.turnToward(u.facing, Math.atan2(inp.my, inp.mx), 14 * dt);
 
       if (inp.skill) {
@@ -360,6 +368,7 @@
     move(dt) {
       for (const u of this.units) {
         if (u.dead) continue;
+        if (u.roll) { Combat.moveRoll(u, dt); continue; }
         const sp = Combat.moveSpeed(u) * (u.swing ? 0.4 : 1);
         const k = Math.min(1, dt * 14);
         u.vx += (u.wantX * sp - u.vx) * k;
@@ -381,9 +390,9 @@
     separate() {
       const weight = u => u.type.mass * (u.wantX || u.wantY ? 1 : 4);
       for (const a of this.units) {
-        if (a.dead) continue;
+        if (a.dead || a.roll) continue; // 구르는 사람은 사이로 빠져나간다
         this.grid.near(a.x, a.y, a.r + 14, o => {
-          if (o.id <= a.id || o.dead) return;
+          if (o.id <= a.id || o.dead || o.roll) return;
           let dx = o.x - a.x, dy = o.y - a.y;
           let d = Math.hypot(dx, dy);
           const min = a.r + o.r;

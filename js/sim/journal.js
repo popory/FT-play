@@ -1,7 +1,7 @@
 // 전투 중의 입력과 명령을 기록했다가, 같은 전투를 멈춘 시점까지 되살린다.
 // 전투는 시드와 입력이 같으면 항상 똑같이 흘러가므로 병사의 상태를 통째로 저장하지 않아도 된다.
 (function () {
-  const MOVE = 0, SKILL = 1, ORDER = 2, ROTATE = 3, CONTROL = 4, SUMMON = 5;
+  const MOVE = 0, SKILL = 1, ORDER = 2, ROTATE = 3, CONTROL = 4, SUMMON = 5, ROLL = 6;
   const ORDERS = Object.keys(FT.ORDERS);
   const moveCode = i => (Math.sign(i.mx) + 1) * 6 + (Math.sign(i.my) + 1) * 2 + (i.attack ? 1 : 0);
 
@@ -27,6 +27,7 @@
       this.tick++;
     }
     skill() { this.note(SKILL); this.b.input.skill = true; }
+    roll() { this.note(ROLL); this.b.input.roll = true; }
     order(name) { this.note(ORDER, ORDERS.indexOf(name) * 3 + this.b.orderTarget); this.b.setOrder(name); }
     rotate() { this.note(ROTATE); return this.b.rotate(); }
     summon() { if (!this.b.canSummon) return false; this.note(SUMMON, this.b.orderTarget); return this.b.summon(); }
@@ -43,6 +44,7 @@
       const b = this.b;
       if (kind === MOVE) { b.input.mx = Math.floor(v / 6) - 1; b.input.my = Math.floor(v % 6 / 2) - 1; b.input.attack = v % 2 === 1; this.move = v; }
       else if (kind === SKILL) b.input.skill = true;
+      else if (kind === ROLL) b.input.roll = true;
       else if (kind === ORDER) b.setOrder(ORDERS[Math.floor(v / 3)], v % 3);
       else if (kind === ROTATE) b.rotate();
       else if (kind === SUMMON) b.summon(v);

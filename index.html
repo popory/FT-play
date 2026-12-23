@@ -17,7 +17,8 @@
       <header><span id="me-face"></span><b id="me-name"></b><span id="me-type"></span><strong id="me-alert" hidden>포위! 방어 절반</strong></header>
       <div class="stat"><label>체력</label><div class="bar hp big"><em id="me-hp"></em></div><span id="me-hp-text"></span></div>
       <div class="stat"><label>피로</label><div class="bar ft big"><em id="me-ft"></em></div><span id="me-ft-text"></span></div>
-      <div id="me-skill"><kbd>E</kbd><span id="me-skill-text"></span><i id="recharge" aria-hidden="true"></i></div>
+      <div id="me-skill"><kbd>E</kbd><span id="me-skill-text"></span><i id="recharge" class="recharge" aria-hidden="true"></i></div>
+      <div id="me-roll"><kbd>C</kbd><span id="me-roll-text"></span><i id="roll-recharge" class="recharge" aria-hidden="true"></i></div>
       <div id="me-ground" hidden></div>
       <div id="me-relics" hidden></div>
     </section>
@@ -117,7 +118,8 @@
         <dl class="keys">
           <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>이동 (방향키도 가능)</dd>
           <dt><kbd>Space</kbd></dt><dd>공격, 누르고 있으면 연속 공격</dd>
-          <dt><kbd>E</kbd></dt><dd>영웅 스킬 회전베기</dd>
+          <dt><kbd>C</kbd></dt><dd>영웅 구르기: 구르는 동안은 맞지 않고, 적 사이로 빠져나갑니다</dd>
+          <dt><kbd>E</kbd></dt><dd>영웅 스킬 회전베기: 맞은 적의 공격을 끊습니다</dd>
           <dt><kbd>Tab</kbd></dt><dd>조작할 아군 바꾸기</dd>
           <dt><kbd>Q</kbd></dt><dd>명령 대상 바꾸기: 1군, 2군, 전체</dd>
           <dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></dt><dd>돌격, 집결, 사수, 후퇴</dd>
@@ -131,6 +133,7 @@
         </div>
         <ul class="tips">
           <li>부대에 “지침”이 뜨면 R로 교대하세요. 후방에서 다 쉬고 돌아온 병사는 “기세”가 올라 8초 동안 강해집니다.</li>
+          <li>적이 휘두르는 순간에 구르면 다음 베기가 2배로 들어갑니다. 영웅이 적을 쓰러뜨리면 회전베기도 1초씩 빨리 돌아옵니다.</li>
           <li>적을 쓰러뜨리면 소환 슬롯이 찹니다. 같은 얼굴이 나온 수만큼 그 병사가 옵니다.</li>
           <li>적의 옆과 뒤를 치면 피해가 1.5배입니다.</li>
           <li>적 3명에게 둘러싸이면 방어력이 절반이 됩니다. 적도 마찬가지입니다.</li>

@@ -3,26 +3,29 @@
   const T = FT.TILE;
 
   // roads: 흙길을 이루는 점 목록들(칸 단위). mapgen.js가 실제로 지나갈 수 있는 길로 만든다.
-  FT.buildTerrain = function (map, roads, seed) {
+  FT.buildTerrain = function (map, roads, seed, mapKind) {
     const rng = FT.makeRng(seed);
     const t = map.tile;
     const ground = FT.Sprites.canvas(map.width, map.height);
     const g = ground.getContext('2d');
     const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
 
-    const { patterns, props: sprites, bank, meadow, flowers } = FT.Sprites.terrain(g);
+    const { patterns, props: sprites, meadow, flowers } = FT.Sprites.terrain(g);
     const sceneryRng = FT.makeRng(seed ^ 0x4782);
     // 풀밭을 반사해 이어 붙이고 작은 꽃무리를 흩뿌린다.
-    const w = meadow.naturalWidth, h = meadow.naturalHeight;
+    const w = 384, h = 384;
+    g.imageSmoothingQuality = 'high';
     for (let y = 0; y < map.height; y += h) {
       for (let x = 0; x < map.width; x += w) {
         g.save();
         g.translate(x + w / 2, y + h / 2);
-        g.scale(sceneryRng() < 0.5 ? -1 : 1, sceneryRng() < 0.5 ? -1 : 1);
-        g.drawImage(meadow, -w / 2, -h / 2);
+        g.scale(x / w % 2 ? -1 : 1, y / h % 2 ? -1 : 1);
+        g.drawImage(meadow, -w / 2, -h / 2, w, h);
         g.restore();
       }
     }
+    const light = { forest: '#17615938', canyon: '#d98b495c', hills: '#ffdb5524', arena: '#ba6a543d' };
+    if (light[mapKind]) R(0, 0, map.width, map.height, light[mapKind]);
     for (let i = 0; i < 45; i++) {
       const x = sceneryRng() * map.width, y = sceneryRng() * map.height;
       const gradient = g.createRadialGradient(x, y, 0, x, y, 60 + sceneryRng() * 140);
@@ -32,16 +35,14 @@
     }
 
     // 인접한 언덕은 이어 붙이고 노출된 모서리만 둥글게 깎는다.
-    const hills = new Path2D();
+    const hills = new Path2D(), groves = new Path2D();
     const high = (c, r) => map.at(c, r) === T.HILL;
     for (let r = 0; r < map.rows; r++) {
       for (let c = 0; c < map.cols; c++) {
         const x = c * t, y = r * t;
         if (map.at(c, r) === T.FOREST) {
-          g.fillStyle = patterns.grove;
-          g.beginPath();
-          g.ellipse(x + t / 2, y + t / 2, t * 0.78, t * 0.7, 0, 0, 7);
-          g.fill();
+          groves.moveTo(x + t * 1.25, y + t / 2);
+          groves.ellipse(x + t / 2, y + t / 2, t * 0.75, t * 0.7, 0, 0, Math.PI * 2);
         }
         if (!high(c, r)) continue;
         const n = !high(c, r - 1), s = !high(c, r + 1), west = !high(c - 1, r), east = !high(c + 1, r);
@@ -50,6 +51,13 @@
           s && east ? radius : 0, s && west ? radius : 0]);
       }
     }
+    g.save();
+    g.globalAlpha = 0.62;
+    g.fillStyle = patterns.grove;
+    g.shadowBlur = 12;
+    g.shadowColor = '#153c31';
+    g.fill(groves);
+    g.restore();
     for (const [dy, color] of [[5, '#293e343d'], [1, '#556538'], [-2, '#7d8241'], [-5, '#b3bd5b'], [-7, '#d6dc80'], [-9, patterns.hill]]) {
       g.save();
       g.translate(0, dy);
@@ -74,30 +82,86 @@
     const onRoad = new Set(roads.flat().map(([x, y]) => Math.floor(y) * map.cols + Math.floor(x)));
 
     const wet = (c, r) => { const v = map.at(c, r); return v === T.WATER || v === T.BRIDGE; };
-    // 물가 그림의 윗변을 땅 쪽으로 돌려 각 방향에 맞춘다.
-    const shore = (c, r) => c >= 0 && c < map.cols && r >= 0 && r < map.rows && !wet(c, r);
-    function drawBank(x, y, quarter) {
+    // 강의 양쪽 둑을 실제 물 칸을 따라 잇고, 굽이에서만 살짝 둥글린다.
+    function river() {
+      const detail = FT.makeRng(seed ^ 0x2fa9);
+      const banks = [[], []];
+      for (let r = 0; r < map.rows; r++) {
+        let a = 0, b = map.cols - 1;
+        while (a < map.cols && !wet(a, r)) a++;
+        while (b >= 0 && !wet(b, r)) b--;
+        if (a > b) return;
+        banks[0].push(a * t);
+        banks[1].push((b + 1) * t);
+      }
+      const path = new Path2D(), tufts = [];
+      banks.forEach((edge, side) => {
+        const dir = side ? -1 : 1;
+        if (side) edge.reverse();
+        const y = d => side ? map.height - d : d;
+        if (side) path.lineTo(edge[0], map.height + t);
+        else path.moveTo(edge[0], -t);
+        edge.forEach((x, i) => {
+          const d = i * t, prev = edge[i - 1];
+          if (i && x !== prev) {
+            const bend = Math.sign(x - prev) * 9;
+            path.quadraticCurveTo(prev, y(d), prev + bend, y(d));
+            path.lineTo(x - bend, y(d));
+            path.quadraticCurveTo(x, y(d), x, y(d + 9));
+          }
+          const mid = y(d + t / 2);
+          path.quadraticCurveTo(x + detail() * 10 - 5, mid, x, y(d + t - 9));
+          if (detail() < 0.55) tufts.push([x, mid + Math.floor(detail() * 14) - 7, dir]);
+        });
+        path.lineTo(edge[edge.length - 1], y(map.height + t));
+      });
+      path.closePath();
+      g.fillStyle = patterns.water;
+      g.fill(path);
       g.save();
-      g.translate(x + t / 2, y + t / 2);
-      g.rotate(quarter * Math.PI / 2);
-      g.drawImage(bank, -t / 2, -t / 2, t, 12);
+      g.clip(path);
+      for (const [size, color] of [[25, '#70d5c535'], [15, '#83dec369'], [9, '#d4f4c7b5'], [6, '#766344'], [4, '#b8a15f'], [2, '#adb75a']]) {
+        g.lineWidth = size;
+        g.strokeStyle = color;
+        g.stroke(path);
+      }
       g.restore();
+      g.lineWidth = 3;
+      g.strokeStyle = '#8a9248';
+      g.stroke(path);
+      for (const [x, y, dir] of tufts) {
+        // 물가에 자갈과 갈대를 무리 지어 놓는다.
+        for (let i = 0; i < 4; i++) {
+          const a = x + dir * Math.floor(detail() * 9), b = y + Math.floor(detail() * 16) - 8;
+          const size = 2 + Math.floor(detail() * 5);
+          R(a - 1, b + 1, size + 2, 2, '#c9f4db91');
+          R(a, b - 1, size, 3, '#576955');
+          R(a + 1, b - 2, size - 1, 2, '#bbb78c');
+        }
+        for (let i = 0; i < 12; i++) {
+          const a = x - dir * Math.floor(detail() * 8), b = y + Math.floor(detail() * 15) - 7;
+          const h = 4 + Math.floor(detail() * 8);
+          R(a, b - h, 2, h, '#486b41');
+          R(a, b - h, 1, h - 2, '#b5c75d');
+          if (i % 4 === 0) R(a, b - h - 2, 2, 4, '#976439');
+        }
+      }
     }
+    if (mapKind === 'river') river();
     const props = [], ripples = [];
     for (let r = 0; r < map.rows; r++) {
       for (let c = 0; c < map.cols; c++) {
         const x = c * t, y = r * t, v = map.at(c, r);
-        if (wet(c, r)) {
-          R(x, y, t, t, patterns.water);
-          if (shore(c, r - 1)) drawBank(x, y, 0);
-          if (shore(c + 1, r)) drawBank(x, y, 1);
-          if (shore(c, r + 1)) drawBank(x, y, 2);
-          if (shore(c - 1, r)) drawBank(x, y, 3);
-          if (v === T.WATER) for (let k = 0; k < 2; k++) ripples.push({ x: x + 6 + rng() * 16, y: y + 5 + rng() * 22, p: rng() * 6 });
+        if (v === T.WATER) {
+          for (let k = 0; k < 2; k++) ripples.push({ x: x + 6 + rng() * 16, y: y + 5 + rng() * 22, p: rng() * 6 });
         }
         if (v === T.TREE) props.push({ kind: 'tree', x: x + t / 2, y: y + t - 5, v: Math.floor(rng() * 3) });
         if (v === T.FOREST && !onRoad.has(r * map.cols + c)) {
-          for (let k = 0; k < 2; k++) props.push({ kind: 'bush', x: x + 4 + rng() * (t - 8), y: y + 6 + k * 14 + rng() * 10, v: Math.floor(rng() * 2) });
+          const count = rng() < 0.32 ? 2 : 1;
+          for (let i = 0; i < count; i++) {
+            const v = rng() < 0.77 ? 2 + Math.floor(rng() * 2) : Math.floor(rng() * 2);
+            props.push({ kind: 'bush', x: x + 3 + rng() * (t - 6), y: y + 8 + rng() * 23, v });
+          }
         }
         if (v === T.GRASS && !onRoad.has(r * map.cols + c) && sceneryRng() < 0.034) {
           const flower = flowers[Math.floor(sceneryRng() * flowers.length)];
@@ -117,22 +181,67 @@
           if (row === 0 && (last || next)) kind = 'fence';
           else if (!last && row === 1) kind = 'ruin';
           else if (!next && row === 3) kind = 'pennant';
+          if (mapKind === 'canyon' && (next || last)) {
+            // 사암 능선은 바닥을 이어 주고 높이와 방향이 다른 바위를 겹친다.
+            const dust = g.createRadialGradient(x + 16, y + 16, 9, x + 16, y + 16, 30);
+            dust.addColorStop(0, '#875338bd');
+            dust.addColorStop(1, '#87533800');
+            R(x - 14, y - 14, 60, 60, dust);
+            if (kind !== 'rock' && sceneryRng() < 0.13) {
+              props.push({ kind, x: x + t / 2, y: y + t - 2, v: 0 });
+            }
+            kind = 'cliff';
+          }
           const variant = Math.floor(sceneryRng() * sprites[kind].length);
-          props.push({ kind, x: x + t / 2, y: y + t - 4, v: variant });
+          const jitter = kind === 'cliff' ? Math.round(sceneryRng() * 10 - 5) : 0;
+          props.push({ kind, x: x + t / 2 + jitter, y: y + t - 4, v: variant });
         }
       }
     }
-    // 다리 널판은 강 위에 덮는다.
+    function railing(x, y, w) {
+      R(x, y, w, 6, '#432f2299');
+      R(x, y - 2, w, 5, '#705132');
+      R(x, y - 2, w, 1, '#e3b477');
+      const span = w / 3;
+      g.strokeStyle = '#583923';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(x, y - 9);
+      for (let i = 0; i < 3; i++) g.quadraticCurveTo(x + (i + 0.5) * span, y - 2, x + (i + 1) * span, y - 9);
+      g.stroke();
+      for (let i = 0; i <= 3; i++) {
+        const a = Math.round(x + i * span);
+        R(a - 4, y - 12, 8, 16, '#513a2c');
+        R(a - 3, y - 11, 5, 13, '#9a6239');
+        R(a - 3, y - 11, 6, 3, '#ecbc75');
+        R(a - 4, y - 6, 8, 2, '#c19b65');
+      }
+    }
+    // 가로로 이어진 다리 한 줄을 한 번에 그리고 양쪽 끝에만 난간을 얹는다.
     for (let r = 0; r < map.rows; r++) {
       for (let c = 0; c < map.cols; c++) {
         if (map.at(c, r) !== T.BRIDGE) continue;
-        const x = c * t, y = r * t;
-        const first = map.at(c - 1, r) !== T.BRIDGE, last = map.at(c + 1, r) !== T.BRIDGE;
-        const x0 = first ? x - 6 : x, w = t + (first ? 6 : 0) + (last ? 6 : 0);
-        R(x0, y, w, t, patterns.bridge);
-        if (map.at(c, r - 1) !== T.BRIDGE) { R(x0, y - 4, w, 5, '#6b4a2b'); R(x0, y - 4, w, 1, '#8f6840'); }
-        if (map.at(c, r + 1) !== T.BRIDGE) { R(x0, y + t - 2, w, 5, '#6b4a2b'); R(x0, y + t - 2, w, 1, '#8f6840'); }
+        const first = c;
+        while (c + 1 < map.cols && map.at(c + 1, r) === T.BRIDGE) c++;
+        const x = first * t - 6, y = r * t, w = (c - first + 1) * t + 12;
+        R(x, y, w, t, patterns.bridge);
+        if (map.at(first, r - 1) !== T.BRIDGE) railing(x, y, w);
+        if (map.at(first, r + 1) !== T.BRIDGE) railing(x, y + t, w);
       }
+    }
+    for (const p of props) {
+      if (p.kind === 'bush') {
+        g.fillStyle = '#102f345c';
+        g.beginPath();
+        g.ellipse(p.x, p.y, sprites.bush[p.v].width * 0.48, 4, 0, 0, Math.PI * 2);
+        g.fill();
+        continue;
+      }
+      const tree = p.kind === 'tree';
+      g.fillStyle = '#1e363843';
+      g.beginPath();
+      g.ellipse(p.x + (tree ? 7 : 3), p.y - 2, tree ? 28 : 17, tree ? 9 : 5, -0.1, 0, Math.PI * 2);
+      g.fill();
     }
     props.sort((a, b) => a.y - b.y);
     return { ground, props, ripples, sprites };

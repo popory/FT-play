@@ -1,15 +1,16 @@
 // 그림의 위치는 왼쪽 위부터 행 순서로 센다. 전투용 캐릭터 시트는 별도로 쓴다.
 (function () {
   const portraits = ['hero', 'sword', 'heavy', 'archer', 'spear', 'mage', 'cleric', 'bossVarg', 'bossGordan'];
+  const raiders = ['raider', 'raiderArcher', 'raiderSpear', 'raiderShield', 'captain'];
   const treasures = [
     'boots', 'drum', 'stakes', 'thorns',
     'horn', 'chalice', 'dagger', 'laststand',
     'vengeance', 'banner', 'charm', 'pierce',
     'frost', 'wolf', 'ember', 'skill'
   ];
-  const position = (index, columns) => {
+  const position = (index, columns, rows = columns) => {
     const step = 100 / (columns - 1);
-    return `${index % columns * step}% ${Math.floor(index / columns) * step}%`;
+    return `${index % columns * step}% ${Math.floor(index / columns) * 100 / (rows - 1)}%`;
   };
 
   // 메뉴와 지휘판에 공통으로 사용하는 문장과 기호
@@ -36,6 +37,8 @@
       return `<span class="art" ${label} style="background-position:${position(slot, 4)}"></span>`;
     },
     portrait(id) {
+      const raider = raiders.indexOf(id);
+      if (raider >= 0) return `<span class="face portrait raider" aria-hidden="true" style="background-position:${position(raider, 3, 2)}"></span>`;
       const slot = portraits.indexOf(id);
       if (slot < 0) return this.face(id);
       return `<span class="face portrait" aria-hidden="true" style="background-position:${position(slot, 3)}"></span>`;

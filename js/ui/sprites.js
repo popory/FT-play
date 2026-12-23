@@ -5,11 +5,8 @@
   const characters = {}, weapons = {}, scenery = {};
   const cache = new Map();
   const tiles = ['grove', 'hill', 'road', 'water', 'bridge'];
-  const trees = ['oak', 'pine', 'maple'], bushes = ['fern', 'berries'];
-
-  const rocks = ['rock', 'crag', 'rubble'];
+  const bushes = ['fern', 'berries'];
   const flowers = ['daisies', 'poppies'];
-  const structures = ['ruin', 'fence', 'pennant'];
 
   function canvas(w, h) {
     const c = document.createElement('canvas');
@@ -41,13 +38,14 @@
     return Promise.all([
       ...types.map(id => load('characters', id, characters)),
       ...Array.from(gear, id => load('weapons', id, weapons)),
-      ...[...tiles, ...trees, ...bushes, ...rocks, ...flowers, ...structures, 'meadow', 'bank'].map(id => load('backgrounds', id, scenery))
+      ...[...tiles, ...bushes, ...flowers, 'grassland', 'objects'].map(id => load('backgrounds', id, scenery))
     ]);
   }
 
   // 타격 판정과 피격 시간을 그대로 읽어 화면용 동작만 고른다.
   function pose(u, moving, time) {
     if (u.flash > 0) return u.flash > 0.035 ? 6 : 7;
+    if (u.roll) return 4; // 몸을 웅크린 자세
     if (u.stun > 0) return 6;
     if (u.cast) return u.cast.wait > 0 ? 4 : 5;
     if (u.spin > 0) return 5;
@@ -85,6 +83,21 @@
     return out;
   }
 
+  // 투명 시트를 3×3으로 나눈 뒤 발밑이 같은 높이에 오도록 맞춘다.
+  function objectSprite(index, width, height, bottom = 0, flip = false) {
+    const key = ['object', index, width, height, bottom, flip].join('/');
+    if (cache.has(key)) return cache.get(key);
+    const img = scenery.objects, cell = img.naturalWidth / 3;
+    const out = canvas(width, height + 5);
+    const g = out.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    if (flip) g.setTransform(-1, 0, 0, 1, width, 0);
+    g.drawImage(img, index % 3 * cell, Math.floor(index / 3) * cell,
+      cell, cell - bottom, 0, 0, width, height);
+    cache.set(key, out);
+    return out;
+  }
+
   FT.Sprites = {
     footX: 18, footY: 32, drawSize: 36, canvas, get, pose, prepare,
     portrait: id => characters[id].src,
@@ -93,12 +106,15 @@
       const patterns = {};
       for (const name of tiles) patterns[name] = g.createPattern(scenery[name], 'repeat');
       const props = {
-        tree: trees.map(id => scenery[id]),
-        bush: bushes.map(id => scenery[id]),
-        rock: rocks.map(id => scenery[id])
+        tree: [objectSprite(0, 72, 72), objectSprite(1, 76, 78), objectSprite(2, 66, 66)],
+        bush: [...bushes.map(id => scenery[id]), objectSprite(0, 31, 22, 120), objectSprite(0, 22, 16, 120, true)],
+        cliff: [objectSprite(4, 49, 51, 32), objectSprite(4, 56, 61, 32, true), objectSprite(4, 50, 43, 32, true)],
+        rock: [objectSprite(3, 43, 39, 32), objectSprite(4, 44, 43, 32), objectSprite(5, 44, 39, 32)],
+        ruin: [objectSprite(6, 54, 55, 30)],
+        fence: [objectSprite(7, 40, 40, 30)],
+        pennant: [objectSprite(8, 54, 53, 30)]
       };
-      for (const id of structures) props[id] = [scenery[id]];
-      return { patterns, props, bank: scenery.bank, meadow: scenery.meadow, flowers: flowers.map(id => scenery[id]) };
+      return { patterns, props, meadow: scenery.grassland, flowers: flowers.map(id => scenery[id]) };
     }
   };
 })();

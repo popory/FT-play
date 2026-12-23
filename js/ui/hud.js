@@ -63,7 +63,7 @@
       $('me-relics').innerHTML = [...b.relics].map(id => `<span title="${FT.RELICS[id].name}: ${FT.RELICS[id].desc}">${FT.Icons.img(id, FT.RELICS[id].name)}</span>`).join('');
       this.faces = [...new Set(b.slot.faces.map(f => f.type))];
       this.reels.set(null, this.faces);
-      this.told = false;
+      this.told = this.warned = false;
       this.left = null;
       this.update();
     }
@@ -78,10 +78,16 @@
       if (this.timer <= 0) { this.update(); this.hint(); }
     }
 
-    // 놓치기 쉬운 두 가지를 알려준다: 슬롯이 처음 찼을 때, 자리만 지켜서 남은 적과 끝이 나지 않을 때
+    // 놓치기 쉬운 것을 알려준다: 아직 굴러 보지 않았는데 영웅이 위험할 때, 슬롯이 처음 찼을 때, 자리만 지켜서 남은 적과 끝이 나지 않을 때
     hint() {
-      const b = this.b, left = b.enemiesLeft();
+      const b = this.b, c = b.controlled, left = b.enemiesLeft();
       if (b.status !== 'playing') return;
+      if (b.stats.rolls) this.knowsRoll = true;
+      if (!this.knowsRoll && !this.warned && c.type.roll && c.nearD < 60 && (c.surrounded || c.hp < c.type.hp * 0.6)) {
+        this.warned = true;
+        this.toast('위험할 때는 C로 구르세요. 구르는 동안은 맞지 않습니다');
+        return;
+      }
       if (b.canSummon && !b.slot.used && !this.told) { this.told = true; this.toast('소환 준비! F를 누르면 지원병이 옵니다'); }
       if (left !== this.left) { this.left = left; this.leftAt = b.time; }
       const still = [1, 2].every(s => ['hold', 'retreat'].includes(b.orders[s].name)) && b.groups.every(g => g.active || g.advanceAt === Infinity);
@@ -111,6 +117,14 @@
       if (sk) $('recharge').style.setProperty('--ready', pct(1 - c.skillCd / sk.cooldown));
       $('me-skill').classList.toggle('off', !sk || c.skillCd > 0);
       $('me-skill-text').textContent = !sk ? '고유 스킬 없음' : c.skillCd > 0 ? `${sk.name} ${Math.ceil(c.skillCd)}초` : `${sk.name} 준비됨`;
+      const roll = c.type.roll, counter = b.time < c.counterUntil;
+      $('me-roll').hidden = !roll;
+      if (roll) {
+        $('roll-recharge').style.setProperty('--ready', pct(1 - c.rollCd / roll.cooldown));
+        $('me-roll').classList.toggle('off', c.rollCd > 0 && !counter);
+        $('me-roll').classList.toggle('counter', counter);
+        $('me-roll-text').textContent = counter ? `반격! 다음 베기 ${roll.counter}배` : c.rollCd > 0 ? `${roll.name} ${c.rollCd.toFixed(1)}초` : `${roll.name} 준비됨`;
+      }
       $('me-alert').hidden = !c.surrounded;
       $('danger').classList.toggle('on', !c.dead && c.hp < c.type.hp * 0.3);
       const ground = [

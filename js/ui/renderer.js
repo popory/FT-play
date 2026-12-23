@@ -40,7 +40,7 @@
     // deaths: 이어하기로 되살린 전투에서 이미 쓰러진 병사들
     setBattle(b, deaths = []) {
       this.b = b;
-      this.terrain = FT.buildTerrain(b.map, b.def.roads, b.seed);
+      this.terrain = FT.buildTerrain(b.map, b.def.roads, b.seed, b.def.mapKind);
       this.fx = [];
       this.corpses = deaths.map(e => ({ ...corpse(e), t: 9 }));
       this.pings = [];
@@ -60,7 +60,16 @@
           for (let i = 0; i < (e.mine || e.flank ? 7 : 4); i++) this.spark(e.x, e.y - 8, e.team === 'ally' ? '#ff9b8a' : '#ffe08a');
           if (e.mine || e.flank) this.fx.push({ kind: 'impact', x: e.x, y: e.y - 9, r: e.flank ? 13 : 10, spin: Math.random() * 3, t: 0, dur: 0.12 });
           if (e.controlled) this.shake = Math.max(this.shake, 3);
-        } else if (e.type === 'slash') this.fx.push({ kind: 'slash', x: e.x, y: e.y - 6, angle: e.angle, r: e.range + 4, t: 0, dur: 0.14, team: e.team, thrust: e.thrust });
+        } else if (e.type === 'slash') this.fx.push({ kind: 'slash', x: e.x, y: e.y - 6, angle: e.angle, r: e.range + (e.wide ? 10 : 4), t: 0, dur: e.wide ? 0.18 : 0.14, team: e.team, thrust: e.thrust, wide: e.wide });
+        else if (e.type === 'roll') for (let i = 0; i < 7; i++) this.dust(e.x, e.y + 2);
+        else if (e.type === 'dodge') {
+          this.fx.push({ kind: 'shout', unit: e.unit, text: '회피!', t: 0, dur: 0.8 });
+          this.fx.push({ kind: 'wave', x: e.x, y: e.y, r: 46, color: '#9fe3ff', t: 0, dur: 0.35 });
+        } else if (e.type === 'counter') {
+          this.fx.push({ kind: 'impact', x: e.x, y: e.y - 9, r: 22, spin: Math.random() * 3, t: 0, dur: 0.18 });
+          for (let i = 0; i < 12; i++) this.spark(e.x, e.y - 8, i % 2 ? '#ffffff' : '#ffd95a');
+          this.shake = Math.max(this.shake, 6);
+        }
         else if (e.type === 'slam') {
           this.fx.push({ kind: 'spin', x: e.x, y: e.y, r: e.radius, t: 0, dur: 0.45 });
           for (let i = 0; i < 40; i++) this.spark(e.x + (Math.random() - 0.5) * e.radius * 1.6, e.y + (Math.random() - 0.5) * e.radius * 1.6, '#c9b57a');
@@ -144,7 +153,7 @@
       let y0 = maxY > 0 ? FT.clamp(this.cam.y - this.viewH / 2, 0, maxY) : maxY / 2;
       this.shake = Math.max(0, this.shake - dt * 18);
       this.dustT -= dt;
-      if (dt && this.dustT <= 0 && Math.hypot(c.vx, c.vy) > 40) { this.dustT = 0.16; this.dust(c.x, c.y + 2); }
+      if (dt && this.dustT <= 0 && Math.hypot(c.vx, c.vy) > 40) { this.dustT = c.roll ? 0.03 : 0.16; this.dust(c.x, c.y + 2); }
       if (this.shaky && this.shake > 0) { x0 += (Math.random() - 0.5) * this.shake; y0 += (Math.random() - 0.5) * this.shake; }
       x0 = Math.round(x0 * k) / k; y0 = Math.round(y0 * k) / k;
       this.view = { x: x0, y: y0 };
@@ -332,6 +341,10 @@
         ctx.fillStyle = `rgba(255, 160, 50, ${0.45 + Math.sin(this.clock * 12) * 0.15})`;
         ctx.beginPath(); ctx.ellipse(x, y + 1, u.r + 5, (u.r + 5) * 0.52, 0, 0, 7); ctx.fill();
       }
+      if (this.b.time < u.counterUntil) { // 회피에 성공해 반격할 수 있는 동안
+        ctx.fillStyle = `rgba(150, 228, 255, ${0.5 + Math.sin(this.clock * 20) * 0.2})`;
+        ctx.beginPath(); ctx.ellipse(x, y + 1, u.r + 7, (u.r + 7) * 0.52, 0, 0, 7); ctx.fill();
+      }
       ctx.lineWidth = mine ? 2 : 1.5;
       ctx.strokeStyle = mine ? '#ffd95a' : u.team === 'ally' ? SQUAD_COLOR[u.squad] : ENEMY_COLOR;
       if (u.type.boss || mine) {
@@ -372,6 +385,16 @@
       const bob = cheer || (frame === 1 || frame === 2 ? 0.6 : 0);
       const scale = u.type.scale || 1;
 
+      if (u.roll) { // 몸을 말아 한 바퀴 돈다. 무기는 잠시 보이지 않는다
+        const turn = Math.min(1, u.roll.t / u.type.roll.time) * Math.PI * 2 * (u.roll.x < 0 ? -1 : 1), lift = 13 * scale;
+        ctx.save();
+        ctx.translate(x, y - lift + 3);
+        ctx.rotate(turn);
+        ctx.scale(flip ? -scale : scale, scale * 0.86);
+        ctx.drawImage(S.get(u.typeId, dir, frame, style), -S.footX, -S.footY + lift / scale, S.drawSize, S.drawSize);
+        ctx.restore();
+        return;
+      }
       const weaponBehind = dir === 'up';
       if (weaponBehind) this.drawWeapon(ctx, u, x, y - bob, scale);
       ctx.save();
@@ -591,6 +614,13 @@
           ctx.lineWidth = 2.5 * (1 - p) + 0.5;
           const c = Math.cos(f.angle), s = Math.sin(f.angle);
           ctx.beginPath(); ctx.moveTo(f.x + c * f.r * 0.5, f.y + s * f.r * 0.5); ctx.lineTo(f.x + c * f.r * (0.8 + p * 0.3), f.y + s * f.r * (0.8 + p * 0.3)); ctx.stroke();
+        } else if (f.kind === 'slash' && f.wide) { // 영웅의 베기는 함께 베이는 범위를 초승달로 보여준다
+          const half = f.wide / 2, to = f.angle - half + f.wide * Math.min(1, p * 1.8), from = Math.max(f.angle - half, to - f.wide * 0.85);
+          ctx.fillStyle = '#eaf4ff';
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, from, to);
+          ctx.arc(f.x + Math.cos(f.angle) * 2, f.y + Math.sin(f.angle) * 2, f.r * (0.66 + p * 0.25), to, from, true);
+          ctx.fill();
         } else if (f.kind === 'slash') {
           const a = f.angle - 0.9 + p * 1.2;
           ctx.strokeStyle = f.team === 'ally' ? '#eaf4ff' : '#ffd0bf';
@@ -609,7 +639,8 @@
           ctx.strokeStyle = '#ffd95a'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.ellipse(f.unit.x, f.unit.y, 44 * (1 - p) + 12, 24 * (1 - p) + 7, 0, 0, 7); ctx.stroke();
         } else if (f.kind === 'shout') {
-          this.label(ctx, f.text, f.unit.x, f.unit.y - 46 - p * 6, 11, f.bad ? '#ff8a7a' : '#fff3c4');
+          const up = f.unit === this.b.controlled ? 62 : 46; // 조작 캐릭터는 머리 위 화살표보다 높이 띄운다
+          this.label(ctx, f.text, f.unit.x, f.unit.y - up - p * 6, 11, f.bad ? '#ff8a7a' : '#fff3c4');
         }
       }
       ctx.globalAlpha = 1;

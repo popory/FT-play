@@ -236,13 +236,26 @@ dialog.sheet h1 { font-size: 24px; margin: 0 15px 20px; }
 .sheet .warn { padding: 10px 15px; color: #ffc8a7; border-left: 3px solid #df7a50; text-align: left; }
 #brief .sheet { width: min(570px, 100%); }
 .lineup {
-  display: flex; justify-content: center; align-items: end; height: 90px;
-  background: linear-gradient(90deg, #14233888, transparent, #14233888),
-    linear-gradient(transparent, #131d31b8), url("../assets/backgrounds/title.png") 63% 37% / 156% auto;
-  border-block: 1px solid #d5ae69a1; margin-bottom: 14px; padding-bottom: 6px;
+  display: flex; justify-content: flex-end; align-items: end; height: 96px;
+  border-block: 1px solid #d5ae69a1; margin-bottom: 16px; padding-inline: 14px;
 }
-.lineup .face { width: 54px; height: 54px; filter: var(--ink-tone) drop-shadow(0 3px 2px #09132777); }
-.lineup .face:nth-child(2), .lineup .face:only-child { width: 72px; height: 72px; z-index: 1; margin: 0 -6px -3px; }
+.lineup, .camp-top { position: relative; isolation: isolate; }
+/* 세로로 이어진 여섯 풍경의 안쪽만 보여 인접한 그림의 경계를 숨긴다. */
+.lineup::before, .camp-top::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: url("../assets/backgrounds/landscapes.png") center var(--scene-y, 79.88%) / max(100%, 390px) 612% no-repeat;
+  filter: var(--scene-tone);
+}
+.lineup[data-map=river] { --scene-y: .2%; }
+.lineup[data-map=forest] { --scene-y: 20.12%; }
+.lineup[data-map=canyon] { --scene-y: 40.04%; }
+.lineup[data-map=hills] { --scene-y: 59.96%; }
+.lineup[data-map=arena] { --scene-y: 79.88%; }
+.lineup .foe {
+  display: flex; margin: 0 0 -10px -5px; border-radius: 50%; border: 2px solid #d9b276;
+  box-shadow: 0 0 0 1px #251d1a, 0 3px 5px #0b111a88;
+}
+.foe .face.portrait { width: 52px; height: 52px; border-radius: inherit; }
 .emblem, .emblem .mark { margin-inline: auto; width: 54px; height: 54px; color: var(--gold); }
 #over.lost .mark, #over.lost h1 { color: #ffa894; }
 #over-title { font-size: 23px; }
@@ -250,10 +263,6 @@ dialog.sheet h1 { font-size: 24px; margin: 0 15px 20px; }
 
 /* 보상과 전장 카드는 같은 위치에 선택 표시와 단축키를 둔다. */
 .picks { margin: 20px 0; }
-.lineup[data-map=river] { background-position: 56% 70%; background-size: cover, cover, 186% auto; }
-.lineup[data-map=forest] { background-position: 90% 85%; background-size: cover, cover, 240% auto; }
-.lineup[data-map=hills] { background-position: 47% 54%; background-size: cover, cover, 212% auto; }
-.lineup[data-map=canyon] { background-position: 92% 61%; background-size: cover, cover, 196% auto; }
 .pick {
   position: relative; border-radius: 2px; border: 1px solid #687683; overflow: hidden;
   align-items: center; text-align: center; gap: 8px; padding: 24px 16px 20px;
@@ -278,8 +287,11 @@ dialog.sheet h1 { font-size: 24px; margin: 0 15px 20px; }
 .pick .faces .face { width: 76px; height: 76px; }
 .pick .kind { letter-spacing: .06em; }
 .pick .lineup { align-self: stretch; margin: -20px -12px 5px; height: 81px; }
-.pick .lineup .face { width: 45px; height: 45px; }
-.pick .lineup .face:nth-child(2) { width: 60px; height: 60px; }
+.pick .foe .face { width: 36px; height: 36px; }
+.pick .foe { margin-bottom: -8px; }
+@media (max-width: 520px) {
+  #brief .foe .face { width: 39px; height: 39px; }
+}
 .pick dl { font-size: 13px; text-align: left; border-top: 1px solid var(--line); padding-top: 12px; width: 100%; }
 .pick:only-child { max-width: 410px; justify-self: center; width: 100%; }
 @media (min-width: 761px) { .picks:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -299,7 +311,18 @@ dialog.sheet h1 { font-size: 24px; margin: 0 15px 20px; }
   .rows dd { line-height: 1.45; }
 }
 #camp .sheet { width: min(1050px, 100%); padding-block: 22px; }
-.camp-top { padding-bottom: 12px; border-bottom: 1px solid #d0a56161; }
+.camp-top {
+  --scene-y: 99.8%; align-items: center; min-height: clamp(56px, 10vh, 92px); padding: 6px 14px;
+  border-block: 1px solid #d0a56161; text-shadow: 0 1px 4px #020819, 0 1px 2px #020819;
+}
+.camp-top::before {
+  background-size: min(100%, 560px) 612%;
+  mask-image: linear-gradient(90deg, transparent 21%, black 39% 61%, transparent 79%);
+}
+@media (max-width: 760px) {
+  .camp-top { padding-inline: 4px; }
+  .camp-top::before { background-size: max(100%, 365px) 612%; mask-image: linear-gradient(90deg, #0003, black 54%, #0003); }
+}
 .camp-grid { text-align: left; gap: 14px; }
 .camp-grid section { padding: 12px; background: #050e2075; border: 1px solid #8599a84d; }
 .camp-grid section h2 { padding-left: 8px; border-left: 3px solid currentColor; }
@@ -362,6 +385,7 @@ dialog.sheet h1 { font-size: 24px; margin: 0 15px 20px; }
   background-color: #081225; vertical-align: middle; filter: var(--ink-tone);
 }
 .face.portrait { background-image: url("../assets/characters/portraits.png"); background-size: 300% 300%; }
+.face.portrait.raider { background-image: url("../assets/characters/raiders.png"); background-size: 300% 200%; }
 .art { background-image: url("../assets/ui/treasures.png"); background-size: 400% 400%; aspect-ratio: 1; }
 .art.empty { display: grid; place-items: center; height: var(--h); width: 100%; font-size: 20px; color: #bac6d2; background: none; }
 .face.portrait, #title-unlocks .art, .owned .art, .fresh .art {
@@ -498,7 +522,10 @@ dialog.sheet .close:focus-visible { outline: 1px solid var(--gold); outline-offs
 .panel::after { border-width: 14px; inset: -2px; }
 #me-name { letter-spacing: .05em; }
 #me-skill:not(.off) kbd { background: var(--gold); color: #38250e; }
-#recharge {
+#me-roll:not(.off) kbd { background: #9fe3ff; color: #12303f; }
+#me-roll.counter { color: #ffd95a; }
+#me-roll.counter kbd { background: #ffd95a; }
+.recharge {
   height: 4px; min-width: 20px; max-width: 65px; flex: 1; margin-left: auto;
   background: linear-gradient(to right, #ffe5a1 var(--ready), #050e1d var(--ready));
   box-shadow: 0 0 0 1px #c69c5233;

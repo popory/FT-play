@@ -50,8 +50,7 @@
         b.emit({ type: 'slam', x: u.x, y: u.y, radius: m.radius });
         for (const e of foes(b, u)) {
           if (FT.dist(u, e) > m.radius + e.r * 0.5) continue;
-          Combat.damage(b, u, e, u.type.atk * m.mult, u.x, u.y, m.knock);
-          Combat.addFatigue(e, m.fatigue);
+          if (Combat.damage(b, u, e, u.type.atk * m.mult, u.x, u.y, m.knock) !== false) Combat.addFatigue(e, m.fatigue);
         }
         return true;
       }

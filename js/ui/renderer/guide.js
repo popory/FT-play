@@ -47,14 +47,22 @@
         g.lineWidth = 2;
         g.beginPath(); g.arc(p.x * s, p.y * s, p.radius * s, 0, 7); g.stroke();
       }
-      for (const u of b.units) {
-        if (u.hidden && u.team === 'enemy') continue;
+      // 병력이 겹쳐도 적장과 조작 병사의 표식이 묻히지 않게 그리는 순서를 나눈다.
+      const drawMarker = u => {
+        if (u.hidden && u.team === 'enemy') return;
         const mine = u === b.controlled;
         const r = u.isTarget ? 7 : mine ? 4 : u.type.scale ? 4 : 3;
+        const x = Math.round(u.x * s), y = Math.round(u.y * s);
         g.fillStyle = '#17131c';
-        g.fillRect(u.x * s - r - 1, u.y * s - r - 1, r * 2 + 2, r * 2 + 2);
+        g.fillRect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 + 2);
         g.fillStyle = mine ? '#ffd95a' : u.team === 'ally' ? SQUAD_COLOR[u.squad] : ENEMY_COLOR;
-        g.fillRect(u.x * s - r, u.y * s - r, r * 2, r * 2);
+        g.fillRect(x - r, y - r, r * 2, r * 2);
+      };
+      for (const u of b.units) {
+        if (!u.isTarget && u !== b.controlled) drawMarker(u);
+      }
+      for (const u of b.units) {
+        if (u.isTarget && u !== b.controlled) drawMarker(u);
       }
       for (const p of this.pings) { // 증원이 나타난 곳
         const k = p.t % 1;
@@ -66,6 +74,7 @@
       g.strokeStyle = 'rgba(255,255,255,.8)';
       g.lineWidth = 2;
       g.strokeRect(this.view.x * s, this.view.y * s, this.viewW * s, this.viewH * s);
+      if (b.units.includes(b.controlled)) drawMarker(b.controlled);
     }
   });
 })();

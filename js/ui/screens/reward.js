@@ -22,7 +22,10 @@
           const s = FT.SKILLS[c.id];
           return `${open}${Icons.img('skill')}${head('스킬 강화 · 회전베기')}<b>${s.name}</b><span class="desc">${s.desc}</span></button>`;
         }
-        const over = c.members.length - Math.max(0, run.room);
+        // 고른 카드는 앞서 고른 순서대로 자리를 쓴다. 새 카드를 누르면 가장 먼저 고른 카드부터 빠진다.
+        const before = on ? picked.slice(0, picked.indexOf(i)) : [...picked, i].slice(-picks, -1);
+        const reserved = before.reduce((sum, j) => sum + (cards[j].members?.length || 0), 0);
+        const over = c.members.length - Math.max(0, run.room - reserved);
         return `${open}<span class="faces">${c.members.map(m => Icons.portrait(m.type)).join('')}</span>${head('신병 영입')}<b>${c.members.map(m => typeName(m.type) + levelText(m)).join(', ')}</b>
           <span class="desc">${c.members.map(m => `${m.name} (${FT.CONFIG.personality[m.personality].name})`).join(', ')}
           ${over > 0 ? `<br>빈자리가 모자라 ${over}명은 금화 ${over * FT.CONFIG.run.noRoomGold}으로 받습니다.` : ''}</span></button>`;

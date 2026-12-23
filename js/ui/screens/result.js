@@ -8,18 +8,21 @@
 
   FT.extend(FT.Screens, {
     result(run, record, b) {
-      const alive = b.livingAllies().filter(u => !u.summoned), hp = alive.reduce((n, u) => n + u.hp / u.type.hp, 0) / alive.length;
+      // 전투가 끝난 순간과 회복을 마친 원정 명단을 구분한다. 각 병사의 체력 상한도 그대로 반영한다.
+      const alive = b.livingAllies().filter(u => !u.summoned);
+      const before = pct(alive.reduce((sum, u) => sum + u.hp / u.type.hp, 0) / alive.length);
+      const after = pct(run.party.reduce((sum, m) => sum + m.hp / run.typeOf(m).hp, 0) / run.party.length);
       const R = FT.CONFIG.run;
       $('result-stage').textContent = `스테이지 ${record.stage} / ${FT.LAST_STAGE}`;
       $('result-rows').innerHTML = rows([
         ['전사', record.fallen.length ? `${record.fallen.length}명 (${record.fallen.join(', ')})` : '없음'],
         ['쓰러뜨린 적', `${record.kills} / ${b.enemyTotal}명`],
         ['전투 시간', FT.clockText(record.time)],
-        ['생존자 평균 체력', pct(hp)],
+        ['생존자 평균 체력', before === after ? after : `${before} → ${after}`],
         ...(record.called ? [['지원병', `${record.called}명을 부름 <span>부대에는 남지 않습니다</span>`]] : []),
         ['얻은 금화', `${record.gold} (모두 ${run.gold})`]
       ]);
-      $('result-note').textContent = run.peril('wounds') ? '험로를 지나느라 살아남은 병사가 회복하지 못했습니다.' : `살아남은 병사는 체력 ${pct(R.heal)}와 피로 ${R.rest}을 회복했습니다.`;
+      $('result-note').textContent = run.peril('wounds') ? '험로를 지나느라 살아남은 병사가 회복하지 못했습니다.' : `승리 후 회복 한도 · 체력 +${pct(R.heal)}p · 피로 −${R.rest}`;
       $('result-note').classList.toggle('toll', run.peril('wounds'));
       this.honors('result-honors', run, record);
       this.show('result');

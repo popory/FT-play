@@ -109,6 +109,28 @@
       ctx.restore();
     }
 
+    // 거점 위를 먼저 시도하고 지휘판이나 화면 끝에 걸릴 때만 원 안쪽과 아래쪽을 살핀다.
+    pointLabel(ctx, p, color) {
+      const x = p.x - this.view.x, y = p.y - this.view.y;
+      if (x < -p.radius || x > this.viewW + p.radius || y < -p.radius || y > this.viewH + p.radius) return;
+      const text = p.name + (p.owner === 'ally' ? ' · 아군' : p.owner ? ' · 적군' : '');
+      const size = 11, scale = this.viewH / window.innerHeight;
+      ctx.font = `bold ${size}px ${FONT}`;
+      const half = ctx.measureText(text).width / 2 + 5;
+      const left = FT.clamp(x, half, this.viewW - half);
+      for (const dy of [-p.radius - 9, -p.radius + 13, p.radius + 9, p.radius - 13]) {
+        const cy = y + dy;
+        if (cy < 10 || cy > this.viewH - 10) continue;
+        const blocked = this.panels.some(box => box.width && box.height &&
+          left + half > box.left * scale && left - half < box.right * scale &&
+          cy + 10 > box.top * scale && cy - 10 < box.bottom * scale);
+        if (!blocked) {
+          this.label(ctx, text, this.view.x + left, this.view.y + cy, size, color);
+          return;
+        }
+      }
+    }
+
     label(ctx, text, x, y, size, color) {
       ctx.font = `bold ${size}px ${FONT}`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

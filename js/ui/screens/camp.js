@@ -1,4 +1,4 @@
-// 부대 정비: 편성, 야영 계획, 용병 뽑기와 고용.
+// 부대 정비: 편성, 야영 계획, 병과 업그레이드, 뽑기와 고용.
 (function () {
   const { $, Icons, pct, redraw, typeName, levelText } = FT.ScreenParts;
   const personality = m => FT.CONFIG.personality[m.personality].name;
@@ -28,17 +28,32 @@
   }
 
   function pullPanel(run, last, rolling) {
-    const { closed } = run.camp;
+    const { closed } = run.camp, S = FT.CONFIG.slot;
     $('pull-name').textContent = rolling ? '바로 보기' : '뽑기';
-    $('pull-cost').textContent = rolling ? '' : closed ? '용병 없음' : run.room > 0 ? `금화 ${run.pullCost}` : '자리 없음';
+    $('pull-cost').textContent = rolling ? '' : closed ? '용병 없음' : run.pullable ? `금화 ${run.pullCost}` : '뽑을 것 없음';
     $('pull').setAttribute('aria-disabled', !rolling && !run.canPull());
-    $('pull-text').className = !rolling && last && last.count === 3 ? 'jackpot' : '';
+    $('pull-text').className = !rolling && last && last.jackpot ? 'jackpot' : '';
     $('pull-text').textContent = rolling ? '무엇이 나올까요?' : closed ? FT.Screens.closedText : last ? pullText(last)
-      : `같은 얼굴이 나온 수만큼 그 병사가 옵니다. 모두 다르면 가운데 한 명만 옵니다. 둘이 같을 확률 ${pct(FT.CONFIG.slot.two)}, 셋은 ${pct(FT.CONFIG.slot.three)}.`;
+      : `같은 그림이 가로나 대각선으로 맞으면 ${S.pay[1]}개, 두 대각선이 다 맞으면 ${S.pay[2]}개를 받습니다. 안 맞으면 가운데 칸 ${S.pay[0]}개입니다. ▲는 업그레이드입니다.${run.room > 0 ? '' : ' 부대가 가득 차서 업그레이드만 나옵니다.'}`;
   }
-  function pullText({ type, level, count, joined, refund }) {
-    const who = `${typeName(type)} ${count}명${level > 1 ? `(레벨 ${level})` : ''}`;
-    return `${count === 3 ? '잭팟! ' : ''}${who} 합류: ${joined.join(', ')}${refund ? `. 자리가 모자라 ${count - joined.length}명은 금화 ${refund}으로 받았습니다.` : ''}`;
+  function pullText({ type, level, count, joined, refund, upgrade, gained, jackpot }) {
+    const head = jackpot ? '잭팟! ' : '';
+    if (upgrade) return `${head}${typeName(type)} 업그레이드 +${gained}단계.${refund ? ` 남은 ${count - gained}단계는 금화 ${refund}으로 받았습니다.` : ''}`;
+    return `${head}${typeName(type)} ${count}명${level > 1 ? `(레벨 ${level})` : ''} 합류: ${joined.join(', ')}${refund ? `. 자리가 모자라 ${count - joined.length}명은 금화 ${refund}으로 받았습니다.` : ''}`;
+  }
+
+  // 지금 부대에 있거나 이미 올린 병과의 단계와 다음 단계의 값. 릴이 도는 동안에는 뽑힌 단계를 감추고 살 수 없다.
+  function upgrades(run, last, rolling, hidden) {
+    const { max } = FT.CONFIG.upgrade, here = new Set(run.party.filter(m => !hidden(m)).map(m => m.type));
+    const list = Object.keys(FT.UPGRADES).filter(t => here.has(t) || (run.rankOf(t) && !(rolling && rolling.type === t)));
+    redraw($('upgrades'), list.map(t => {
+      const U = FT.UPGRADES[t], rank = run.rankOf(t) - (rolling && rolling.type === t ? rolling.gained : 0), full = rank >= max;
+      const raised = !rolling && last && last.upgrade && last.type === t;
+      return `<div class="man ${raised ? 'raised' : ''}" title="${U.name}: 단계마다 ${U.desc}. ${max}단계에서 ${U.topDesc}.">${Icons.portrait(t)}
+        <span class="man-who"><b>${typeName(t)}<span class="pips" role="img" aria-label="${max}단계 중 ${rank}단계">${'●'.repeat(rank)}<u>${'●'.repeat(max - rank)}</u></span></b>
+          <i>${rank >= max - 1 ? U.topDesc : U.desc}</i></span>
+        <button class="small" data-act="upgrade" data-arg="${t}" data-focus="u${t}" ${!rolling && run.canUpgrade(t) ? '' : 'disabled'}>${full ? '완료' : `금화 ${FT.CONFIG.upgrade.cost[rank]}`}</button></div>`;
+    }).join('') || '<p class="none">업그레이드할 병과가 없습니다.</p>');
   }
 
   function market(run) {
@@ -72,11 +87,12 @@
       $('camp-size').textContent = `인원 ${run.party.filter(m => !hidden(m)).length} / ${FT.CONFIG.run.maxParty}명`;
       $('camp-gold').textContent = `금화 ${run.gold - (rolling ? rolling.refund : 0)}`;
       const reels = this.reels || (this.reels = new FT.Reels($('camp-reels')));
-      if (reels.spin !== last) { reels.set(last, run.pool.units); if (last && !rolling) reels.draw(99); }
+      if (reels.spin !== last) { reels.set(last, [...run.pool.units, ...run.pool.units.map(FT.slotSymbol.upgrade)]); if (last && !rolling) reels.draw(99); }
       pullPanel(run, last, rolling);
       this.service(run, hidden);
       squads(run, plan, came, hidden);
       market(run);
+      upgrades(run, last, rolling, hidden);
       nightPlan(run, plan);
       belongings(run);
       if ($('camp').hidden) this.show('camp');

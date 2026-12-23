@@ -2,6 +2,7 @@
 (function () {
   const portraits = ['hero', 'sword', 'heavy', 'archer', 'spear', 'mage', 'cleric', 'bossVarg', 'bossGordan'];
   const raiders = ['raider', 'raiderArcher', 'raiderSpear', 'raiderShield', 'captain'];
+  const supports = ['herbalist', 'bard', 'warden'];
   const treasures = [
     'boots', 'drum', 'stakes', 'thorns',
     'horn', 'chalice', 'dagger', 'laststand',
@@ -39,11 +40,19 @@
     portrait(id) {
       const raider = raiders.indexOf(id);
       if (raider >= 0) return `<span class="face portrait raider" aria-hidden="true" style="background-position:${position(raider, 3, 2)}"></span>`;
+      const support = supports.indexOf(id);
+      if (support >= 0) return `<span class="face portrait support" aria-hidden="true" style="background-position:${support * 50}% 0"></span>`;
       const slot = portraits.indexOf(id);
       if (slot < 0) return this.face(id);
       return `<span class="face portrait" aria-hidden="true" style="background-position:${position(slot, 3)}"></span>`;
     },
     // 로컬 파일에서도 캔버스의 픽셀을 다시 읽지 않고 첫 칸을 보여 준다.
-    face(typeId) { return `<span class="face" aria-hidden="true" style="background-image:url('${FT.Sprites.portrait(typeId)}')"></span>`; }
+    face(typeId) { return `<span class="face" aria-hidden="true" style="background-image:url('${FT.Sprites.portrait(typeId)}')"></span>`; },
+    // 슬롯의 그림(sim/slot.js의 slotSymbol). 업그레이드는 병사의 얼굴에 화살표를 얹는다.
+    symbol(s) {
+      if (!s) return this.img('blank', '꽝');
+      const face = this.face(FT.slotSymbol.type(s));
+      return FT.slotSymbol.isUpgrade(s) ? `<span class="up">${face}</span>` : face;
+    }
   };
 })();

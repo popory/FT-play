@@ -17,7 +17,7 @@
     if (G.roll) { endRoll(); return; } // 도는 중에 다시 누르면 바로 결과를 본다
     const spin = run.pull();
     if (!spin) {
-      document.getElementById('pull-text').textContent = run.camp.closed ? FT.Screens.closedText : run.room > 0 ? `금화가 ${run.pullCost - run.gold} 모자랍니다.` : '부대가 가득 차서 뽑을 수 없습니다.';
+      document.getElementById('pull-text').textContent = run.camp.closed ? FT.Screens.closedText : run.pullable ? `금화가 ${run.pullCost - run.gold} 모자랍니다.` : '부대가 가득 찼고 업그레이드도 끝나 뽑을 것이 없습니다.';
       return;
     }
     G.roll = { spin, t: 0, shown: 0 };
@@ -36,9 +36,9 @@
     const { spin } = G.roll;
     G.roll = null;
     FT.Screens.reels.draw(99);
-    FT.Sound.play(spin.count === 3 ? 'jackpot' : 'join');
+    FT.Sound.play(spin.jackpot ? 'jackpot' : spin.upgrade ? 'gain' : 'join');
     G.showCamp();
-    const man = [...document.querySelectorAll('#camp .joined')].pop();
+    const man = [...document.querySelectorAll('#camp :is(.joined, .raised)')].pop();
     if (man) man.scrollIntoView({ block: 'nearest' });
   }
 })();

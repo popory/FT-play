@@ -27,6 +27,7 @@
       this.phase = 'battle';  // battle | reward | camp | choose | over
       this.relics = [];
       this.skills = [];
+      this.upgrades = {}; // 병과별 업그레이드 단계(upgrades.js)
       this.gold = C.startGold;
       this.history = [];
       this.party = FT.PARTIES[party].members.map(m => this.recruit(m));
@@ -37,12 +38,14 @@
 
     // 저장할 내용. 스테이지 후보와 전장은 시드로 다시 만들 수 있으므로 고른 번호만 남긴다.
     toSave() {
-      const { seed, partyId, pool, stage, phase, relics, skills, gold, history, party, reward, camp } = this;
-      return { path: this.path, seed, partyId, pool, stage, phase, relics, skills, gold, history, party, reward, camp, option: this.option.index };
+      const { seed, partyId, pool, stage, phase, relics, skills, upgrades, gold, history, party, reward, camp } = this;
+      return { path: this.path, seed, partyId, pool, stage, phase, relics, skills, upgrades, gold, history, party, reward, camp, option: this.option.index };
     }
     static restore({ option, ...fields }) {
       const run = Object.assign(Object.create(FT.Run.prototype), fields, { status: 'active' });
       if (run.camp && run.camp.pulls === undefined) Object.assign(run.camp, { pulls: 0, last: null }); // 뽑기가 없던 때의 저장
+      if (!run.upgrades) run.upgrades = {};                                     // 업그레이드가 없던 때의 저장
+      if (run.camp && run.camp.last && !run.camp.last.cells) run.camp.last = null; // 릴이 세 칸이던 때의 결과
       if (!Object.hasOwn(FT.PATHS, run.path)) run.path = 'fury';
       run.setOptions();
       run.option = run.options[option] || run.options[0];
@@ -50,8 +53,8 @@
     }
 
     rng(salt) { return FT.makeRng(FT.hash(this.seed, this.stage, salt)); }
-    typeOf(m) { return FT.typeOf(m, this.skills); }
-    recruit(m) { return { level: 1, ...m, hp: FT.typeOf({ level: 1, ...m }).hp, fatigue: 0 }; }
+    typeOf(m) { return FT.typeOf(m, this.skills, this.upgrades); }
+    recruit(m) { return { level: 1, ...m, hp: this.typeOf({ level: 1, ...m }).hp, fatigue: 0 }; }
     get room() { return C.maxParty - this.party.length; }
     get used() { return new Set([...this.party.map(m => m.name), ...this.history.flatMap(h => h.fallen)]); }
 
@@ -64,7 +67,7 @@
 
     newBattle() {
       const def = FT.makeStage(this.seed, this.option, this.party);
-      return new FT.Battle({ ...def, path: this.path, relics: this.relics, skills: this.skills }, FT.hash(this.seed, this.stage, 3, this.option.index));
+      return new FT.Battle({ ...def, path: this.path, relics: this.relics, skills: this.skills, upgrades: this.upgrades }, FT.hash(this.seed, this.stage, 3, this.option.index));
     }
 
     // 끝난 전투를 반영하고, 결과 화면에 보여줄 내용을 돌려준다.
@@ -79,7 +82,7 @@
       this.gold += record.gold;
       this.party = b.livingAllies().filter(u => !u.summoned).map(u => {
         const card = record.honors.roster.find(m => m.name === u.name);
-        return { ...u.member, hp: u.hp, fatigue: u.fatigue, battles: card.battles, kills: card.total };
+        return { ...u.member, hp: Math.min(u.hp, this.typeOf(u.member).hp), fatigue: u.fatigue, battles: card.battles, kills: card.total };
       }); // 지원병은 돌아간다
       if (!won) this.status = 'lost';
       else if (this.stage === FT.LAST_STAGE) this.status = 'won';
@@ -118,13 +121,19 @@
       return { cards, picks: Math.min(tier.picks, cards.length) };
     }
 
+    // 지금 새로 올 수 있는 병과. 돕는 병과가 이미 많으면 싸우는 병과만 온다.
+    get hirable() {
+      const helpers = this.party.filter(m => FT.UNIT_TYPES[m.type].support).length;
+      return helpers >= this.party.length * FT.CONFIG.support.share ? this.pool.units.filter(t => !FT.UNIT_TYPES[t].support) : this.pool.units;
+    }
+
     // 이름이 떨어지면 먼저 간 병사의 이름을 이어받은 2세가 온다.
     freeNames(rng) {
       const used = this.used, names = FT.shuffle(rng, FT.RECRUIT_NAMES);
       if (this.camp) for (const o of this.camp.market) used.add(o.member.name);
       return [...names, ...names.map(n => n + ' 2세')].filter(n => !used.has(n));
     }
-    newcomer(rng, names, level, type = this.pool.units[Math.floor(rng() * this.pool.units.length)]) {
+    newcomer(rng, names, level, type = this.hirable[Math.floor(rng() * this.hirable.length)]) {
       return this.recruit({ type, level, name: names.shift(), personality: PERSONALITIES[Math.floor(rng() * 3)] });
     }
 
@@ -160,18 +169,26 @@
     hiredLevel(rng) { return 1 + (rng() < (this.stage >= 5 ? 0.6 : 0.15) ? 1 : 0); }
 
     // 용병 뽑기. 무엇이 나오는지는 시드와 몇 번째 뽑기인지로 정해지므로, 새로고침해도 결과가 바뀌지 않는다.
+    // 부대가 가득 차면 업그레이드만 나온다.
     get pullCost() { return S.pull.cost + S.pull.perStage * this.stage + S.pull.step * this.camp.pulls; }
-    canPull() { return !this.camp.closed && this.gold >= this.pullCost && this.room > 0; }
+    get pullable() { return !this.camp.closed && (this.room > 0 || this.upgradable.length > 0); }
+    canPull() { return this.pullable && this.gold >= this.pullCost; }
     pull() {
       if (!this.canPull()) return null;
       const rng = this.rng(100 + this.camp.pulls), names = this.freeNames(rng), before = this.gold - this.pullCost;
       this.gold = before;
       this.camp.pulls++;
-      const { pick, ...spin } = FT.spinSlot(rng, this.pool.units.map(type => ({ type })));
-      const level = Math.min(FT.CONFIG.level.max, this.hiredLevel(rng) + (spin.count === 3 ? S.jackpotLevel : 0));
-      const members = Array.from({ length: spin.count }, () => this.newcomer(rng, names, level, pick.type));
-      const joined = members.filter(m => this.join(m)).map(m => m.name);
-      return (this.camp.last = { ...spin, type: pick.type, level, joined, refund: this.gold - before });
+      const { pick, ...spin } = FT.spinSlot(rng, this.room > 0 ? this.hirable.map(type => ({ type })) : [], this.upgradable);
+      const result = { ...spin, type: pick.type, level: 1, joined: [], gained: 0 };
+      if (spin.upgrade) {
+        result.gained = this.raise(pick.type, spin.count);
+        this.gold += (spin.count - result.gained) * C.noRoomGold; // 끝까지 오르고 남은 단계는 금화로 받는다
+      } else {
+        result.level = Math.min(FT.CONFIG.level.max, this.hiredLevel(rng) + (spin.jackpot ? S.jackpotLevel : 0));
+        const members = Array.from({ length: spin.count }, () => this.newcomer(rng, names, result.level, pick.type));
+        result.joined = members.filter(m => this.join(m)).map(m => m.name);
+      }
+      return (this.camp.last = { ...result, refund: this.gold - before });
     }
 
     move(m) { m.squad = 3 - m.squad; }

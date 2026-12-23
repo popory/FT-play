@@ -48,9 +48,10 @@
 #map { padding: 4px; }
 #minimap { display: block; width: 153px; height: 102px; border-radius: 3px; }
 #slot { width: 163px; display: grid; gap: 4px; padding: 5px; }
-#slot .reels { --h: 30px; }
+#slot .reels { --h: 24px; }
 #slot .bar em { background: var(--gold); transition: width .15s; }
 #summon { display: flex; align-items: center; gap: 5px; padding: 2px 5px; border-radius: 4px; background: rgba(255, 255, 255, .06); font-size: 13px; }
+#summon b { flex: none; }
 #summon:hover { background: rgba(255, 255, 255, .14); }
 #summon span { margin-left: auto; font-size: 11px; font-variant-numeric: tabular-nums; }
 #slot.off { opacity: .55; }
@@ -99,7 +100,7 @@
   #me { width: 211px; }
   #map, #slot { width: 136px; }
   #minimap { width: 126px; height: 84px; }
-  #slot .reels { --h: 26px; }
+  #slot .reels { --h: 22px; }
   #summon { padding: 2px; gap: 3px; font-size: 11px; }
   #summon span { font-size: 10px; }
 }
@@ -128,9 +129,8 @@
   #hud #slot { flex: 0 0 56%; width: auto; min-width: 0; padding: 3px; gap: 2px; }
   #summon kbd { display: none; }
   #summon span { white-space: normal; }
-  #summon b { flex: none; }
   #me .face { display: none; }
-  #slot .reels { --h: 21px; gap: 2px; }
+  #slot .reels { --h: 17px; gap: 2px; }
   #toast { top: 28%; font-size: 12px; width: max-content; max-width: 80%; }
 }
 @media (max-width: 530px) {
@@ -148,7 +148,7 @@
   #hud #map { width: 94px; }
   #hud #minimap { width: 88px; height: 59px; }
   #slot { width: 132px; }
-  #slot .reels { --h: 20px; }
+  #slot .reels { --h: 16px; }
   #slot.panel { gap: 2px; padding: 3px; }
   #banner b { font-size: 22px; }
   #banner { padding: 6px; }
@@ -241,7 +241,7 @@
   #boss-face { display: block; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); }
   #boss-face .portrait { width: 57px; height: 57px; scale: -1 1; box-shadow: inset 0 0 0 1px #de9d5a, 0 0 0 2px #0c101a; }
   #right-wing { right: 13px; top: 13px; gap: 7px; }
-  #slot .reels { --h: 34px; }
+  #slot .reels { --h: 27px; }
   #slot .idle .strip { opacity: .94; }
   #summon { background: #23405b; }
 }

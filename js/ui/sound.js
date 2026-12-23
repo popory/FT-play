@@ -125,7 +125,9 @@
           case 'death': this.play(e.unit.team === 'ally' && !e.unit.summoned ? 'lost' : 'fall', e, e.mine ? 1.4 : 1); break;
           case 'spinup': this.play('roll'); break;
           case 'reel': this.play('reel'); break;
-          case 'summon': this.play(e.count === 3 ? 'jackpot' : 'join'); break;
+          case 'summon': this.play(e.jackpot ? 'jackpot' : 'join'); break;
+          case 'upgrade': this.play(e.jackpot ? 'jackpot' : 'gain'); break;
+          case 'song': case 'ward': case 'block': this.play(e.type, e.unit); break;
           case 'order': this.play(e.name); break;
           case 'shout': if (e.roar) this.play('roar'); break;
           case 'rally': this.play('rally', e.unit); break;

@@ -20,7 +20,7 @@
       x: u.x + Math.cos(angle) * 10, y: u.y + Math.sin(angle) * 10,
       px: u.x, py: u.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
       angle, team: u.team, owner: u, atk: u.type.atk, left: Combat.rangeOf(u) * 1.25, blast: u.type.blast,
-      hits: arrow && b.has('pierce') ? FT.RELICS.pierce.hits : 1, seen: [], frost: arrow && b.has('frost')
+      hits: Math.max(u.type.pierce || 1, arrow && b.has('pierce') ? FT.RELICS.pierce.hits : 1), seen: [], frost: arrow && b.has('frost')
     });
   };
 
@@ -29,7 +29,10 @@
     b.emit({ type: 'blast', x: p.x, y: p.y, radius: p.blast });
     const targets = [];
     b.grid.near(p.x, p.y, p.blast + 16, e => { if (!e.dead && e.team !== p.team && FT.dist(e, p) < p.blast + e.r) targets.push(e); });
-    for (const e of targets) Combat.damage(b, p.owner, e, p.atk, p.x - p.vx * 0.1, p.y - p.vy * 0.1, C.combat.knockback);
+    for (const e of targets) {
+      if (p.owner.type.chill) e.chill = Math.max(e.chill, p.owner.type.chill);
+      Combat.damage(b, p.owner, e, p.atk, p.x - p.vx * 0.1, p.y - p.vy * 0.1, C.combat.knockback);
+    }
   }
 
   Combat.updateProjectiles = function (b, dt) {

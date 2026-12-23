@@ -1,4 +1,4 @@
-// 휘두르기, 찌르기, 치료. 한 번의 공격이 준비되고 닿기까지.
+// 휘두르기와 찌르기. 한 번의 공격이 준비되고 닿기까지.
 (function () {
   const C = FT.CONFIG;
   const DEG = Math.PI / 180;
@@ -26,7 +26,7 @@
     s.t += dt;
     if (!s.done && s.t >= s.windup) {
       s.done = true;
-      if (u.type.heal) mend(b, u, s); else if (u.type.ranged) Combat.shoot(b, u, s); else strike(b, u, s);
+      if (u.type.support) Combat.assist(b, u, s.target); else if (u.type.ranged) Combat.shoot(b, u, s); else strike(b, u, s);
     }
     if (s.t >= s.dur) u.swing = null;
   };
@@ -60,14 +60,5 @@
       if (Math.abs(FT.angleDiff(Math.atan2(e.y - u.y, e.x - u.x), angle)) <= w.arc / 2 * DEG) list.push(e);
     });
     return list.sort((p, q) => FT.dist(u, p) - FT.dist(u, q) || p.id - q.id).slice(0, w.max - 1);
-  }
-
-  // 성직자의 치료
-  function mend(b, u, s) {
-    const t = s.target;
-    if (!t || t.dead || FT.dist(u, t) > Combat.rangeOf(u) + 20) return;
-    Combat.addFatigue(u, C.fatigue.perAttack);
-    u.lastCast = b.time;
-    Combat.heal(b, t, u.type.atk, u);
   }
 })();

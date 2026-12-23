@@ -43,6 +43,10 @@
 
   const fight = (u, target, leash) => { u.target = target; u.plan = { kind: 'fight', leash }; u.state = 'engage'; };
   const goTo = (u, x, y, stop) => { u.target = null; u.plan = { kind: 'goto', x, y, stop }; u.state = 'follow'; };
+  // 이 적이 지금 아군을 쏘고 있는가
+  const shooting = e => e.type.ranged && !!e.target && !e.target.dead && FT.dist(e, e.target) <= Combat.reach(e, e.target);
+  // 돌파전에서 조작 캐릭터가 목표 지점에 닿았는가. 남은 적을 찾으러 나가지 않고 곁에 모여야 이긴다.
+  const arrived = (b, lead) => b.goal.kind === 'breakthrough' && FT.dist(lead, b.goal) < C.goals.breakthrough.radius;
 
   // ── 아군 ────────────────────────────────────
   // 조작하지 않는 영웅은 항상 신중하게 행동한다.
@@ -58,7 +62,7 @@
     if (u.type.skill && u.skillCd <= 0 && u.surrounded) Combat.useSkill(b, u);
 
     if (u.fleeing || order.name === 'retreat') return planRetreat(b, u);
-    if (u.type.heal) return planHeal(b, u, order);
+    if (u.type.support) return planSupport(b, u, order);
     if (order.name === 'charge') {
       const lead = b.controlled;
       if (FT.dist(u, lead) > 300 && u.nearD > Combat.rangeOf(u) + 10) {
@@ -79,7 +83,7 @@
       }
       if (t) return fight(u, t);
       const far = pickTarget(b, u, Infinity);
-      if (!far) return planGather(b, u);
+      if (!far || arrived(b, lead)) return planGather(b, u);
       const angle = Math.atan2(far.y - lead.y, far.x - lead.x);
       const x = lead.x + Math.cos(angle) * 215, y = lead.y + Math.sin(angle) * 215;
       if (b.map.isClear(x, y, u.r)) return goTo(u, x, y, 16);
@@ -99,20 +103,20 @@
     if (order.name === 'hold') planHold(b, u, order); else planGather(b, u);
   }
 
-  // 성직자는 싸우는 대신 다친 아군을 찾아 치료한다. 사수 중에는 자리에서 닿는 아군만 돌본다.
-  function planHeal(b, u, order) {
+  // 성직자와 음유시인처럼 아군을 돕는 병과는 싸우는 대신 도울 아군을 찾아간다. 사수 중에는 자리에서 닿는 아군만 돌본다.
+  function planSupport(b, u, order) {
     const lead = b.controlled, holding = order.name === 'hold';
-    const t = Combat.findWounded(b, u, holding ? Combat.rangeOf(u) : 320, a => holding || order.name === 'charge' || FT.dist(a, lead) < A.gatherLeash + 40);
+    const t = Combat.SUPPORT[u.type.support].pick(b, u, holding ? Combat.rangeOf(u) : 320, a => holding || order.name === 'charge' || FT.dist(a, lead) < A.gatherLeash + 40);
     if (t) {
       u.target = t;
-      u.plan = { kind: 'heal', hold: holding };
+      u.plan = { kind: 'assist', hold: holding };
       u.state = 'engage';
     } else if (holding) {
       const spot = order.spots.get(u) || u;
       goTo(u, spot.x, spot.y, 4);
     } else if (order.name === 'charge') {
       let near = lead, best = Infinity;
-      for (const a of b.livingAllies()) { const d = FT.dist(a, u); if (a !== u && !a.type.heal && a.squad === u.squad && d < best) { best = d; near = a; } }
+      for (const a of b.livingAllies()) { const d = FT.dist(a, u); if (a !== u && !a.type.support && a.squad === u.squad && d < best) { best = d; near = a; } }
       goTo(u, near.x, near.y, 60);
     } else {
       const slot = b.slotFor(u);
@@ -132,7 +136,12 @@
     const strayed = dLead >= A.gatherLeash && u.nearD >= reach + 6;
     const t = pickTarget(b, u, u.type.ranged ? reach + 50 : 230, e =>
       FT.dist(e, lead) < zone + (e.type.ranged ? Combat.rangeOf(e) - 100 : 0) || (!strayed && FT.dist(e, u) < 60));
-    if (t) fight(u, t); else goTo(u, slot.x, slot.y, 10);
+    if (t) return fight(u, t);
+    // 앞줄은 영웅보다 앞에 서므로 이 범위 밖에서 앞줄을 쏘는 궁수도 있다. 다가오는 근접 적이 있으면 대형을 지키고, 궁수만 남았을 때 잡으러 나간다.
+    // 한번 쫓기 시작하면 거리 제한을 두지 않는다. 경계에 걸치면 나갔다 돌아오기만 되풀이한다.
+    const archer = !b.units.some(e => e.team !== u.team && !e.dead && !e.type.ranged && b.groups[e.group].active) &&
+      pickTarget(b, u, u.type.ranged ? reach + 50 : 230, e => shooting(e) && (e === u.target || FT.dist(e, lead) < A.gatherLeash + Combat.rangeOf(e)));
+    if (archer) fight(u, archer); else goTo(u, slot.x, slot.y, 10);
   }
 
   function planHold(b, u, order) {
@@ -150,6 +159,9 @@
     if (u.nearD > A.retreatDist) {
       goTo(u, u.x, u.y, 12);
       u.state = 'rest';
+      // 치유하는 병과는 지치기 전까지 곁에서 쉬는 병사를 돌본다. 교대한 부대가 더 성하게 돌아온다.
+      const t = u.type.support === 'heal' && u.fatigue < C.support.tend ? Combat.SUPPORT.heal.pick(b, u, 200, a => a.state === 'rest') : null;
+      if (t) { u.target = t; u.plan = { kind: 'assist' }; }
       return;
     }
     u.target = null;

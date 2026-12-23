@@ -39,19 +39,22 @@ kbd { display: inline-block; min-width: 20px; padding: 0 5px; border: 1px solid 
 
 /* 돌아가는 슬롯. 전투의 소환과 정비의 뽑기가 함께 쓴다. */
 .reels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; --h: 40px; }
-.reel { height: var(--h); overflow: hidden; border-radius: 2px; background: #25445b; box-shadow: inset 0 0 0 1px #988054, inset 0 4px 8px #0e1f37; }
+.reel { height: calc(var(--h) * 3); overflow: hidden; border-radius: 2px; background: #25445b; box-shadow: inset 0 0 0 1px #988054, inset 0 4px 8px #0e1f37; }
 .strip { display: block; }
-.strip img { display: block; width: 100%; height: var(--h); padding: 1px 0; object-fit: contain; image-rendering: pixelated; }
+.cell { display: grid; place-items: center; height: var(--h); overflow: hidden; }
+.reel .cell:has(.up) { background: #5a3a6b; }
+.up { position: relative; display: block; }
+.up::after { content: "▲"; position: absolute; right: -5px; bottom: -1px; font-size: calc(var(--h) * .42); line-height: 1; color: #ffd95a; -webkit-text-stroke: 3px #1b1724; paint-order: stroke fill; }
 .idle .strip { opacity: .77; }
 .rolling .strip { filter: blur(.6px); }
-.reel.hit { background: #ffe9a0; box-shadow: inset 0 0 0 3px #f2b441; }
+.reel .cell.hit { background: #ffe9a0; box-shadow: inset 0 0 0 2px #f2b441; }
 .reel.tease { box-shadow: inset 0 0 0 3px var(--enemy); }
-.jackpot .reel { animation: jackpot .32s ease-in-out 5 alternate; }
+.jackpot .cell.hit { animation: jackpot .32s ease-in-out 5 alternate; }
 @keyframes jackpot { from { background: #ffe9a0; } to { background: #ff9b3d; } }
 .art, .face { image-rendering: pixelated; flex: none; }
 .art { width: 40px; height: 40px; }
 .face { display: inline-block; width: 36px; height: 36px; background: left top / 800% 300% no-repeat; }
-.strip .face { display: block; width: min(100%, var(--h)); height: var(--h); margin: auto; }
+.cell .face { display: block; width: var(--h); height: var(--h); }
 .faces { display: flex; }
 button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--gold); }
 button:disabled { cursor: default; }
@@ -68,8 +71,9 @@ button:not(:disabled):active { translate: 0 1px; }
   display: inline-block; background-repeat: no-repeat; image-rendering: auto;
   background-color: #081225; vertical-align: middle; filter: var(--ink-tone);
 }
-.face.portrait { background-image: url("../assets/characters/portraits.png"); background-size: 300% 300%; }
+.face.portrait { image-rendering: pixelated; background-image: url("../assets/characters/portraits.png"); background-size: 300% 300%; }
 .face.portrait.raider { background-image: url("../assets/characters/raiders.png"); background-size: 300% 200%; }
+.face.portrait.support { background-image: url("../assets/characters/supports.png"); background-size: 300% 100%; }
 .art { background-image: url("../assets/ui/treasures.png"); background-size: 400% 400%; aspect-ratio: 1; }
 .art.empty { display: grid; place-items: center; height: var(--h); width: 100%; font-size: 20px; color: #bac6d2; background: none; }
 .face.portrait, #title-unlocks .art, .owned .art, .fresh .art {

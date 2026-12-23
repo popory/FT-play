@@ -1,6 +1,6 @@
 /* 부대 정비 */
 #camp-slot { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 14px; }
-#camp-slot .reels { --h: 52px; }
+#camp-slot .reels { --h: 36px; }
 #camp-slot p { grid-column: 1 / -1; min-height: 34px; font-size: 12px; line-height: 1.4; }
 #camp-slot p.jackpot { color: var(--gold); font-weight: 700; }
 #pull { display: grid; justify-items: center; align-content: center; gap: 1px; width: 84px; border-radius: 4px; background: var(--gold); color: var(--ink); }
@@ -37,6 +37,10 @@ h2.s2 { color: var(--squad2); }
 .acts button:hover { background: rgba(255, 255, 255, .12); }
 .acts b, .acts span { display: block; line-height: 1.35; }
 .acts span { font-size: 12px; color: #c8bdac; word-break: keep-all; }
+#upgrades { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 4px; }
+.pips { margin-left: 4px; font-size: 10px; color: #c9780f; }
+.pips u { color: #a08a6c70; text-decoration: none; }
+#upgrades .raised { background: #ffe9a0; }
 #camp-owned { margin-top: 14px; }
 .owned { display: inline-flex; align-items: center; gap: 5px; margin: 0 10px 4px 0; font-size: 12px; }
 .owned .art { width: 20px; height: 20px; }
@@ -63,14 +67,14 @@ h2.s2 { color: var(--squad2); }
 .camp-grid { text-align: left; gap: 14px; }
 .camp-grid section { padding: 12px; background: #050e2075; border: 1px solid #8599a84d; }
 .camp-grid section h2 { padding-left: 8px; border-left: 3px solid currentColor; }
-.camp-grid :is(.market, .night) h2 { color: var(--gold); }
-.night { grid-column: 1 / -1; }
+.camp-grid :is(.market, .night, .smith) h2 { color: var(--gold); }
+.night, .smith { grid-column: 1 / -1; }
 .market #market { margin-bottom: 0; }
 .troop { height: auto; max-height: 39vh; }
 @media (min-width: 861px) {
-  .market { grid-column: 3; grid-row: 1 / span 2; }
-  .night { grid-column: 1 / span 2; }
-  .camp-grid { grid-template-rows: 1fr auto; }
+  .market { grid-column: 3; grid-row: 1 / span 3; }
+  .night, .smith { grid-column: 1 / span 2; }
+  .camp-grid { grid-template-rows: 1fr auto auto; }
   #camp-owned { margin-top: 0; }
   #camp-owned:not([hidden]) { margin-top: 12px; }
   #camp-owned h2 { display: inline-block; margin: 0 12px 0 0; font-size: 13px; vertical-align: top; }
@@ -86,7 +90,6 @@ h2.s2 { color: var(--squad2); }
 .man-who i, .acts span { color: #c3d0d9; }
 .small, .acts button { background: #203751; border: 1px solid #abc8cd3b; border-radius: 2px; }
 .acts button[aria-pressed=true] { background: #43392c; color: var(--gold); box-shadow: inset 0 0 0 1px var(--gilt); }
-#camp-slot .reels { --h: 44px; }
 #pull:not([aria-disabled=true]) { background: linear-gradient(#ffeaa9, #d8a153); }
 @media (max-width: 580px) {
   .camp-top { gap: 9px; }
@@ -99,3 +102,7 @@ h2.s2 { color: var(--squad2); }
 .man { background: linear-gradient(100deg, #233a54, #14253c); padding-left: 6px; }
 .man.chosen { background: linear-gradient(100deg, #614329, #292c36); border-color: #e9b556; }
 .man.joined { background: #1b493f; }
+#upgrades .man { gap: 6px; padding: 2px 5px; }
+#upgrades .man .face { width: 30px; height: 30px; }
+#upgrades .man i { white-space: normal; }
+@media (max-height: 800px) and (min-width: 861px) { .troop { max-height: 31vh; } }

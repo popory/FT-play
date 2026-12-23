@@ -44,13 +44,13 @@
       const awards = h.roster.filter(m => m.promotion).map(m => safe(m.name) + ' · ' + m.promotion);
       const stats = [['피해량', h.damage], ['완벽 회피', h.dodges], ['반격', h.counters], ['교대', h.rotations], ['최대 연속', h.bestChain]];
       el.innerHTML = (id === 'over-honors' ? '<h2>마지막 전투</h2>' : '') +
-        (best ? `<div class="laurels">${Icons.portrait(best.type)}<b>수훈병　${safe(best.name)}${best.dead ? ' †' : ''}</b><span>피해 ${best.damage} · 치유 ${best.healed} · 처치 ${best.kills}</span></div>` : '') +
+        (best ? `<div class="laurels">${Icons.portrait(best.type)}<b>수훈병　${safe(best.name)}${best.dead ? ' †' : ''}</b><span>피해 ${best.damage} · 지원 ${best.healed} · 처치 ${best.kills}</span></div>` : '') +
         '<div class="career-stats">' + stats.map(([label, n]) => `<span>${label}<b>${n}</b></span>`).join('') + '</div>' +
         (awards.length ? '<p class="awards">승급　' + awards.join('　') + '</p>' : '') +
         '<details class="ledger"><summary>개인 전적과 전사자 명부</summary>' +
-        table(['이름', '피해', '치유', '처치', '누적 처치'], h.roster.map(m =>
+        table(['이름', '피해', '지원', '처치', '누적 처치'], h.roster.map(m =>
           [safe(m.name) + (m.dead ? ' †' : ''), m.damage, m.healed, m.kills, m.total])) +
-        '<p>† 전사 · 개인 전적은 정규 부대만, 총 피해량은 지원병까지 포함합니다.</p>' + memorial(run) + '</details>';
+        '<p>지원은 치유한 양, 보호막이 막은 피해, 노래로 늘린 피해를 더한 값입니다. † 전사 · 개인 전적은 정규 부대만, 총 피해량은 지원병까지 포함합니다.</p>' + memorial(run) + '</details>';
     }
   });
 })();

@@ -39,7 +39,7 @@
 
     <div id="right-wing">
       <section id="map" class="panel"><canvas id="minimap" width="384" height="256"></canvas></section>
-      <section id="slot" class="panel" title="적을 쓰러뜨리면 찹니다. 내 부대 병사와 같은 지원병이 와서 잠시 싸우고 돌아갑니다.">
+      <section id="slot" class="panel" title="적을 쓰러뜨리면 찹니다. 같은 그림이 한 줄로 맞으면 지원병 셋이 와서 잠시 싸우거나, 그 병과가 이번 전투 동안 업그레이드됩니다.">
         <div id="slot-reels" class="reels"></div>
         <div class="bar"><em id="slot-fill"></em></div>
         <button id="summon"><kbd>F</kbd><b>소환</b><span id="slot-text"></span></button>
@@ -131,7 +131,7 @@
           <dt><kbd>Q</kbd></dt><dd>명령 대상 바꾸기: 1군, 2군, 전체</dd>
           <dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></dt><dd>돌격, 집결, 사수, 후퇴</dd>
           <dt><kbd>R</kbd></dt><dd>교대: 지친 부대를 물리고 쉬던 부대 투입</dd>
-          <dt><kbd>F</kbd></dt><dd>소환 슬롯: 내 부대의 얼굴로 지원병 부르기</dd>
+          <dt><kbd>F</kbd></dt><dd>소환 슬롯: 지원병이나 이번 전투 동안의 업그레이드 뽑기</dd>
           <dt><kbd>P</kbd><kbd>Esc</kbd></dt><dd>일시정지 (정지 중 명령 가능)</dd>
           <dt><kbd>M</kbd></dt><dd>소리 끄기와 켜기</dd>
         </dl>
@@ -144,7 +144,7 @@
           <li>영웅의 길은 4번째와 7번째 전장에서 강화됩니다. 병사는 두 번 생환하면 특성을 얻고 네 번 생환하면 정예가 됩니다.</li>
           <li>부대에 “지침”이 뜨면 R로 교대하세요. 후방에서 다 쉬고 돌아온 병사는 “기세”가 올라 8초 동안 강해집니다.</li>
           <li>적이 휘두르는 순간에 구르면 다음 베기가 2배로 들어갑니다. 영웅이 적을 쓰러뜨리면 회전베기도 1초씩 빨리 돌아옵니다.</li>
-          <li>적을 쓰러뜨리면 소환 슬롯이 찹니다. 같은 얼굴이 나온 수만큼 그 병사가 옵니다.</li>
+          <li>적을 쓰러뜨리면 소환 슬롯이 찹니다. 가로나 대각선으로 한 줄이 맞으면 셋, 두 대각선이 다 맞으면 다섯, 맞은 줄이 없으면 가운데 칸 하나를 받습니다. ▲가 붙은 그림은 그 병과의 업그레이드입니다.</li>
           <li>적의 옆과 뒤를 치면 피해가 1.5배입니다.</li>
           <li>적 3명에게 둘러싸이면 방어력이 절반이 됩니다. 적도 마찬가지입니다.</li>
         </ul>
@@ -153,90 +153,103 @@
 
   <div id="brief" class="dialog" hidden>
     <div class="sheet">
-      <ol id="brief-track" class="track"></ol>
-      <div id="brief-lineup" class="lineup"></div>
-      <div id="brief-stage" class="stage-no"></div>
-      <h1 id="brief-title"></h1>
-      <p id="brief-goal"></p>
-      <dl id="brief-rows" class="rows"></dl>
-      <section id="path-picker" aria-label="영웅의 길"></section>
-      <p id="brief-tip" class="warn" hidden></p>
-      <button id="fight" class="primary">출전</button>
+      <div class="sheet-body">
+        <ol id="brief-track" class="track"></ol>
+        <div id="brief-lineup" class="lineup"></div>
+        <div id="brief-stage" class="stage-no"></div>
+        <h1 id="brief-title"></h1>
+        <p id="brief-goal"></p>
+        <dl id="brief-rows" class="rows"></dl>
+        <section id="path-picker" aria-label="영웅의 길"></section>
+        <p id="brief-tip" class="warn" hidden></p>
+      </div>
+      <footer class="sheet-actions"><button id="fight" class="primary">출전</button></footer>
     </div>
   </div>
 
   <div id="result" class="dialog" hidden>
     <div class="sheet">
-      <div id="result-stage" class="stage-no"></div>
-      <div class="emblem" data-icon="crown"></div>
-      <h1>승리</h1>
-      <dl id="result-rows" class="rows"></dl>
-      <div id="result-honors" class="honors"></div>
-      <p id="result-note"></p>
-      <button id="next" class="primary">보상 고르기</button>
+      <div class="sheet-body">
+        <div id="result-stage" class="stage-no"></div>
+        <div class="emblem" data-icon="crown"></div>
+        <h1>승리</h1>
+        <dl id="result-rows" class="rows"></dl>
+        <div id="result-honors" class="honors"></div>
+        <p id="result-note"></p>
+      </div>
+      <footer class="sheet-actions"><button id="next" class="primary">보상 고르기</button></footer>
     </div>
   </div>
 
   <div id="reward" class="dialog" hidden>
     <div class="sheet wide">
-      <h1>전리품 선택</h1>
-      <p id="reward-sub"></p>
-      <div id="reward-cards" class="picks"></div>
-      <button id="take" class="primary">받기</button>
+      <div class="sheet-body">
+        <h1>전리품 선택</h1>
+        <p id="reward-sub"></p>
+        <div id="reward-cards" class="picks"></div>
+      </div>
+      <footer class="sheet-actions"><button id="take" class="primary">받기</button></footer>
     </div>
   </div>
 
   <div id="camp" class="dialog" hidden>
     <div class="sheet wide">
-      <div class="camp-top"><h1>부대 정비</h1><span id="camp-size"></span><b id="camp-gold"></b></div>
-      <details id="camp-service" class="ledger"></details>
-      <div class="camp-grid">
-        <section><h2 class="s1">1군 <i id="camp-n1"></i></h2><div id="camp-1" class="troop"></div></section>
-        <section><h2 class="s2">2군 <i id="camp-n2"></i></h2><div id="camp-2" class="troop"></div></section>
-        <section class="market">
-          <h2>용병 뽑기</h2>
-          <div id="camp-slot">
-            <div id="camp-reels" class="reels"></div>
-            <button id="pull" data-act="pull" data-focus="pull"><kbd>F</kbd><b id="pull-name"></b><span id="pull-cost"></span></button>
-            <p id="pull-text" aria-live="polite"></p>
-          </div>
-          <h2>골라서 고용</h2>
-          <div id="market"></div>
-        </section>
-        <section class="night">
-          <h2>야영 계획</h2>
-          <div class="acts">
-            <button id="act-rest"><b>휴식</b><span>전원 체력 50% 회복, 피로 0</span></button>
-            <button id="act-train"><b>훈련</b><span>병사 한 명 레벨 +1</span></button>
-          </div>
-          <div id="camp-owned"></div>
-        </section>
+      <div class="sheet-body">
+        <div class="camp-top"><h1>부대 정비</h1><span id="camp-size"></span><b id="camp-gold"></b></div>
+        <details id="camp-service" class="ledger"></details>
+        <div class="camp-grid">
+          <section><h2 class="s1">1군 <i id="camp-n1"></i></h2><div id="camp-1" class="troop"></div></section>
+          <section><h2 class="s2">2군 <i id="camp-n2"></i></h2><div id="camp-2" class="troop"></div></section>
+          <section class="market">
+            <h2>병사와 업그레이드 뽑기</h2>
+            <div id="camp-slot">
+              <div id="camp-reels" class="reels"></div>
+              <button id="pull" data-act="pull" data-focus="pull"><kbd>F</kbd><b id="pull-name"></b><span id="pull-cost"></span></button>
+              <p id="pull-text" aria-live="polite"></p>
+            </div>
+            <h2>골라서 고용</h2>
+            <div id="market"></div>
+          </section>
+          <section class="smith"><h2>병과 업그레이드 <i>그 병과 모두에게, 원정이 끝날 때까지</i></h2><div id="upgrades"></div></section>
+          <section class="night">
+            <h2>야영 계획</h2>
+            <div class="acts">
+              <button id="act-rest"><b>휴식</b><span>전원 체력 50% 회복, 피로 0</span></button>
+              <button id="act-train"><b>훈련</b><span>병사 한 명 레벨 +1</span></button>
+            </div>
+            <div id="camp-owned"></div>
+          </section>
+        </div>
       </div>
-      <button id="leave" class="primary">정비 마치기</button>
+      <footer class="sheet-actions"><button id="leave" class="primary">정비 마치기</button></footer>
     </div>
   </div>
 
   <div id="choose" class="dialog" hidden>
     <div class="sheet wide">
-      <ol id="choose-track" class="track"></ol>
-      <h1>다음 전장 선택</h1>
-      <p>어려운 곳은 보상이 좋은 대신 악조건이 붙습니다. 지금 부대가 견딜 수 있는 곳을 고르세요.</p>
-      <p class="condition"><b>지금 부대</b> <span id="choose-party"></span></p>
-      <div id="choose-cards" class="picks"></div>
-      <button id="go" class="primary">출전</button>
+      <div class="sheet-body">
+        <ol id="choose-track" class="track"></ol>
+        <h1>다음 전장 선택</h1>
+        <p>어려운 곳은 보상이 좋은 대신 악조건이 붙습니다. 지금 부대가 견딜 수 있는 곳을 고르세요.</p>
+        <p class="condition"><b>지금 부대</b> <span id="choose-party"></span></p>
+        <div id="choose-cards" class="picks"></div>
+      </div>
+      <footer class="sheet-actions"><button id="go" class="primary">출전</button></footer>
     </div>
   </div>
 
   <div id="over" class="dialog" hidden>
     <div class="sheet">
-      <ol id="over-track" class="track"></ol>
-      <div id="over-emblem" class="emblem"></div>
-      <h1 id="over-title"></h1>
-      <p id="over-sub"></p>
-      <dl id="over-rows" class="rows"></dl>
-      <div id="over-honors" class="honors"></div>
-      <div id="over-unlocks" hidden></div>
-      <button id="again" class="primary">처음으로</button>
+      <div class="sheet-body">
+        <ol id="over-track" class="track"></ol>
+        <div id="over-emblem" class="emblem"></div>
+        <h1 id="over-title"></h1>
+        <p id="over-sub"></p>
+        <dl id="over-rows" class="rows"></dl>
+        <div id="over-honors" class="honors"></div>
+        <div id="over-unlocks" hidden></div>
+      </div>
+      <footer class="sheet-actions"><button id="again" class="primary">처음으로</button></footer>
     </div>
   </div>
 
@@ -244,6 +257,7 @@
   <script src="js/data/config.js"></script>
   <script src="js/data/units.js"></script>
   <script src="js/data/relics.js"></script>
+  <script src="js/data/upgrades.js"></script>
   <script src="js/data/unlocks.js"></script>
   <script src="js/data/stages.js"></script>
   <script src="js/data/sounds.js"></script>
@@ -259,6 +273,7 @@
   <script src="js/sim/field.js"></script>
   <script src="js/sim/combat.js"></script>
   <script src="js/sim/combat/attack.js"></script>
+  <script src="js/sim/combat/support.js"></script>
   <script src="js/sim/combat/projectiles.js"></script>
   <script src="js/sim/combat/roll.js"></script>
   <script src="js/sim/combat/skill.js"></script>
@@ -274,6 +289,7 @@
   <script src="js/sim/battle/condition.js"></script>
   <script src="js/sim/stage.js"></script>
   <script src="js/sim/run.js"></script>
+  <script src="js/sim/upgrades.js"></script>
   <script src="js/sim/journal.js"></script>
 
   <script src="js/ui/sound.js"></script>

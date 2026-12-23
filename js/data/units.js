@@ -27,14 +27,30 @@ FT.UNIT_TYPES = {
     name: '창병', hp: 90, atk: 13, armor: 5, range: 44, speed: 80, interval: 1.0,
     radius: 9, mass: 1, weapon: 'spear', cost: 40
   },
-  // 해금하는 병과. blast는 폭발 반경, heal이 있으면 atk만큼 아군을 치료한다.
+  // 해금하는 병과. blast는 폭발 반경이다.
+  // support가 있으면 싸우는 대신 아군을 돕고(sim/combat/support.js), atk는 그 효과의 크기다.
   mage: {
     name: '마법사', hp: 50, atk: 20, armor: 1, range: 170, speed: 70, interval: 2.6,
     radius: 8, mass: 0.8, weapon: 'staff', ranged: true, blast: 34, shotSpeed: 240, cost: 70
   },
   cleric: {
     name: '성직자', hp: 60, atk: 10, armor: 2, range: 120, speed: 80, interval: 2.2,
-    radius: 8, mass: 0.8, weapon: 'censer', ranged: true, heal: true, cost: 70
+    radius: 8, mass: 0.8, weapon: 'censer', ranged: true, support: 'heal', cost: 70
+  },
+  // spread: 대상 곁의 이 거리 안에 있는 아군도 함께 치유한다.
+  herbalist: {
+    name: '약초사', hp: 55, atk: 5, armor: 2, range: 110, speed: 82, interval: 2.6,
+    radius: 8, mass: 0.8, weapon: 'sprig', ranged: true, support: 'heal', spread: 60, cost: 70
+  },
+  // range 안의 아군이 songTime초 동안 공격력이 atk%만큼 오른다. 여럿이 불러도 가장 센 노래만 듣는다.
+  bard: {
+    name: '음유시인', hp: 65, atk: 18, armor: 2, range: 110, speed: 85, interval: 5,
+    radius: 8, mass: 0.8, weapon: 'lute', ranged: true, support: 'song', songTime: 6, cost: 70
+  },
+  // 위험한 아군에게 피해를 atk만큼 대신 받는 보호막을 wardTime초 동안 씌운다.
+  warden: {
+    name: '수호사', hp: 80, atk: 16, armor: 4, range: 130, speed: 75, interval: 3,
+    radius: 9, mass: 1, weapon: 'orb', ranged: true, support: 'ward', wardTime: 6, cost: 70
   },
 
   // 적은 같은 체계에 수치만 낮춘다.

@@ -2,17 +2,18 @@
 (function () {
   const C = FT.CONFIG, R = FT.RELICS;
 
-  // 레벨과 스킬 강화를 반영한 병과 수치. p는 { type, level }이다.
+  // 레벨과 스킬 강화, 병과 업그레이드를 반영한 수치. p는 { type, level }, upgrades는 병과별 단계다.
   const types = new Map();
-  FT.typeOf = function (p, skills = []) {
-    const base = FT.UNIT_TYPES[p.type], up = (p.level || 1) - 1, ups = p.type === 'hero' ? skills : [];
-    if (!up && !ups.length) return base;
-    const key = `${p.type}/${up}/${ups.join()}`;
+  FT.typeOf = function (p, skills = [], upgrades = {}) {
+    const base = FT.UNIT_TYPES[p.type], up = (p.level || 1) - 1, ups = p.type === 'hero' ? skills : [], rank = upgrades[p.type] || 0;
+    if (!up && !ups.length && !rank) return base;
+    const key = `${p.type}/${up}/${ups.join()}/${rank}`;
     if (!types.has(key)) {
       const L = C.level, t = {
         ...base, hp: Math.round(base.hp * (1 + L.hp * up)), atk: Math.round(base.atk * (1 + L.atk * up)), armor: base.armor + L.armor * up
       };
       if (ups.length) t.skill = Object.assign({}, base.skill, ...ups.map(id => FT.SKILLS[id].change));
+      if (rank) FT.applyUpgrade(t, p.type, rank);
       types.set(key, t);
     }
     return types.get(key);
@@ -37,6 +38,8 @@
         m.speed = b.time < o.hasteUntil ? o.haste : 1;
         m.attack = u.surrounded && b.has('laststand') ? R.laststand.attack : 1;
         m.tire = b.has('banner') && FT.dist(u, hero) < R.banner.radius ? R.banner.tire : 1;
+        m.tempo = 1;
+        if (b.time < u.songUntil) { m.attack *= 1 + u.songPower; m.tempo = u.songTempo; }
         if (u !== b.controlled) {
           if (o.name === 'charge' && b.time < o.rushUntil) {
             m.speed = Math.max(m.speed, 1.25);
@@ -84,7 +87,7 @@
         return;
       }
       if (killer.team !== 'ally') return;
-      if (b.has('chalice') && !killer.dead) FT.Combat.heal(b, killer, killer.type.hp * R.chalice.heal);
+      if (b.has('chalice') && !killer.dead) FT.Combat.heal(b, killer, Math.round(killer.type.hp * R.chalice.heal));
       if (b.has('ember')) {
         b.emit({ type: 'blast', x: dead.x, y: dead.y, radius: R.ember.radius });
         for (const e of b.units) if (e.team === 'enemy' && !e.dead && FT.dist(e, dead) < R.ember.radius + e.r) FT.Combat.hurt(b, killer, e, R.ember.damage);

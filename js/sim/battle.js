@@ -30,6 +30,7 @@
       this.camp = { x: def.camp[0] * def.tile, y: def.camp[1] * def.tile };
       this.relics = new Set(def.relics);
       this.skills = def.skills || [];
+      this.upgrades = { ...def.upgrades }; // 병과별 업그레이드 단계. 이 전투에서만 오른 것도 들어간다
       this.alone = false;               // 유물 '외로운 늑대'가 켜졌는가
       this.charmUsed = 0;
       this.drumReady = 0;
@@ -57,8 +58,10 @@
       this.grid.rebuild(this.units);
     }
 
+    // 아군의 지금 수치. u는 { typeId, level, member }다.
+    typeFor(u) { return FT.veteranType(FT.typeOf({ type: u.typeId, level: u.level }, this.skills, this.upgrades), u.member); }
     makeUnit(spec, team, extra) {
-      const type = team === 'ally' ? FT.veteranType(FT.typeOf(spec, this.skills), spec.member) : FT.typeOf({ type: spec.type, level: this.def.level });
+      const type = team === 'ally' ? this.typeFor({ typeId: spec.type, level: spec.level, member: spec.member }) : FT.typeOf({ type: spec.type, level: this.def.level });
       const x = spec.at[0] * this.map.tile, y = spec.at[1] * this.map.tile;
       return Object.assign({
         id: this.nextId++, team, typeId: spec.type, type, name: spec.name || type.name,
@@ -67,7 +70,7 @@
         hp: type.hp, fatigue: 0, cd: this.rng() * 0.3, skillCd: 0, swing: null, spin: 0, flash: 0, stun: 0,
         roll: null, rollCd: 0, counterUntil: -1,
         kills: 0, damage: 0, healed: 0, lastKill: -Infinity,
-        boost: { speed: 1, attack: 1, tire: 1 }, chill: 0, opening: false, lastCast: -99,
+        boost: { speed: 1, attack: 1, tire: 1, tempo: 1 }, chill: 0, ward: null, songUntil: -1, songPower: 0, songTempo: 1, songBy: null, opening: false, lastCast: -99,
         lastCombat: -99, hitBy: null, dead: false, surrounded: false, attackers: 0,
         near: null, nearD: Infinity, senseT: 0,
         thinkT: this.rng() * 0.2, plan: { kind: 'goto', x, y, stop: 10 }, target: null, state: 'follow',

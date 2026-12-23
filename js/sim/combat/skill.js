@@ -27,7 +27,7 @@
     b.grid.near(u.x, u.y, sk.radius + 16, e => {
       if (!e.dead && e.team !== u.team && FT.dist(u, e) <= sk.radius + e.r) targets.push(e);
     });
-    if (sk.leech) Combat.heal(b, u, u.type.hp * sk.leech * targets.length);
+    if (sk.leech) Combat.heal(b, u, Math.round(u.type.hp * sk.leech * targets.length));
     for (const e of targets) {
       if (!e.type.boss) e.swing = null; // 맞은 적은 휘두르던 공격이 끊긴다
       // 큰 기술을 준비하던 보스는 멈추지 않는다.

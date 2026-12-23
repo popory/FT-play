@@ -50,6 +50,9 @@ FT.PARTIES = {
 FT.UNLOCKS = [
   { id: 'cleric',    kind: 'unit',  ref: 'cleric',    stat: 'best', at: 3,          need: '3스테이지 돌파' },
   { id: 'mage',      kind: 'unit',  ref: 'mage',      stat: 'best', at: 5,          need: '돌격대장 바르그 격파' },
+  { id: 'herbalist', kind: 'unit',  ref: 'herbalist', stat: 'fallen', at: 5,        need: '병사 5명을 잃기' },
+  { id: 'bard',      kind: 'unit',  ref: 'bard',      stat: 'slay', at: 1,          need: '적장 처치전 승리' },
+  { id: 'warden',    kind: 'unit',  ref: 'warden',    stat: 'defend', at: 3,        need: '방어전 3번 승리' },
   { id: 'wall',      kind: 'party', ref: 'wall',      stat: 'defend', at: 1,        need: '방어전 승리' },
   { id: 'hunters',   kind: 'party', ref: 'hunters',   stat: 'breakthrough', at: 1,  need: '돌파전 승리' },
   { id: 'pilgrims',  kind: 'party', ref: 'pilgrims',  stat: 'best', at: 7,          need: '7스테이지 돌파' },

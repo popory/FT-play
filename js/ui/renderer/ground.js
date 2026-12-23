@@ -16,7 +16,7 @@
         ctx.strokeStyle = p.meter > 0 ? '#74d8ff' : '#ff846c';
         ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, -Math.PI / 2, -Math.PI / 2 + Math.abs(p.meter) * Math.PI * 2); ctx.stroke();
-        this.label(ctx, p.name + (p.owner === 'ally' ? ' · 아군' : p.owner ? ' · 적군' : ''), p.x, p.y - p.radius - 8, 11, color);
+        this.pointLabel(ctx, p, color);
       }
       const f = this.b.rockfall;
       if (f && f.wait > 0) {

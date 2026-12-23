@@ -41,6 +41,8 @@
       document.body.classList.toggle('modal', !!name && name !== 'paused');
       if (name && name !== 'paused') {
         $(name).scrollTop = 0;
+        const body = $(name).querySelector('.sheet-body');
+        if (body) body.scrollTop = 0;
         const b = [...$(name).querySelectorAll('button.primary')].find(el => el.offsetParent);
         if (b) (b.disabled ? $(name).querySelector('[data-focus]') || b : b).focus({ preventScroll: true });
       }

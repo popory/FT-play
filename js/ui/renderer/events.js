@@ -25,6 +25,17 @@
       else if (u.team === 'ally') r.shout(u, `${u.name} 전사`, 2, { bad: true });
     },
     heal(r, e) { r.addFx('num', 0.9, { x: e.x, y: e.y - 31, text: `+${e.amount}`, color: '#9dff8a' }); },
+    herbs(r, e) {
+      r.addFx('wave', 0.45, { x: e.x, y: e.y, r: e.radius, color: '#a9ec72' });
+      r.sparks(6, e.x, e.y - 8, i => (i % 2 ? '#9ddb5a' : '#ff8fb4'));
+    },
+    song(r, e) {
+      const { unit } = e;
+      r.addFx('wave', 0.7, { x: unit.x, y: unit.y, r: e.radius, color: '#ff9ac0' });
+      for (let i = 0; i < 3; i++) r.addFx('num', 1 + i * 0.2, { x: unit.x + (i - 1) * 13, y: unit.y - 34 - i % 2 * 7, text: i % 2 ? '♫' : '♪', color: '#ffc1d8' });
+    },
+    ward(r, e) { r.addFx('wave', 0.3, { x: e.unit.x, y: e.unit.y - 8, r: 24, color: '#9fd0ff' }); },
+    block(r, e) { r.sparks(e.broken ? 9 : 3, e.unit.x, e.unit.y - 10, '#bfe0ff'); },
     blast(r, e) {
       r.addFx('blast', 0.32, { x: e.x, y: e.y - 4, r: e.radius });
       r.sparks(9, e.x, e.y - 6, i => (i % 2 ? '#ffb347' : '#ff7a3d'));
@@ -86,7 +97,7 @@
       r.sparks(6, e.unit.x, e.unit.y - 6, '#ffb347');
     },
     summon(r, e) { // 빛줄기와 함께 나타난다
-      const first = e.units[0], jackpot = e.count === 3;
+      const first = e.units[0], { jackpot } = e;
       for (const u of e.units) {
         r.addFx('beam', 0.6, { unit: u });
         r.sparks(12, u.x, u.y - 8, i => (i % 3 ? '#ffd95a' : '#ffffff'));
@@ -94,6 +105,12 @@
       }
       r.shout(first, jackpot ? '모두 왔다!' : '도우러 왔다!', 1.4);
       if (jackpot) r.addFx('wave', 0.6, { x: first.x, y: first.y, r: 150, color: '#ffd95a' });
+    },
+    upgrade(r, e) {
+      for (const u of e.units) {
+        r.addFx('beam', 0.6, { unit: u });
+        r.addFx('num', 1.1, { x: u.x, y: u.y - 40, text: '▲'.repeat(e.gained), color: '#ffd95a' });
+      }
     },
     leave(r, e) {
       r.addFx('beam', 0.5, { unit: e.unit });

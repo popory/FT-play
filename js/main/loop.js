@@ -14,7 +14,11 @@
     else if (e.type === 'arrive') hud.toast('적 증원!');
     else if (e.type === 'summon') {
       const who = `${FT.UNIT_TYPES[e.unitType].name} ${e.count}명`;
-      if (e.count === 3) hud.banner('잭팟!', `지원병 ${who}${e.level > 1 ? `, 레벨 ${e.level}` : ''}`); else hud.toast(`지원병 ${who} 합류!`);
+      if (e.jackpot) hud.banner('잭팟!', `지원병 ${who}${e.level > 1 ? `, 레벨 ${e.level}` : ''}`); else hud.toast(`지원병 ${who} 합류!`);
+    }
+    else if (e.type === 'upgrade') {
+      const text = `${FT.UNIT_TYPES[e.unitType].name} 업그레이드 ${e.rank}단계`;
+      if (e.jackpot) hud.banner('잭팟!', `${text}, 이번 전투 동안`); else hud.toast(`${text}!`);
     }
     else if (e.type === 'advance' && e.boss) hud.banner(e.boss.name, e.boss.type.tip, 'boss', e.boss.typeId);
     else if (e.type === 'counter') stop(0.07);

@@ -7,7 +7,7 @@
   // 분노한 보스는 빨라지고, 서리 화살에 맞으면 느려진다.
   const rage = u => (u.enraged ? u.type.enrage.mult : 1) * (u.chill > 0 ? 1 - FT.RELICS.frost.slow : 1);
 
-  Combat.attackSpeedMult = u => rage(u) * (
+  Combat.attackSpeedMult = u => rage(u) * u.boost.tempo * (
     u.fatigue >= C.fatigue.exhausted ? C.fatigue.exhaustedMult :
     u.fatigue >= C.fatigue.tired ? C.fatigue.tiredAttackMult : 1);
 
@@ -20,7 +20,7 @@
   Combat.addFatigue = (u, v) => { u.fatigue = FT.clamp(u.fatigue + (v > 0 ? v * (u.type.stamina || 1) * u.boost.tire : v), 0, 100); };
 
   Combat.heal = function (b, u, amount, caster) {
-    const got = Math.min(Math.round(amount), u.type.hp - u.hp);
+    const got = Math.min(amount, u.type.hp - u.hp);
     if (got <= 0) return;
     u.hp += got;
     if (caster) caster.healed += got;
@@ -63,6 +63,7 @@
     target.kx += Math.cos(a) * knock / target.type.mass;
     target.ky += Math.sin(a) * knock / target.type.mass;
     Combat.addFatigue(target, C.fatigue.perHit);
+    Combat.creditSong(b, attacker, dmg);
     Combat.hurt(b, attacker, target, dmg, flank);
     FT.Relics.afterHit(b, attacker, target, melee);
   };
@@ -70,13 +71,14 @@
   // 방어와 방향을 따지지 않고 체력을 깎는다. 유물의 폭발과 가시도 이 길로 들어온다.
   Combat.hurt = function (b, attacker, target, amount, flank = false) {
     if (target.dead) return;
-    const dmg = Math.max(1, Math.round(amount));
-    attacker.damage += Math.min(dmg, target.hp);
-    target.hp -= dmg;
-    target.flash = 0.1;
     target.lastCombat = b.time;
     attacker.lastCombat = b.time;
     target.hitBy = attacker;
+    const dmg = Combat.absorb(b, target, Math.max(1, Math.round(amount)));
+    if (dmg <= 0) return;
+    attacker.damage += Math.min(dmg, target.hp);
+    target.hp -= dmg;
+    target.flash = 0.1;
     b.stats.damage[attacker.team] += dmg;
     const mine = attacker === b.controlled;
     b.emit({ type: 'hit', x: target.x, y: target.y, amount: dmg, flank, team: target.team, controlled: target === b.controlled, mine, metal: target.type.armor >= 9 });
@@ -89,11 +91,11 @@
     FT.Relics.onDeath(b, attacker, target);
   };
 
-  // 치료할 아군. 많이 다친 병사가 먼저다.
+  // 치료할 아군. 많이 다친 병사가 먼저고, 비슷하면 영웅과 이미 치료하던 병사가 먼저다.
   Combat.findWounded = function (b, u, radius, ok) {
-    let best = null, low = 0.95;
+    let best = null, low = Infinity;
     for (const a of b.livingAllies()) {
-      if (a === u || FT.dist(a, u) > radius || (ok && !ok(a))) continue;
+      if (a === u || a.hp >= a.type.hp * 0.95 || FT.dist(a, u) > radius || (ok && !ok(a))) continue;
       const hp = a.hp / a.type.hp - (a.isHero ? 0.1 : 0) - (u.target === a ? 0.05 : 0);
       if (hp < low) { low = hp; best = a; }
     }
@@ -102,7 +104,7 @@
 
   // 바라보는 방향의 적을 우선하되, 사거리 안이면 옆의 적도 고른다.
   Combat.findInFront = function (b, u, angle, slack) {
-    if (u.type.heal) return Combat.findWounded(b, u, Combat.rangeOf(u));
+    if (u.type.support) return Combat.SUPPORT[u.type.support].pick(b, u, Combat.rangeOf(u));
     let best = null, bestScore = Infinity;
     b.grid.near(u.x, u.y, Combat.rangeOf(u) + 20, e => {
       if (e.dead || e.hidden || e.team === u.team) return;

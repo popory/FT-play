@@ -63,6 +63,7 @@
     move: { in: 'camp', do(i) { G.run.move(G.run.party[i]); G.showCamp(); } },
     train: { in: 'camp', do(i) { const m = G.run.party[i]; G.plan.trainee = G.plan.trainee === m ? null : m; G.showCamp(); } },
     hire: { in: 'camp', do(i) { if (G.run.hire(Number(i))) FT.Sound.play('coin'); G.showCamp(); } },
+    upgrade: { in: 'camp', do(type) { if (!G.roll && G.run.upgrade(type)) FT.Sound.play('gain'); G.showCamp(); } },
     pull: { in: 'camp', do() { G.pull(); } },
     stage: { in: 'choose', do(i) { G.run.choose(Number(i)); G.loadStage(); FT.Screens.choose(G.run); } } // 고른 전장이 뒤에 비친다
   };

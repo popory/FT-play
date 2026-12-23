@@ -25,7 +25,9 @@
     }
 
     // 버티고 선 유닛은 무겁게 취급해 앞줄이 길을 막게 한다.
+    // 조작 캐릭터가 움직이면 아군은 비켜선다. 그러지 않으면 좁은 길에서 자기 대형에 갇힌다.
     separate() {
+      const lead = this.controlled, leading = !!(lead.wantX || lead.wantY);
       const weight = u => u.type.mass * (u.wantX || u.wantY ? 1 : 4);
       for (const a of this.units) {
         if (a.dead || a.roll) continue; // 구르는 사람은 사이로 빠져나간다
@@ -37,7 +39,8 @@
           if (d >= min) return;
           if (d < 0.01) { dx = (a.id % 2 ? 1 : -1) * 0.1; dy = 0.1; d = 0.14; }
           const wa = weight(a), wo = weight(o), push = (min - d) / d;
-          const ka = wo / (wa + wo);
+          const yields = leading && a.team === o.team;
+          const ka = yields && a === lead ? FT.CONFIG.leadGive : yields && o === lead ? 1 - FT.CONFIG.leadGive : wo / (wa + wo);
           a.x -= dx * push * ka; a.y -= dy * push * ka;
           o.x += dx * push * (1 - ka); o.y += dy * push * (1 - ka);
         });

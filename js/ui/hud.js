@@ -62,8 +62,9 @@
       $('goal-stage').textContent = `${b.def.n} / ${FT.LAST_STAGE}`;
       $('me-relics').hidden = !b.relics.size;
       $('me-relics').innerHTML = [...b.relics].map(id => `<span title="${FT.RELICS[id].name}: ${FT.RELICS[id].desc}">${FT.Icons.img(id, FT.RELICS[id].name)}</span>`).join('');
-      this.faces = [...new Set(b.slot.faces.map(f => f.type))];
-      this.reels.set(null, this.faces);
+      const types = [...new Set(b.slot.faces.map(f => f.type))];
+      this.symbols = [...types, ...types.map(FT.slotSymbol.upgrade)];
+      this.reels.set(null, this.symbols);
       this.told = this.warned = false;
       this.left = null;
       this.update();
@@ -72,7 +73,7 @@
     tick(dt) {
       const p = this.b.slot.spin;
       if (p && (p !== this.reels.spin || !this.rolled)) {
-        if (p !== this.reels.spin) this.reels.set(p, this.faces);
+        if (p !== this.reels.spin) this.reels.set(p, this.symbols);
         this.rolled = this.reels.draw(this.b.time - p.from);
       }
       this.timer -= dt;
@@ -89,7 +90,7 @@
         this.toast('위험할 때는 C로 구르세요. 구르는 동안은 맞지 않습니다');
         return;
       }
-      if (b.canSummon && !b.slot.used && !this.told) { this.told = true; this.toast('소환 준비! F를 누르면 지원병이 옵니다'); }
+      if (b.canSummon && !b.slot.used && !this.told) { this.told = true; this.toast('슬롯 준비! F를 누르면 지원병이나 업그레이드가 나옵니다'); }
       if (left !== this.left) { this.left = left; this.leftAt = b.time; }
       const still = [1, 2].every(s => ['hold', 'retreat'].includes(b.orders[s].name)) && b.groups.every(g => g.active || g.advanceAt === Infinity);
       if (b.goal.kind === 'annihilate' && still && b.time - this.leftAt > 20) {
@@ -202,7 +203,7 @@
       const b = this.b, s = b.slot, p = s.spin, need = b.summonCost, busy = p && !p.done;
       const fresh = p && p.done && b.time < p.from + p.stops[2] + 3; // 결과를 잠시 보여준다
       $('slot-text').textContent = b.def.cutoff ? '고립됨' : !s.faces.length ? '부를 병사 없음' : busy ? '도는 중'
-        : fresh ? `${FT.UNIT_TYPES[p.pick.type].name} ${p.count}명 합류` : b.canSummon ? '준비됨' : `${Math.min(s.charge, need)} / ${need}`;
+        : fresh ? `${FT.UNIT_TYPES[p.pick.type].name} ${p.upgrade ? `▲${b.upgrades[p.pick.type]}단계` : `${p.count}명 합류`}` : b.canSummon ? '준비됨' : `${Math.min(s.charge, need)} / ${need}`;
       $('slot-fill').style.width = pct(busy ? 1 : s.charge / need);
       $('slot').classList.toggle('ready', b.canSummon);
       $('slot').classList.toggle('off', !s.faces.length);

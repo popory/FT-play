@@ -1,6 +1,7 @@
 // 병사와 무기, 쓰러진 병사, 화살.
 (function () {
   const { SQUAD_COLOR, ENEMY_COLOR } = FT;
+  const UPRIGHT = ['staff', 'censer', 'sprig', 'orb'];
 
   FT.extend(FT.Renderer, class {
     // e: 쓰러졌다는 이벤트, t: 쓰러진 뒤로 지난 시간
@@ -31,6 +32,10 @@
       if (this.b.time < u.rallyUntil) { // 기세가 오른 병사는 발밑이 타오른다
         ctx.fillStyle = `rgba(255, 160, 50, ${0.45 + Math.sin(this.clock * 12) * 0.15})`;
         ctx.beginPath(); ctx.ellipse(x, y + 1, u.r + 5, (u.r + 5) * 0.52, 0, 0, 7); ctx.fill();
+      }
+      if (this.b.time < u.songUntil) { // 노래를 듣는 동안
+        ctx.fillStyle = `rgba(255, 120, 170, ${0.32 + Math.sin(this.clock * 6 + u.id) * 0.1})`;
+        ctx.beginPath(); ctx.ellipse(x, y + 1, u.r + 4, (u.r + 4) * 0.52, 0, 0, 7); ctx.fill();
       }
       if (this.b.time < u.counterUntil) { // 회피에 성공해 반격할 수 있는 동안
         ctx.fillStyle = `rgba(150, 228, 255, ${0.5 + Math.sin(this.clock * 20) * 0.2})`;
@@ -98,6 +103,16 @@
       }
       ctx.restore();
       if (!weaponBehind) this.drawWeapon(ctx, u, x, y - bob, scale);
+      if (u.ward && this.b.time < u.ward.until) this.drawWard(ctx, u, x, y);
+    }
+
+    // 보호막은 남은 만큼 짙다.
+    drawWard(ctx, u, x, y) {
+      const left = u.ward.left / u.ward.by.type.atk;
+      ctx.fillStyle = `rgba(110, 180, 255, ${0.1 + left * 0.12})`;
+      ctx.strokeStyle = `rgba(190, 225, 255, ${0.4 + left * 0.5})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(x, y - 11, u.r + 7, 19, 0, 0, 7); ctx.fill(); ctx.stroke();
     }
 
     drawWeapon(ctx, u, x, y, scale) {
@@ -108,10 +123,15 @@
       const reach = s ? (s.done ? 3 : -2) : 0;
       ctx.translate(x + Math.cos(u.facing) * reach * scale, y + (Math.sin(u.facing) * reach - 9) * scale);
       ctx.scale(scale, scale);
-      if (u.type.weapon === 'staff' || u.type.weapon === 'censer') { // 세워 들었다가 쓸 때 앞으로 뻗는다
+      if (UPRIGHT.includes(u.type.weapon)) { // 세워 들었다가 쓸 때 앞으로 뻗는다
         ctx.translate(Math.cos(u.facing) < 0 ? -9 : 9, s ? -5 : 0);
         ctx.rotate(-Math.PI / 2 + (s ? Math.cos(u.facing) * 0.5 : 0));
         ctx.drawImage(img, -9, -7);
+      } else if (u.type.weapon === 'lute') { // 몸 앞에 비스듬히 안고 켠다
+        const side = Math.cos(u.facing) < 0 ? -1 : 1;
+        ctx.scale(side, 1);
+        ctx.rotate(-0.55 + (s ? Math.sin(s.t * 26) * 0.14 : 0));
+        ctx.drawImage(img, -7, -5);
       } else if (u.type.weapon === 'bow') {
         ctx.rotate(u.facing);
         ctx.drawImage(img, s && !s.done ? 0 : 2, -7);

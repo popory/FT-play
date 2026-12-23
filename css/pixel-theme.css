@@ -51,7 +51,7 @@ body, .track li, .track li.boss, .pick::before, .chip { font-family: var(--pixel
 .sheet p, .sheet dd i, .rows dd span, .party i, .tips, #paused span, .settings, .fresh i,
 .path-effects, .man-who i, .acts span, .ledger table, .laurels span, .ledger th, .career-stats { color: #563933; }
 .sheet h2, .stage-no, .rows dt, .party b, .party .mark, .close, .settings output, .tips ::marker,
-.ledger summary, .camp-grid :is(.market, .night) h2, #brief .peril, #brief .peril em, .condition b, .sheet .warn, .fresh b,
+.ledger summary, .camp-grid :is(.market, .night, .smith) h2, #brief .peril, #brief .peril em, .condition b, .sheet .warn, .fresh b,
 #over.lost h1, #over.lost .mark, #result-note.toll, #title-unlocks .open b { color: var(--wine); }
 .path-effects .learned, .veteran, .sheet .awards, .laurels, .career-stats b, #result-note,
 #title-unlocks .open > span:last-child, .emblem .mark, #camp-slot p.jackpot, #loading b { color: var(--pine); }
@@ -90,16 +90,11 @@ h2.s2 { color: var(--pine); }
 #reward .sheet { background: #1c273d; color: var(--text); box-shadow: var(--metal); border-color: var(--gilt); }
 #reward .sheet::after, #reward .pick .art::after { content: none; }
 #reward .sheet h1 { color: var(--bright); text-shadow: 1px 2px #110f1d; }
-#reward .pick:focus-visible { outline-color: #ffe29a; outline-offset: -3px; }
 #reward-sub { color: #d0dbe7; }
 #reward .pick, #choose .pick {
   color: #f8ecd0; background: #23334c; border-color: #586782;
-  box-shadow: inset 0 0 0 2px #142036; border-radius: 8px;
+  box-shadow: inset 0 0 0 2px #142036; border-radius: 9px;
 }
-#reward .pick[aria-pressed=true], #choose .pick[aria-pressed=true] {
-  background: #31415a; border-color: #f3c577; box-shadow: inset 0 0 0 1px #d9a157;
-}
-#reward .pick .art, #reward .pick .portrait { box-shadow: 0 0 0 2px #94794c; }
 #choose .pick { --dim: #bcd1dc; --line: #e3c99c50; }
 #choose .pick dd i { color: #d1dbe4; }
 #choose .pick dt { color: #efcf92; }
@@ -112,9 +107,130 @@ h2.s2 { color: var(--pine); }
 #hud #goal, #hud #command { background: linear-gradient(#634137f7,#38262bf7); border-color: #d3a15e; }
 #hud #goal time, #goal-count { color: #ffedcc; }
 #hud .squad.selected { border-color: var(--c); box-shadow: var(--metal), inset 0 4px var(--c); }
-#hud .card:not(.mine,.danger,.rally), #orders .order:not(.on) { background: #1a263d; border-color: #536481; }
+#hud .card:not(.mine,.danger,.rally), #orders .order:not(.on) { background: #1a263d; border-color: #455875; }
 #hud .card:not(.dead):hover { background: #415b74; }
 #orders .order.on, #hud .card.mine:not(.danger) { background: #563e35; border-color: #ffce73; color: #ffe598; }
 #orders .order.on small, #orders .order.on kbd { color: #ffe598; }
 #me-hp { background-color: #f47874; }
 #me-ft { background-color: #65cdde; }
+
+/* 작은 조작부에도 같은 모서리와 위쪽 빛을 사용한다. */
+#seed { color: #432821; background: #fff5df; border-color: #96633f; font-variant-numeric: tabular-nums; }
+#seed:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
+.keys dt { align-items: flex-start; }
+#party-preview b { white-space: nowrap; }
+#title-unlocks li i, .man-who i, .acts span { line-height: 1.4; }
+#hud .card, #orders .order, #targets button, .small, .acts button, #pull, #paused .plain {
+  border-radius: 5px;
+}
+#orders .order, #targets button, .small, .acts button, #pull {
+  box-shadow: inset 0 1px #fff3ce22, inset 0 -2px #120f232b;
+}
+#orders .order.on, #targets button.on {
+  box-shadow: inset 0 0 0 1px #683c22, inset 0 -3px #edba65;
+}
+#orders .order small { font-size: 11px; color: #dce4ee; }
+#orders .order.on small { color: #ffdf99; }
+#hud .card.mine:not(.danger) { box-shadow: inset 0 2px #f8c36b; }
+#hud button:focus-visible { outline: 2px solid #fff1bc; outline-offset: -2px; }
+.primary:disabled, .primary:disabled:hover {
+  opacity: 1; filter: none; color: #d4dae3; background: #495264;
+  box-shadow: inset 0 0 0 2px #303a4b, inset 0 0 0 3px #80899a;
+  text-shadow: none; cursor: default;
+}
+.small { min-height: 29px; }
+.small[data-act="train"] { background: var(--pine); border-color: #124740; color: #fff5d5; font-weight: 700; }
+.small[data-act="train"]:hover { background: #207065; }
+.small[data-act="train"][aria-pressed=true] {
+  background: #ffe29b; color: #542714; border-color: #844728; box-shadow: inset 0 0 0 1px #b47741;
+}
+.man-who i { font-size: 12px; }
+.man { border-radius: 5px; }
+#camp-gold { color: #ffdc89; }
+#camp-slot p { line-height: 1.5; }
+#camp .small:disabled { background: #e3cdaa; color: #6e5344; border-color: #b89771; box-shadow: none; }
+#camp .small:focus-visible, .acts button:focus-visible { outline: 2px solid #812d21; outline-offset: 1px; }
+
+/* 키보드 초점은 하늘색 점선으로, 실제 선택은 금색 실선과 체크로 구분한다. */
+:is(#reward,#choose) .pick::before { border-radius: 4px; }
+:is(#reward,#choose) .pick[aria-pressed=true]::after { border-bottom-left-radius: 9px; }
+:is(#reward,#choose) .pick:focus-visible { outline: 2px dashed #a5d9ec; outline-offset: -5px; }
+:is(#reward,#choose) .pick:hover { filter: brightness(1.045); }
+:is(#reward,#choose) .pick[aria-pressed=true] {
+  background: #304059; border-color: #ffda8e;
+  box-shadow: inset 0 0 0 2px #d9a157, inset 0 0 0 3px #3c2b31;
+}
+#choose .pick dl { line-height: 1.48; row-gap: 7px; }
+#choose .pick .gain, #choose .pick .peril em { font-weight: 700; }
+#choose .pick .gain { color: #ffe09c; }
+#choose .pick .gain i { font-weight: 400; }
+#choose .pick .peril em { color: #ffab91; }
+#choose .pick dt:has(+ .gain, + dd .peril) { font-weight: 700; }
+#reward .pick .desc { color: #e2e9f1; }
+#reward .pick .art, #reward .pick .portrait { box-shadow: 0 0 0 2px #172338, 0 0 0 3px #b39464; }
+#reward .sheet { border-radius: 10px; box-shadow: inset 0 0 0 2px #101929, inset 0 0 0 3px #bfa37454; }
+#result .rows dd:last-child, #result-note:not(.toll) { color: var(--pine); font-weight: 700; }
+:is(.primary,.small,.pick,.acts button,.order,#targets button,#pull,.party,.paths button):enabled:not([aria-disabled=true]):active {
+  translate: 0 1px; filter: brightness(.91);
+}
+
+/* 가로로 낮은 화면에서도 부대명 한 줄과 기존 초상화 수를 유지한다. */
+@media (max-height: 560px), (max-width: 440px) {
+  #party-preview { padding-inline: 8px; gap: 7px; }
+  #party-preview .face { width: 30px; height: 30px; }
+}
+@media (max-width: 970px), (max-height: 599px) {
+  #targets button, #orders .order { min-height: 34px; }
+  #summon { min-height: 30px; }
+  #pause { width: 26px; height: 26px; }
+  #command { gap: 4px; }
+  #orders .order small { font-size: 10px; }
+  #camp .troop { max-height: none; overflow: visible; }
+  .small { min-height: 34px; }
+  .paths button { min-height: 38px; }
+  #title nav button { min-height: 36px; }
+}
+@media (max-height: 430px) {
+  #targets button, #orders .order { min-height: 30px; }
+  #command { gap: 3px; }
+}
+@media (max-height: 520px) {
+  #brief .lineup:not(.duel) { height: 48px; margin-bottom: 10px; }
+  #brief .foe .face { width: 36px; height: 36px; }
+  .dialog:not(#title) .sheet h1 { font-size: 22px; margin-bottom: 4px; }
+  .dialog .track { margin-bottom: 8px; }
+  .dialog .rows { margin-block: 8px; }
+  .dialog .rows > * { padding-block: 4px; }
+  #reward .sheet { padding-block: 13px; }
+  #reward .picks { margin-block: 8px; }
+}
+@media (min-width: 761px) and (max-height: 520px) {
+  #reward .pick { padding: 10px 12px; justify-content: flex-start; gap: 4px; }
+  #reward .pick .art, #reward .pick .faces { width: 54px; height: 54px; margin: 0 auto 4px; }
+  #reward .pick .faces .face, #reward .pick .faces:has(:only-child) .face { width: 54px; height: 54px; }
+  #reward .pick b { font-size: 17px; }
+  #reward .pick .desc { padding-top: 6px; margin-top: 2px; line-height: 1.45; }
+}
+
+/* 작은 화면에는 내용만 스크롤되는 창을 써서 하단 동작이 항목을 덮지 않도록 한다. */
+.sheet-body { display: contents; }
+@media (max-width: 970px), (max-height: 700px) {
+  .dialog:not(#title) { padding-block: 12px; }
+  .dialog:not(#title) > .sheet {
+    max-height: calc(100dvh - 24px);
+    display: flex; flex-direction: column;
+  }
+  .sheet-body {
+    display: block; min-height: 0; overflow: auto;
+    margin: -5px -9px 0; padding: 5px 9px 0;
+    scrollbar-width: thin; scroll-padding-block: 6px;
+  }
+  #reward .sheet-body { scrollbar-color: #bca06e #182337; }
+  .sheet-actions { flex: none; padding-top: 8px; }
+  .sheet-actions .primary { min-height: 44px; }
+  .sheet-body > :last-child { margin-bottom: 0; }
+  #choose .picks, #reward .picks { margin-bottom: 0; }
+}
+@media (min-width: 701px) and (max-height: 520px) {
+  #bottom .cards .card { min-height: 38px; align-content: center; gap: 4px; }
+}

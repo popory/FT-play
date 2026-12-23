@@ -64,13 +64,19 @@ FT.UNIT_TYPES = {
     name: '돌격대장 바르그', hp: 1135, atk: 20, armor: 12, range: 34, speed: 78, interval: 1.2,
     radius: 15, mass: 6, weapon: 'mace', scale: 1.8, boss: true, stamina: 0.35,
     tip: '붉은 띠가 보이면 옆으로 비키세요. 돌진하다 바위나 나무에 부딪히면 기절해서 방어력이 사라집니다.',
-    moves: { charge: { first: 4, cooldown: 7, windup: 0.9, min: 70, max: 330, len: 340, width: 40, speed: 460, mult: 1.5, knock: 420, stun: 2.4 } }
+    moves: { charge: { first: 4, cooldown: 7, windup: 0.9, min: 70, max: 330, len: 340, width: 40, speed: 460, mult: 1.5, knock: 420, stun: 2.4 },
+      hammer: { shape: 'hammer', hp: 0.65, first: 5, cooldown: 10, windup: 1.2, radius: 60, mult: 1.05, knock: 210, hint: '추적 망치 · 표시된 원을 벗어나세요' },
+      lanes: { shape: 'lanes', hp: 0.35, first: 6, cooldown: 12, windup: 1.4, mult: 1.1, knock: 280, hint: '쌍갈래 충격파 · 두 줄 사이가 안전합니다' }
+    }
   },
   bossGordan: {
     name: '약탈왕 고르단', hp: 1620, atk: 24, armor: 14, range: 38, speed: 70, interval: 1.15,
     radius: 15, mass: 8, weapon: 'axe', scale: 2, boss: true, stamina: 0.3,
     tip: '붉은 원이 보이면 후퇴로 병사를 빼세요. 체력이 70%와 35%일 때 부하를 부르고, 35%부터는 더 빨라집니다.',
-    moves: { slam: { first: 3, cooldown: 8, windup: 1.1, radius: 105, near: 2, mult: 1.4, knock: 380, fatigue: 15 } },
+    moves: { slam: { first: 3, cooldown: 8, windup: 1.1, radius: 105, near: 2, mult: 1.4, knock: 380, fatigue: 15 },
+      barrage: { shape: 'barrage', hp: 0.7, first: 6, cooldown: 12, windup: 1.6, radius: 50, mult: 0.95, knock: 160, hint: '화염 포격 · 붉은 원에서 흩어지세요' },
+      cross: { shape: 'cross', hp: 0.35, first: 7, cooldown: 13, windup: 1.45, mult: 1.2, knock: 230, hint: '십자 파열 · 붉은 선 사이로 이동하세요' }
+    },
     summons: [
       { at: 0.7, units: { raider: 6, raiderArcher: 2 } },
       { at: 0.35, units: { raider: 5, raiderSpear: 3 } }

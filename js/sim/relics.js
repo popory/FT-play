@@ -29,7 +29,6 @@
 
     // 매 틱: 위치와 명령에 따라 달라지는 배율을 다시 계산한다.
     refresh(b) {
-      if (!b.relics.size) return;
       const hero = b.hero;
       b.alone = b.has('wolf') && !hero.dead && !alliesNear(b, hero, R.wolf.radius).length;
       for (const u of b.allies) {
@@ -38,6 +37,15 @@
         m.speed = b.time < o.hasteUntil ? o.haste : 1;
         m.attack = u.surrounded && b.has('laststand') ? R.laststand.attack : 1;
         m.tire = b.has('banner') && FT.dist(u, hero) < R.banner.radius ? R.banner.tire : 1;
+        if (u !== b.controlled) {
+          if (o.name === 'charge' && b.time < o.rushUntil) {
+            m.speed = Math.max(m.speed, 1.25);
+            if (!b.has('horn')) m.attack *= 1.18;
+          }
+          if (o.name === 'retreat' && b.time < o.coverUntil) m.speed = Math.max(m.speed, 1.25);
+          if (o.name === 'gather' && FT.dist(u, b.controlled) > 165) m.speed *= 1.2;
+        }
+        if (b.path === 'marshal' && u !== hero && FT.dist(u, hero) < 160) m.tire *= 0.85;
         if (u === hero && b.alone) { m.attack *= R.wolf.attack; m.tire = 0; }
       }
     },

@@ -1,0 +1,58 @@
+// 타이틀: 이어하기, 시작 부대, 도감.
+(function () {
+  const { $, Icons, redraw } = FT.ScreenParts;
+
+  FT.extend(FT.Screens, {
+    setupTitle() {
+      for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = Icons.mark(el.dataset.icon);
+      for (const button of $('title').querySelectorAll('[aria-controls]')) {
+        const dialog = $(button.getAttribute('aria-controls'));
+        button.onclick = () => {
+          dialog.showModal();
+          dialog.scrollTop = 0;
+          dialog.querySelector('[aria-pressed=true], input[type=range]')?.focus();
+        };
+        dialog.querySelector('.close').onclick = () => dialog.close();
+        dialog.onclick = e => {
+          if (e.target !== dialog) return;
+          const rect = dialog.getBoundingClientRect();
+          if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) dialog.close();
+        };
+      }
+    },
+
+    // saved: 저장된 판 { run, battle } 또는 null. dropping이면 그 판을 버리겠냐고 한 번 더 묻는 중이다.
+    title(meta, party, saved, dropping, note) {
+      const pool = meta.pool();
+      $('title-saved').hidden = !saved;
+      if (saved) {
+        const r = saved.run, where = saved.battle ? '전투 중' : { reward: '보상 선택', camp: '정비' }[r.phase] || '출전 준비';
+        $('saved-where').textContent = `스테이지 ${r.stage} / ${FT.LAST_STAGE}, ${where}`;
+        $('saved-what').textContent = `${FT.PARTIES[r.partyId].name} ${r.party.length}명, 유물 ${r.relics.length}개, 금화 ${r.gold}`;
+      }
+      $('start').textContent = !saved ? '원정 시작' : dropping ? '기존 기록을 지우고 시작' : '새 원정 시작';
+      $('start').className = !saved ? 'primary' : dropping ? 'plain danger' : 'plain';
+      $('title-note').hidden = !note;
+      $('title-note').textContent = note;
+      const current = FT.PARTIES[party], preview = $('party-preview');
+      preview.querySelector('.faces').innerHTML = current.members.map(m => Icons.face(m.type)).join('');
+      preview.querySelector('b').textContent = current.name;
+      preview.setAttribute('aria-label', `새 원정 부대 변경 · ${current.name}`);
+      redraw($('title-parties'), Object.entries(FT.PARTIES).map(([id, p]) => {
+        const open = pool.parties.includes(id), lock = FT.UNLOCKS.find(u => u.kind === 'party' && u.ref === id);
+        return `<button class="party" data-act="party" data-arg="${id}" data-focus="p-${id}" aria-pressed="${id === party}" ${open ? '' : 'disabled'}>
+          <span class="faces">${p.members.map(m => Icons.portrait(m.type)).join('')}</span>
+          <span><b>${p.name}</b><i>${open ? p.desc : lock.need}</i></span>${!open ? Icons.mark('lock') : party === id ? Icons.mark('check') : Icons.mark('next')}</button>`;
+      }).join(''));
+      $('title-unlock-count').textContent = `${meta.done.length} / ${FT.UNLOCKS.length}`;
+      $('title-unlocks').innerHTML = FT.UNLOCKS.map(u => {
+        const open = meta.done.includes(u.id);
+        const name = (u.kind === 'unit' ? FT.UNIT_TYPES : u.kind === 'party' ? FT.PARTIES : FT.RELICS)[u.ref].name;
+        const now = Math.min(meta.stats[u.stat], u.at);
+        const art = u.kind === 'relic' ? Icons.img(u.ref) : Icons.portrait(u.kind === 'unit' ? u.ref : FT.PARTIES[u.ref].members[1].type);
+        return `<li class="${open ? 'open' : ''}">${art}<b>${FT.UNLOCK_KINDS[u.kind]} ${name}</b><span>${open ? '해금됨' : `${u.need}${u.at > 1 ? ` (${now}/${u.at})` : ''}`}</span></li>`;
+      }).join('');
+      this.show('title');
+    }
+  });
+})();

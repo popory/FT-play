@@ -30,7 +30,7 @@
   function pickTarget(b, u, radius, filter) {
     let best = null, bestScore = Infinity;
     const consider = e => {
-      if (e.dead || e.team === u.team || (filter && !filter(e))) return;
+      if (e.dead || e.hidden || e.team === u.team || (filter && !filter(e))) return;
       const d = FT.dist(u, e);
       if (d > radius) return;
       const s = targetScore(b, u, e, d);
@@ -60,12 +60,34 @@
     if (u.fleeing || order.name === 'retreat') return planRetreat(b, u);
     if (u.type.heal) return planHeal(b, u, order);
     if (order.name === 'charge') {
-      const t = pickTarget(b, u, Infinity);
-      return t ? fight(u, t) : planGather(b, u); // 싸울 적이 없으면 영웅을 따라간다
+      const lead = b.controlled;
+      if (FT.dist(u, lead) > 300 && u.nearD > Combat.rangeOf(u) + 10) {
+        if (!b.warnedLeash) {
+          b.warnedLeash = true;
+          b.emit({ type: 'notice', text: '선두가 멀어졌습니다. 2로 집결하거나 함께 전진하세요' });
+        }
+        return planGather(b, u);
+      }
+      const t = pickTarget(b, u, Infinity, e => FT.dist(e, lead) < 320 || FT.dist(e, u) < Combat.rangeOf(u) + 10);
+      // 두 군이 모두 돌격하면 다른 다리로 우회할 수 있다.
+      if (t && b.points.length > 1 && b.def.mapKind === 'river' && u.squad === 2 && b.orders[1].name === 'charge') {
+        const [, alt] = [...b.points].sort((a, c) => FT.dist(a, lead) - FT.dist(c, lead));
+        if (!u.flanked && (u.x - alt.x) * (t.x - alt.x) < 0 && FT.dist(alt, lead) < 300) {
+          if (FT.dist(u, alt) > 42) return goTo(u, alt.x, alt.y, 16);
+          u.flanked = true;
+        }
+      }
+      if (t) return fight(u, t);
+      const far = pickTarget(b, u, Infinity);
+      if (!far) return planGather(b, u);
+      const angle = Math.atan2(far.y - lead.y, far.x - lead.x);
+      const x = lead.x + Math.cos(angle) * 215, y = lead.y + Math.sin(angle) * 215;
+      if (b.map.isClear(x, y, u.r)) return goTo(u, x, y, 16);
+      return planGather(b, u);
     }
 
     // 용맹한 병사는 가끔 명령보다 앞서 나간다.
-    if (u.personality === 'brave' && !u.isHero) {
+    if (order.name !== 'hold' && u.personality === 'brave' && !u.isHero) {
       if (b.time < u.brashUntil) {
         const t = pickTarget(b, u, 260);
         if (t) return fight(u, t);
@@ -105,6 +127,7 @@
     const reach = Combat.rangeOf(u);
     // 멀리서 쏘는 적은 그 사거리만큼 먼 거리에서도 상대한다. 그러지 않으면(특히 언덕 위의 궁수에게) 맞기만 한다.
     // 이 범위 안의 적은 영웅과 멀어지더라도 끝까지 쫓는다. 중간에 되돌아오면 궁수 앞에서 왕복만 하게 된다.
+    if (u.type.ranged && dLead > 140 && u.nearD > 65) return goTo(u, slot.x, slot.y, 12);
     const zone = A.gatherRadius + (u.type.ranged ? 90 : 0);
     const strayed = dLead >= A.gatherLeash && u.nearD >= reach + 6;
     const t = pickTarget(b, u, u.type.ranged ? reach + 50 : 230, e =>
@@ -147,7 +170,8 @@
       if (!b.map.lineClear(u.x, u.y, x, y, u.r)) continue;
       let gap = 400;
       b.grid.near(x, y, 260, e => { if (!e.dead && e.team !== u.team) gap = Math.min(gap, Math.hypot(e.x - x, e.y - y)); });
-      const score = gap - Math.hypot(camp.x - x, camp.y - y) * 0.06;
+      const cover = b.livingAllies().some(a => a !== u && !a.type.ranged && a.state === 'engage' && Math.hypot(a.x - x, a.y - y) < 85);
+      const score = gap - Math.hypot(camp.x - x, camp.y - y) * 0.06 + (cover ? 18 : 0);
       if (score > bestScore) { bestScore = score; best = { x, y }; }
     }
     if (best) u.plan = { kind: 'goto', x: best.x, y: best.y, stop: 6 };
@@ -164,7 +188,8 @@
     // 방어전의 적은 군기를 노리고, 가까운 아군만 상대한다.
     const flag = b.goal.kind === 'defend' ? b.goal : null;
     const t = pickTarget(b, u, flag ? A.flagSight : Infinity);
-    if (t) fight(u, t); else if (flag) goTo(u, flag.x, flag.y, 40); else goTo(u, u.x, u.y, 10);
+    if (t) fight(u, t); else if (flag) goTo(u, flag.x, flag.y, 40); else if (b.def.mapKind === 'forest') goTo(u, b.camp.x, b.camp.y, 15);
+    else goTo(u, u.x, u.y, 10);
   }
 
   // ── 실행 ────────────────────────────────────
@@ -177,7 +202,7 @@
       return;
     }
     const t = u.target;
-    if (!t || t.dead) { u.thinkT = 0; return; }
+    if (!t || t.dead || (t.team !== u.team && t.hidden)) { u.thinkT = 0; return; }
     const d = FT.dist(u, t);
     const reach = Combat.reach(u, t);
     const leash = p.leash || p.hold;

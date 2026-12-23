@@ -1,0 +1,78 @@
+// 매 프레임 하는 일: 고정 시간 간격으로 전투를 진행하고, 일어난 일을 소리와 화면에 전한 뒤 그린다.
+(function () {
+  const G = FT.Game;
+  const STEP = FT.CONFIG.step;
+  let last = 0, lastFreeze = 0, fps = 60, simMs = 0;
+
+  // 전투 이벤트 중에서 화면 전체에 영향을 주는 것
+  function react(e, now) {
+    const { hud } = G;
+    const stop = sec => { if (now - lastFreeze > 0.3) { G.freeze = sec; lastFreeze = now; } }; // 연달아 멈춰 답답해지지 않게 한다
+    if (e.type === 'notice') hud.toast(e.text, e.priority);
+    else if (e.type === 'capture') hud.toast(e.point.name + (e.team === 'ally' ? ' 확보!' : ' 적군 점령'));
+    else if (e.type === 'dodge' && G.mode === 'playing' && !matchMedia('(prefers-reduced-motion: reduce)').matches) G.slow = 0.23;
+    else if (e.type === 'arrive') hud.toast('적 증원!');
+    else if (e.type === 'summon') {
+      const who = `${FT.UNIT_TYPES[e.unitType].name} ${e.count}명`;
+      if (e.count === 3) hud.banner('잭팟!', `지원병 ${who}${e.level > 1 ? `, 레벨 ${e.level}` : ''}`); else hud.toast(`지원병 ${who} 합류!`);
+    }
+    else if (e.type === 'advance' && e.boss) hud.banner(e.boss.name, e.boss.type.tip, 'boss', e.boss.typeId);
+    else if (e.type === 'counter') stop(0.07);
+    else if (e.type === 'death' && e.mine) stop(0.05);
+    else if (e.type === 'slam' || e.type === 'crash') stop(0.07);
+  }
+
+  function fight(real, pace) {
+    const { battle } = G;
+    G.readKeys();
+    G.acc += real * pace;
+    const t0 = performance.now();
+    while (G.acc >= STEP && battle.status === 'playing') {
+      G.journal.step(STEP);
+      G.acc -= STEP;
+    }
+    simMs += (performance.now() - t0 - simMs) * 0.05;
+    G.saveT -= real;
+    if (battle.status !== 'playing') G.endBattle(); else if (G.saveT <= 0) G.persist();
+  }
+
+  function showDebug() {
+    const { battle, run } = G;
+    document.getElementById('debug').textContent = `FPS ${fps.toFixed(0)}  로직 ${simMs.toFixed(2)}ms  유닛 ${battle.units.length}  화살 ${battle.projectiles.length}  런 시드 ${run.seed}  스테이지 ${run.stage}\n` +
+      `적 무리 ${battle.groups.map((g, i) => `${i + 1}:${g.active ? '진군' : g.advanceAt === Infinity ? '경비' : `대기(${Math.max(0, g.advanceAt - battle.time).toFixed(0)}초)`}`).join('  ')}`;
+  }
+
+  function frame(now) {
+    const real = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (real > 0) fps += (1 / real - fps) * 0.05;
+    // 멈춤과 느린 화면은 전투를 진행하는 속도만 바꾼다. 한 틱의 계산은 그대로라 결과에는 영향이 없다.
+    const pace = G.freeze > 0 ? 0 : G.slow > 0 ? 0.35 : 1;
+    if (G.mode === 'playing' || G.mode === 'ending') { G.freeze -= real; G.slow -= real; }
+
+    if (G.mode === 'playing') fight(real, pace);
+    else if (G.mode === 'ending') {
+      G.endT -= real;
+      if (G.endT <= 0) G.finishBattle();
+    } else if (G.mode === 'loading') G.keepLoading();
+    else if (G.roll) G.turnRoll(real);
+
+    const { battle, renderer, hud, mode } = G; // 위에서 전장이나 화면이 바뀌었을 수 있다
+    if (!FT.Sound.ready) FT.Sound.prepare();
+    for (const e of battle.events) react(e, now / 1000);
+    FT.Sound.consume(battle.events, renderer.cam);
+    renderer.consume(battle.events);
+    battle.events.length = 0;
+
+    const running = mode === 'playing' || mode === 'ending';
+    renderer.draw(mode === 'playing' ? Math.min(1, G.acc / STEP) : 1, running ? real * pace : 0, real);
+    hud.tick(real);
+    if (G.debug) showDebug();
+    requestAnimationFrame(frame);
+  }
+
+  G.startLoop = function () {
+    last = performance.now();
+    requestAnimationFrame(frame);
+  };
+})();

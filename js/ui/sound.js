@@ -117,7 +117,11 @@
           case 'hit': this.play(e.controlled ? 'hurt' : e.flank ? 'flank' : e.metal ? 'clang' : 'hit', e, e.mine ? 1.4 : e.controlled ? 1 : 0.75); break;
           case 'shoot': this.play(e.fire ? 'cast' : 'bow', e); break;
           case 'roll': this.play('tumble', e); break;
-          case 'dodge': case 'counter': this.play(e.type, e); break;
+          case 'dodge': this.play('dodge', e); break;
+          case 'counter': this.play('counter', e, 1.15); break;
+          case 'chain': this.play('chain', e.unit, Math.min(1.2, e.count / 3)); break;
+          case 'shock': this.play('slam', e); break;
+          case 'capture': this.play(e.team === 'ally' ? 'rally' : 'warn', e.point); break;
           case 'death': this.play(e.unit.team === 'ally' && !e.unit.summoned ? 'lost' : 'fall', e, e.mine ? 1.4 : 1); break;
           case 'spinup': this.play('roll'); break;
           case 'reel': this.play('reel'); break;

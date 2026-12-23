@@ -1,0 +1,120 @@
+/* 기존 화면의 크기, 배열, 조작은 각 화면의 원래 스타일을 따른다. */
+@font-face {
+  font-family: Galmuri; font-weight: 400; font-display: swap;
+  src: url("../assets/fonts/Galmuri11.woff2") format("woff2");
+}
+@font-face {
+  font-family: Galmuri; font-weight: 700; font-display: swap;
+  src: url("../assets/fonts/Galmuri11-Bold.woff2") format("woff2");
+}
+:root {
+  --pixel: Galmuri, "Malgun Gothic", sans-serif;
+  --serif: var(--pixel);
+  --gold: #ffda8e;
+  --bright: #fff0c7;
+  --gilt: #b98a54;
+  --wood: #543129;
+  --wine: #883639;
+  --pine: #145a51;
+  --parchment: linear-gradient(90deg, #e7c08e, #ffebc8 5%, #fff1d4 50%, #ffebc8 95%, #e7c08e);
+  --metal: inset 0 0 0 2px #151628, inset 0 0 0 3px #a592715e, 0 2px #1213208a;
+}
+body, .track li, .track li.boss, .pick::before, .chip { font-family: var(--pixel); }
+
+/* 벚꽃 계곡과 원래의 로고, 부대 미리보기, 메뉴 */
+#title::before {
+  background-image: linear-gradient(transparent 47%, #1711253d 69%, #0b1226e0), url("../assets/ui/valley.png");
+  image-rendering: pixelated;
+}
+#party-preview { background: linear-gradient(90deg,transparent,#19223af5 9% 91%,transparent); }
+#title nav button { text-shadow: 1px 2px #151123; }
+.primary, .primary:hover, .primary:disabled {
+  color: #fff0c6; text-shadow: 1px 2px #321e2b; border-radius: 9px;
+  background: linear-gradient(#26726b 48%,#185957 48% 85%,#113e41 85%);
+  box-shadow: inset 0 0 0 2px #45232a, inset 0 0 0 4px #efbf6c, inset 0 0 0 6px #341e2766;
+}
+#title .primary, #fight, #go { background: linear-gradient(#bc4842 48%,#992e35 48% 86%,#6b202a 86%); }
+.primary:not(:disabled):focus-visible { outline: 2px solid #fff1ab; outline-offset: -6px; }
+.primary kbd { border-color: #ffe1aa80; }
+
+/* 원래 창에 양피지와 목재의 색을 입힌다. */
+.dialog:where(:not(#title)) { background: #1613278c; }
+.sheet, #paused, #loading {
+  background: var(--parchment); border-color: var(--wood); border-radius: 9px;
+  box-shadow: 0 0 0 3px #392127, inset 0 0 0 3px #b47741, inset 0 0 0 5px #ffe7a8,
+    inset 0 0 0 6px #96552c, 0 6px #381e26, 0 12px 24px #0f0c233d;
+  color: #422626; --dim: #694739; --line: #a1775166;
+  scrollbar-color: #975339 #e6c492;
+}
+.sheet h1, #paused > b { color: var(--wine); text-shadow: 1px 2px #ffe7ac; }
+.sheet h1::before, .sheet h1::after, #paused > b::before, #paused > b::after { background: #ae7438; }
+.sheet p, .sheet dd i, .rows dd span, .party i, .tips, #paused span, .settings, .fresh i,
+.path-effects, .man-who i, .acts span, .ledger table, .laurels span, .ledger th, .career-stats { color: #563933; }
+.sheet h2, .stage-no, .rows dt, .party b, .party .mark, .close, .settings output, .tips ::marker,
+.ledger summary, .camp-grid :is(.market, .night) h2, #brief .peril, #brief .peril em, .condition b, .sheet .warn, .fresh b,
+#over.lost h1, #over.lost .mark, #result-note.toll, #title-unlocks .open b { color: var(--wine); }
+.path-effects .learned, .veteran, .sheet .awards, .laurels, .career-stats b, #result-note,
+#title-unlocks .open > span:last-child, .emblem .mark, #camp-slot p.jackpot, #loading b { color: var(--pine); }
+.sheet :focus-visible:not(.primary), #paused :focus-visible:not(.primary) { outline-color: #ad492e; }
+.settings input { accent-color: var(--pine); }
+#paused .plain { color: #fff2d3; }
+#paused::after, #hud .panel::after { inset: 0; }
+@media (max-width: 440px) {
+  .title-menu::before { inset-inline: 0; }
+}
+#paused .settings { border-color: var(--line); }
+#seed, .rows, .ledger, .party, #title-unlocks li, .paths button, .camp-grid section, .fresh {
+  background: #ae6a2910; border-color: var(--line); border-radius: 5px;
+}
+.rows :nth-child(n+3), .ledger td, .ledger th { border-color: var(--line); }
+.ledger summary:hover, .close:hover, .party:enabled:hover { background: #d9974433; color: var(--wine); }
+.paths button[aria-pressed=true], .party[aria-pressed=true], .acts button[aria-pressed=true], .man.chosen {
+  color: #733128; background: #f7d18b; border-color: #994333; box-shadow: inset 0 0 0 1px #ba7034;
+}
+#camp .camp-top { background-color: #342632; color: #fff2cd; text-shadow: 1px 2px #211621; }
+#camp .camp-top h1 { color: #fff2cd; text-shadow: 1px 2px #211621; }
+#camp .camp-top span { color: #ffecd1; }
+#camp .camp-top::before { opacity: .75; }
+h2.s1 { color: #2c4b7c; }
+h2.s2 { color: var(--pine); }
+.man, .acts button, .small:disabled { background: #fffaea70; border-color: #ac774557; }
+.man.joined { background: #d9e7b9; }
+.small, #pull[aria-disabled=true] { background: #72503e; border-color: #533022; color: #fff1cd; }
+.small:not(:disabled):hover { background: #905437; }
+.acts button:hover { background: #ffdf9f; }
+.man .hp em:not(.warn,.bad) { background: #458b59; }
+.troop { scrollbar-color: #a76b43 #e9c796; }
+
+/* 전장과 전리품의 카드 순서, 아이콘과 설명 위치는 그대로 둔다. */
+#reward { background: #111829; backdrop-filter: none; }
+#reward .sheet { background: #1c273d; color: var(--text); box-shadow: var(--metal); border-color: var(--gilt); }
+#reward .sheet::after, #reward .pick .art::after { content: none; }
+#reward .sheet h1 { color: var(--bright); text-shadow: 1px 2px #110f1d; }
+#reward .pick:focus-visible { outline-color: #ffe29a; outline-offset: -3px; }
+#reward-sub { color: #d0dbe7; }
+#reward .pick, #choose .pick {
+  color: #f8ecd0; background: #23334c; border-color: #586782;
+  box-shadow: inset 0 0 0 2px #142036; border-radius: 8px;
+}
+#reward .pick[aria-pressed=true], #choose .pick[aria-pressed=true] {
+  background: #31415a; border-color: #f3c577; box-shadow: inset 0 0 0 1px #d9a157;
+}
+#reward .pick .art, #reward .pick .portrait { box-shadow: 0 0 0 2px #94794c; }
+#choose .pick { --dim: #bcd1dc; --line: #e3c99c50; }
+#choose .pick dd i { color: #d1dbe4; }
+#choose .pick dt { color: #efcf92; }
+
+/* 전투창의 남색 금속과 목재 장식 */
+#hud .panel, #unit-info, #banner.boss {
+  background: linear-gradient(#293958f5,#18243cf5); border-color: #98a6b7;
+  box-shadow: var(--metal); border-radius: 7px;
+}
+#hud #goal, #hud #command { background: linear-gradient(#634137f7,#38262bf7); border-color: #d3a15e; }
+#hud #goal time, #goal-count { color: #ffedcc; }
+#hud .squad.selected { border-color: var(--c); box-shadow: var(--metal), inset 0 4px var(--c); }
+#hud .card:not(.mine,.danger,.rally), #orders .order:not(.on) { background: #1a263d; border-color: #536481; }
+#hud .card:not(.dead):hover { background: #415b74; }
+#orders .order.on, #hud .card.mine:not(.danger) { background: #563e35; border-color: #ffce73; color: #ffe598; }
+#orders .order.on small, #orders .order.on kbd { color: #ffe598; }
+#me-hp { background-color: #f47874; }
+#me-ft { background-color: #65cdde; }

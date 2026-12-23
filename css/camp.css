@@ -1,0 +1,101 @@
+/* 부대 정비 */
+#camp-slot { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 14px; }
+#camp-slot .reels { --h: 52px; }
+#camp-slot p { grid-column: 1 / -1; min-height: 34px; font-size: 12px; line-height: 1.4; }
+#camp-slot p.jackpot { color: var(--gold); font-weight: 700; }
+#pull { display: grid; justify-items: center; align-content: center; gap: 1px; width: 84px; border-radius: 4px; background: var(--gold); color: var(--ink); }
+#pull:hover { background: #ffe48a; }
+#pull span { font-size: 12px; }
+#pull kbd { color: inherit; border-color: rgba(27, 23, 36, .5); }
+#pull[aria-disabled="true"] { background: rgba(255, 255, 255, .1); color: var(--dim); cursor: default; }
+.man.joined { background: rgba(127, 217, 87, .2); }
+.camp-top { display: flex; align-items: baseline; gap: 16px; margin-bottom: 12px; }
+.camp-top h1 { margin: 0; }
+.camp-top span { color: #d9cfc0; }
+#camp-gold { margin-left: auto; font-size: 18px; color: var(--gold); }
+.camp-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 18px; }
+.camp-grid section { min-width: 0; }
+h2.s1 { color: var(--squad1); }
+h2.s2 { color: var(--squad2); }
+.troop { display: grid; align-content: start; gap: 4px; height: min(420px, 56vh); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(243, 234, 217, .3) transparent; }
+.none { color: var(--dim) !important; }
+.man { display: flex; align-items: center; gap: 8px; padding: 2px 8px 2px 4px; background: rgba(255, 255, 255, .05); border-radius: 4px; }
+.man.chosen { background: rgba(255, 217, 90, .16); }
+.man .face { width: 32px; height: 32px; }
+.man-who { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.man-who b { line-height: 1.2; }
+.man-who i { font-size: 11.5px; line-height: 1.25; color: #c8bdac; }
+.man b + i { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.man .bar { position: relative; height: 4px; }
+.man .bar u { position: absolute; top: 0; height: 100%; background: rgba(127, 217, 87, .4); }
+.small { flex: none; padding: 3px 8px; font-size: 12px; background: rgba(255, 255, 255, .1); border-radius: 4px; white-space: nowrap; }
+.small:not(:disabled):hover { background: rgba(255, 255, 255, .2); }
+.small:disabled { color: var(--dim); background: rgba(255, 255, 255, .04); }
+#market { display: grid; gap: 4px; margin-bottom: 14px; }
+.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.acts button { padding: 7px 12px; text-align: left; background: rgba(255, 255, 255, .06); border-radius: 4px; }
+.acts button:hover { background: rgba(255, 255, 255, .12); }
+.acts b, .acts span { display: block; line-height: 1.35; }
+.acts span { font-size: 12px; color: #c8bdac; word-break: keep-all; }
+#camp-owned { margin-top: 14px; }
+.owned { display: inline-flex; align-items: center; gap: 5px; margin: 0 10px 4px 0; font-size: 12px; }
+.owned .art { width: 20px; height: 20px; }
+@media (max-width: 860px) {
+  .camp-grid { grid-template-columns: 1fr 1fr; }
+  .camp-grid .market { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+  .camp-grid { grid-template-columns: 1fr; }
+}
+#camp .sheet { width: min(1050px, 100%); padding-block: 22px; }
+.camp-top {
+  --scene-y: 99.8%; align-items: center; min-height: clamp(56px, 10vh, 92px); padding: 6px 14px;
+  border-block: 1px solid #d0a56161; text-shadow: 0 1px 4px #020819, 0 1px 2px #020819;
+}
+.camp-top::before {
+  background-size: min(100%, 560px) 612%;
+  mask-image: linear-gradient(90deg, transparent 21%, black 39% 61%, transparent 79%);
+}
+@media (max-width: 760px) {
+  .camp-top { padding-inline: 4px; }
+  .camp-top::before { background-size: max(100%, 365px) 612%; mask-image: linear-gradient(90deg, #0003, black 54%, #0003); }
+}
+.camp-grid { text-align: left; gap: 14px; }
+.camp-grid section { padding: 12px; background: #050e2075; border: 1px solid #8599a84d; }
+.camp-grid section h2 { padding-left: 8px; border-left: 3px solid currentColor; }
+.camp-grid :is(.market, .night) h2 { color: var(--gold); }
+.night { grid-column: 1 / -1; }
+.market #market { margin-bottom: 0; }
+.troop { height: auto; max-height: 39vh; }
+@media (min-width: 861px) {
+  .market { grid-column: 3; grid-row: 1 / span 2; }
+  .night { grid-column: 1 / span 2; }
+  .camp-grid { grid-template-rows: 1fr auto; }
+  #camp-owned { margin-top: 0; }
+  #camp-owned:not([hidden]) { margin-top: 12px; }
+  #camp-owned h2 { display: inline-block; margin: 0 12px 0 0; font-size: 13px; vertical-align: top; }
+}
+@media (max-height: 740px) {
+  .camp-grid { gap: 9px; margin-bottom: 12px; }
+  .camp-grid section { padding: 9px; }
+  .man { padding-block: 3px; }
+  #camp .sheet { padding-block: 16px; }
+}
+.man { padding-block: 5px; border: 1px solid #abc9f51f; border-radius: 1px; }
+.man .face { width: 38px; height: 38px; }
+.man-who i, .acts span { color: #c3d0d9; }
+.small, .acts button { background: #203751; border: 1px solid #abc8cd3b; border-radius: 2px; }
+.acts button[aria-pressed=true] { background: #43392c; color: var(--gold); box-shadow: inset 0 0 0 1px var(--gilt); }
+#camp-slot .reels { --h: 44px; }
+#pull:not([aria-disabled=true]) { background: linear-gradient(#ffeaa9, #d8a153); }
+@media (max-width: 580px) {
+  .camp-top { gap: 9px; }
+  .camp-top h1, #camp-gold { font-size: 16px; }
+  .camp-top h1::before, .camp-top h1::after { display: none; }
+  .camp-grid section { padding: 8px; }
+  .man { gap: 4px; }
+  .small { padding-inline: 4px; }
+}
+.man { background: linear-gradient(100deg, #233a54, #14253c); padding-left: 6px; }
+.man.chosen { background: linear-gradient(100deg, #614329, #292c36); border-color: #e9b556; }
+.man.joined { background: #1b493f; }

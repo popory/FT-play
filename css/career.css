@@ -1,0 +1,44 @@
+/* 출전 전 성장 선택과 원정 기록 */
+#path-picker { margin: 12px 0; }
+.paths, .career-stats { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 6px; }
+.paths button { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 5px 0; font-size: 14px; }
+.paths .art { width: 31px; height: 31px; }
+.paths [aria-pressed="true"] { color: #ffe2a4; border-color: #d3aa62; background: linear-gradient(#63513a, #3c332a); box-shadow: inset 0 -2px #e1b971; }
+.path-effects { display: grid; margin: 8px 0; color: #b2c3d2; font-size: 13px; line-height: 1.55; }
+.path-effects b { margin-right: 6px; }
+.path-effects .learned, .veteran, .sheet .awards { color: var(--gold); }
+.veteran { font-size: 11px; white-space: nowrap; }
+.ledger { margin: 8px 0 12px; background: #09172870; border-block: 1px solid #b9cfdf38; font-size: 13px; }
+.ledger summary { cursor: pointer; padding: 8px 10px; color: #f2d7a0; }
+.ledger summary:hover { background: #cfeaff10; }
+.ledger table { width: 100%; border-collapse: collapse; color: #e6f0f7; font-variant-numeric: tabular-nums; }
+.ledger :is(th, td) { padding: 5px 9px; text-align: right; border-top: 1px solid #b1d4ff21; }
+.ledger tr > :first-child { text-align: left; }
+.ledger th, .career-stats { color: #bccee0; font-size: 12px; }
+.ledger p, .ledger h3 { margin: 8px 10px; font-size: 12px; }
+.laurels { display: flex; align-items: center; gap: 8px; color: var(--gold); padding: 4px 10px; background: linear-gradient(100deg, #ad81373b, #71562d1c); border-block: 1px solid #e5bd654f; font-size: 14px; }
+.laurels .portrait { width: 36px; height: 36px; }
+.laurels span { margin-left: auto; font-size: 12px; color: #ecdfc7; }
+.career-stats { margin: 12px 0; text-align: center; gap: 0; }
+.career-stats span + span { border-left: 1px solid #b1d4ff26; }
+.career-stats b { display: block; font-size: 17px; color: #fff2d4; font-variant-numeric: tabular-nums; }
+.awards { font-size: 12px; }
+:is(#result, #over) .sheet { width: min(590px, 100%); }
+:is(#brief, #result, #over) .rows { margin: 10px 0; }
+:is(#brief, #result, #over) .rows > * { padding-block: 6px; }
+@media (max-height: 760px) {
+  :is(#brief, #result, #over) .sheet { padding-block: 16px; }
+  :is(#brief, #result, #over) .rows > * { padding-block: 4px; }
+  #brief .lineup { height: 70px; }
+  #brief .track { margin-bottom: 10px; }
+  #path-picker h2 { margin-bottom: 5px; }
+  #path-picker .art { width: 26px; height: 26px; }
+}
+@media (max-width: 500px) {
+  .paths button { font-size: 12px; gap: 3px; }
+  #path-picker .art { width: 22px; height: 22px; }
+  #path-picker h2 i { display: block; }
+  .laurels { flex-wrap: wrap; gap: 4px; }
+  .ledger :is(th, td) { padding-inline: 3px; }
+  .ledger summary, .path-effects { font-size: 12px; }
+}

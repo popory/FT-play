@@ -1,0 +1,60 @@
+// 화면이 넘어가는 순서: 타이틀 → 출전 안내 → 전투 → 결과 → (보상 → 정비 → 전장 선택) → 전투 …
+(function () {
+  const G = FT.Game;
+  const NO_STORAGE = '이 브라우저에서는 저장할 수 없어, 창을 닫으면 진행이 사라집니다.';
+  let titleNote = '';
+
+  // ── 타이틀 ──
+  G.enterTitle = function (note = '') {
+    G.mode = 'title';
+    titleNote = note;
+    G.dropping = false;
+    G.saved = G.testing ? null : FT.Save.read();
+    G.hud.clearBanner();
+    G.showTitle();
+  };
+  G.showTitle = () => FT.Screens.title(FT.Meta, G.party, G.saved, G.dropping, titleNote || (FT.Meta.saved ? '' : NO_STORAGE));
+
+  // ── 전투 앞뒤 ──
+  G.enterBrief = function (note) { G.mode = 'brief'; FT.Screens.brief(G.run, G.battle, note); };
+  // 갈 곳이 하나뿐이면 고르지 않고 바로 출전 안내로 간다.
+  G.enterNext = function () {
+    if (G.run.options.length === 1) G.enterBrief(); else { G.mode = 'choose'; FT.Screens.choose(G.run); }
+  };
+  G.enterReward = function () { G.picked = []; G.mode = 'reward'; FT.Screens.reward(G.run, G.picked); };
+
+  G.startBattle = function () {
+    const { run, battle } = G;
+    G.setMode('playing');
+    G.freeze = G.slow = 0;
+    const boss = battle.def.boss && battle.targets[0];
+    const about = [boss ? boss.name : FT.GOALS[battle.goal.kind].name, FT.MAP_KINDS[battle.def.mapKind].name, ...run.option.perils.map(id => FT.PERILS[id].name)];
+    G.hud.banner(boss ? `스테이지 ${run.stage} 보스전` : `스테이지 ${run.stage}`, about.join(', '));
+  };
+
+  // 승패가 갈리면 잠깐 느리게 보여준 뒤 결과로 넘어간다.
+  G.endBattle = function () {
+    const won = G.battle.status === 'won';
+    G.setMode('ending');
+    G.hud.banner(won ? '승리' : '패배', '', won ? 'stay' : 'stay lost');
+    G.hud.update();
+    G.endT = 1.9;
+    G.slow = 0.7;
+    G.persist();
+  };
+  G.finishBattle = function () {
+    const { run, battle } = G, record = run.finish(battle);
+    G.hud.clearBanner();
+    if (run.status === 'active') { G.mode = 'result'; FT.Screens.result(run, record, battle); G.persist(); return; }
+    G.mode = 'over';
+    if (!G.testing) FT.Save.clear();
+    const fresh = G.testing ? [] : FT.Meta.record(run);
+    FT.Screens.over(run, battle, fresh);
+    if (fresh.length) FT.Sound.play('gain');
+  };
+
+  G.togglePause = function () {
+    if (G.mode === 'playing') { G.releaseKeys(); G.setMode('paused'); G.persist(); }
+    else if (G.mode === 'paused') { if (document.activeElement) document.activeElement.blur(); G.setMode('playing'); }
+  };
+})();

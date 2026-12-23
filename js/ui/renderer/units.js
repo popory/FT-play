@@ -1,0 +1,152 @@
+// 병사와 무기, 쓰러진 병사, 화살.
+(function () {
+  const { SQUAD_COLOR, ENEMY_COLOR } = FT;
+
+  FT.extend(FT.Renderer, class {
+    // e: 쓰러졌다는 이벤트, t: 쓰러진 뒤로 지난 시간
+    corpse(e, t = 0) {
+      const u = e.unit;
+      return { x: e.x, y: e.y, typeId: u.typeId, scale: u.type.scale || 1, flip: Math.cos(u.facing) < 0, team: u.team, t };
+    }
+
+    drawCorpses(ctx, dt) {
+      const S = FT.Sprites;
+      for (const c of this.corpses) {
+        c.t += dt;
+        const fall = Math.min(1, c.t / 0.25);
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate((c.flip ? -1 : 1) * fall * Math.PI / 2);
+        ctx.scale(c.scale, c.scale);
+        ctx.globalAlpha = c.team === 'ally' ? 0.8 : Math.max(0.25, 0.8 - c.t * 0.05);
+        ctx.drawImage(S.get(c.typeId, 'down', 0, ''), -S.footX, -S.footY + 8, S.drawSize, S.drawSize);
+        ctx.restore();
+      }
+    }
+
+    drawFoot(ctx, u, x, y) {
+      const mine = u === this.b.controlled;
+      ctx.fillStyle = 'rgba(15,20,10,.35)';
+      ctx.beginPath(); ctx.ellipse(x, y + 1, u.r + 1, (u.r + 1) * 0.5, 0, 0, 7); ctx.fill();
+      if (this.b.time < u.rallyUntil) { // 기세가 오른 병사는 발밑이 타오른다
+        ctx.fillStyle = `rgba(255, 160, 50, ${0.45 + Math.sin(this.clock * 12) * 0.15})`;
+        ctx.beginPath(); ctx.ellipse(x, y + 1, u.r + 5, (u.r + 5) * 0.52, 0, 0, 7); ctx.fill();
+      }
+      if (this.b.time < u.counterUntil) { // 회피에 성공해 반격할 수 있는 동안
+        ctx.fillStyle = `rgba(150, 228, 255, ${0.5 + Math.sin(this.clock * 20) * 0.2})`;
+        ctx.beginPath(); ctx.ellipse(x, y + 1, u.r + 7, (u.r + 7) * 0.52, 0, 0, 7); ctx.fill();
+      }
+      ctx.lineWidth = mine ? 2 : 1.5;
+      ctx.strokeStyle = mine ? '#ffd95a' : u.team === 'ally' ? SQUAD_COLOR[u.squad] : ENEMY_COLOR;
+      if (u.type.boss || mine) {
+        ctx.save();
+        const r = u.r + (mine ? 6 : 8);
+        ctx.translate(x, y + 1);
+        ctx.scale(1, 0.52);
+        ctx.strokeStyle = mine ? '#fff1a0' : u.typeId === 'bossVarg' ? '#81ebff' : '#ff8747';
+        ctx.lineWidth = mine ? 1.5 : 2.5;
+        ctx.setLineDash([r * Math.PI / 6, r * Math.PI / 12]);
+        ctx.lineDashOffset = -this.clock * 7;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      const grow = mine ? 3 + Math.sin(this.clock * 6) : 1;
+      let left = 7;
+      if (u.summoned) { // 지원병의 발밑 고리는 돌아갈 때까지 남은 시간만큼 줄어든다
+        ctx.globalAlpha = 0.3;
+        ctx.beginPath(); ctx.ellipse(x, y + 1, u.r + grow, (u.r + grow) * 0.52, 0, 0, 7); ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#fff3c4';
+        left = Math.PI * 2 * FT.clamp((u.leaveAt - this.b.time) / FT.CONFIG.slot.summon.stay, 0, 1);
+      }
+      ctx.beginPath(); ctx.ellipse(x, y + 1, u.r + grow, (u.r + grow) * 0.52, 0, -Math.PI / 2, left - Math.PI / 2); ctx.stroke();
+    }
+
+    drawUnit(ctx, u, x, y) {
+      const S = FT.Sprites;
+      const deg = u.spin > 0 ? u.facing + u.spin / 0.35 * Math.PI * 4 : u.facing;
+      const cos = Math.cos(deg), sin = Math.sin(deg);
+      const dir = Math.abs(cos) > 0.7 ? 'right' : sin > 0 ? 'down' : 'up';
+      const flip = dir === 'right' && cos < 0;
+      const moving = Math.hypot(u.x - u.px, u.y - u.py) > 0.25;
+      const frame = S.pose(u, moving, this.clock);
+      const style = u === this.b.controlled ? 'gold' : u.isHero ? 'hero'
+        : u.type.boss ? (u.typeId === 'bossVarg' ? 'frost' : 'fire') : '';
+      const cheer = this.b.status === 'won' && u.team === 'ally' ? Math.abs(Math.sin(this.clock * 13 + u.id)) * 6 : 0; // 이기면 모두 뛰며 기뻐한다
+      const bob = cheer || (frame === 1 || frame === 2 ? 0.6 : 0);
+      const scale = u.type.scale || 1;
+
+      if (u.roll) { // 몸을 말아 한 바퀴 돈다. 무기는 잠시 보이지 않는다
+        const turn = Math.min(1, u.roll.t / u.type.roll.time) * Math.PI * 2 * (u.roll.x < 0 ? -1 : 1), lift = 13 * scale;
+        ctx.save();
+        ctx.translate(x, y - lift + 3);
+        ctx.rotate(turn);
+        ctx.scale(flip ? -scale : scale, scale * 0.86);
+        ctx.drawImage(S.get(u.typeId, dir, frame, style), -S.footX, -S.footY + lift / scale, S.drawSize, S.drawSize);
+        ctx.restore();
+        return;
+      }
+      const weaponBehind = dir === 'up';
+      if (weaponBehind) this.drawWeapon(ctx, u, x, y - bob, scale);
+      ctx.save();
+      ctx.translate(Math.round(x * this.k) / this.k, Math.round((y - bob) * this.k) / this.k);
+      ctx.scale(flip ? -scale : scale, scale);
+      ctx.drawImage(S.get(u.typeId, dir, frame, style), -S.footX, -S.footY, S.drawSize, S.drawSize);
+      if (u.flash > 0.05) {
+        ctx.globalAlpha = 0.9;
+        ctx.drawImage(S.get(u.typeId, dir, frame, 'flash'), -S.footX, -S.footY, S.drawSize, S.drawSize);
+      }
+      ctx.restore();
+      if (!weaponBehind) this.drawWeapon(ctx, u, x, y - bob, scale);
+    }
+
+    drawWeapon(ctx, u, x, y, scale) {
+      const name = u.typeId === 'bossVarg' ? 'varg' : u.typeId === 'bossGordan' ? 'gordan' : u.type.weapon;
+      const img = FT.Sprites.weapon(name);
+      const s = u.swing;
+      ctx.save();
+      const reach = s ? (s.done ? 3 : -2) : 0;
+      ctx.translate(x + Math.cos(u.facing) * reach * scale, y + (Math.sin(u.facing) * reach - 9) * scale);
+      ctx.scale(scale, scale);
+      if (u.type.weapon === 'staff' || u.type.weapon === 'censer') { // 세워 들었다가 쓸 때 앞으로 뻗는다
+        ctx.translate(Math.cos(u.facing) < 0 ? -9 : 9, s ? -5 : 0);
+        ctx.rotate(-Math.PI / 2 + (s ? Math.cos(u.facing) * 0.5 : 0));
+        ctx.drawImage(img, -9, -7);
+      } else if (u.type.weapon === 'bow') {
+        ctx.rotate(u.facing);
+        ctx.drawImage(img, s && !s.done ? 0 : 2, -7);
+      } else if (u.type.weapon === 'spear') { // 휘두르지 않고 찌른다
+        ctx.rotate(u.facing);
+        ctx.drawImage(img, s ? (s.done ? 10 : -7 * Math.min(1, s.t / s.windup)) - 2 : -4, -7);
+      } else {
+        const side = Math.cos(u.facing) < 0 ? -1 : 1;
+        let off = -0.9;                                     // 평소에는 비스듬히 든다
+        if (u.spin > 0) off = u.spin / 0.35 * Math.PI * 4;
+        else if (s) off = s.done ? 0.9 : -1.9 * Math.min(1, s.t / s.windup) - 0.3;
+        ctx.rotate(u.facing + off * side);
+        if (side < 0) ctx.scale(1, -1);
+        ctx.drawImage(img, 5, -Math.floor(img.height / 2));
+      }
+      ctx.restore();
+    }
+
+    drawProjectiles(ctx, alpha) {
+      const img = FT.Sprites.weapon('arrow');
+      for (const p of this.b.projectiles) {
+        if (p.blast) { // 불덩이
+          const x = p.px + (p.x - p.px) * alpha, y = p.py + (p.y - p.py) * alpha - 8;
+          ctx.fillStyle = '#ff7a3d'; ctx.beginPath(); ctx.arc(x, y, 5.5 + Math.sin(this.clock * 30), 0, 7); ctx.fill();
+          ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(x, y, 2.8, 0, 7); ctx.fill();
+          continue;
+        }
+        ctx.save();
+        ctx.translate(p.px + (p.x - p.px) * alpha, p.py + (p.y - p.py) * alpha - 8);
+        ctx.rotate(p.angle);
+        ctx.fillStyle = p.frost ? 'rgba(150, 225, 255, .55)' : 'rgba(255, 246, 220, .28)'; // 날아온 자국
+        ctx.fillRect(-22, -0.5, 16, 1);
+        ctx.drawImage(img, -9, -7);
+        ctx.restore();
+      }
+    }
+  });
+})();

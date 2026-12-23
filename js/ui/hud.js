@@ -33,6 +33,7 @@
     setBattle(b) {
       this.inspect(null);
       this.b = b;
+      this.warningUntil = 0;
       this.cards = new Map();
       for (const s of [1, 2]) {
         const own = b.allies.filter(a => !a.summoned), list = $(`squad${s}-list`), members = own.filter(a => a.squad === s);
@@ -93,7 +94,7 @@
       const still = [1, 2].every(s => ['hold', 'retreat'].includes(b.orders[s].name)) && b.groups.every(g => g.active || g.advanceAt === Infinity);
       if (b.goal.kind === 'annihilate' && still && b.time - this.leftAt > 20) {
         this.leftAt = b.time;
-        this.toast('남은 적이 다가오지 않습니다. 1번 돌격으로 끝내세요');
+        this.toast('남은 적에게 다가가 1번으로 돌격을 지시하세요');
       }
     }
 
@@ -107,7 +108,7 @@
         $('me-face').innerHTML = FT.Icons.portrait(c.typeId);
       }
       $('me-name').textContent = c.name;
-      $('me-type').textContent = `${c.squad}군 ${c.type.name}`;
+      $('me-type').textContent = `${c.squad}군 ${c.isHero ? FT.PATHS[b.path].name : c.type.name}`;
       $('me-hp').style.width = pct(c.hp / c.type.hp);
       $('me-hp-text').textContent = `${Math.ceil(c.hp)} / ${c.type.hp}`;
       $('me-ft').style.width = pct(c.fatigue / 100);
@@ -123,11 +124,13 @@
         $('roll-recharge').style.setProperty('--ready', pct(1 - c.rollCd / roll.cooldown));
         $('me-roll').classList.toggle('off', c.rollCd > 0 && !counter);
         $('me-roll').classList.toggle('counter', counter);
-        $('me-roll-text').textContent = counter ? `반격! 다음 베기 ${roll.counter}배` : c.rollCd > 0 ? `${roll.name} ${c.rollCd.toFixed(1)}초` : `${roll.name} 준비됨`;
+        $('me-roll-text').textContent = counter ? `반격! 다음 베기 ${b.path === 'blade' && b.rank >= 2 ? 2.7 : roll.counter}배` : c.rollCd > 0 ? `${roll.name} ${c.rollCd.toFixed(1)}초` : `${roll.name} 준비됨`;
       }
       $('me-alert').hidden = !c.surrounded;
       $('danger').classList.toggle('on', !c.dead && c.hp < c.type.hp * 0.3);
       const ground = [
+        c.outpost ? (b.def.mapKind === 'river' ? '다리 방어' : '고지 공격 강화') : '',
+        c.hidden ? '은신' : b.time < c.ambushUntil ? '기습 준비' : '',
         c.ground === FT.TILE.FOREST ? '수풀: 이동 느려짐' : c.ground === FT.TILE.HILL ? '언덕: 원거리 사거리 증가' : '',
         c === b.hero && b.alone ? '외로운 늑대: 공격력 증가' : ''
       ].filter(Boolean).join(' · ');
@@ -135,7 +138,7 @@
       $('me-ground').textContent = ground;
 
       const goal = FT.GOALS[b.goal.kind].progress(b);
-      $('goal-count').textContent = goal.text;
+      $('goal-count').textContent = (b.def.boss ? (b.targets[0].phase || 1) + '단계 · ' : '') + goal.text;
       $('goal-fill').style.width = pct(goal.value);
       $('goal-alert').hidden = !goal.alert;
       $('goal-alert').textContent = goal.alert || '';
@@ -190,14 +193,15 @@
       const u = this.inspected;
       if (!u) return;
       const tip = $('unit-info');
-      tip.querySelector('i').textContent = this.cards.get(u).state.textContent;
+      tip.querySelector('i').textContent = this.cards.get(u).state.textContent + ' · ' + u.kills + '처치' +
+        (FT.service(u.member) >= 2 ? ' · ' + (FT.service(u.member) >= 4 ? '◆ ' : '') + FT.traits[u.personality].name : '');
       tip.querySelector('.vitals').textContent = `체력 ${Math.ceil(Math.max(0, u.hp))}/${u.type.hp}  ·  피로 ${Math.round(u.fatigue)}`;
     }
 
     updateSlot() {
       const b = this.b, s = b.slot, p = s.spin, need = b.summonCost, busy = p && !p.done;
       const fresh = p && p.done && b.time < p.from + p.stops[2] + 3; // 결과를 잠시 보여준다
-      $('slot-text').textContent = !s.faces.length ? '부를 병사 없음' : busy ? '도는 중'
+      $('slot-text').textContent = b.def.cutoff ? '고립됨' : !s.faces.length ? '부를 병사 없음' : busy ? '도는 중'
         : fresh ? `${FT.UNIT_TYPES[p.pick.type].name} ${p.count}명 합류` : b.canSummon ? '준비됨' : `${Math.min(s.charge, need)} / ${need}`;
       $('slot-fill').style.width = pct(busy ? 1 : s.charge / need);
       $('slot').classList.toggle('ready', b.canSummon);
@@ -207,10 +211,16 @@
     // 부대 이름 옆에 교대할 때를 알려주는 표시
     updateChip(s) {
       const st = this.b.squadStatus(s), S = FT.CONFIG.squad, chip = $(`squad${s}-chip`);
-      const rear = this.b.orders[s].name === 'retreat';
+      const order = this.b.orders[s], rear = order.name === 'retreat';
+      const rush = order.name === 'charge' && order.rushUntil > this.b.time;
+      const cover = rear && order.coverUntil > this.b.time;
+      const seconds = Math.ceil((rush ? order.rushUntil : order.coverUntil) - this.b.time);
+      const rally = this.b.allies.filter(u => !u.dead && u.squad === s && u.rallyUntil > this.b.time);
+      const left = Math.ceil(Math.max(...rally.map(u => u.rallyUntil)) - this.b.time);
       const [text, kind] = !st ? ['', '']
+        : cover ? ['엄호 ' + seconds + '초', 'ready']
         : rear ? (st.fatigue <= S.ready ? ['회복됨', 'ready'] : ['쉬는 중', 'rest'])
-        : st.fatigue >= S.tired ? ['지침', 'tired'] : ['', ''];
+        : st.fatigue >= S.tired ? ['지침', 'tired'] : rally.length ? [`기세 ${rally.length}명 · ${left}초`, 'ready'] : rush ? ['돌격 강화 ' + seconds + '초', 'ready'] : ['', ''];
       chip.hidden = !text;
       chip.textContent = text;
       chip.className = `chip ${kind}`;
@@ -225,7 +235,11 @@
       });
     }
 
-    toast(text) {
+    toast(text, priority = 0) {
+      // 회피가 필요한 동안에는 증원과 같은 일반 알림으로 경고를 덮지 않는다.
+      if (!priority && this.b.time < this.warningUntil) return;
+      this.warningUntil = this.b.time + priority;
+      $('toast').style.animationDuration = priority ? (priority + 0.35) + 's' : '';
       $('toast').textContent = text;
       replay($('toast'), 'show');
     }

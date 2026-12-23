@@ -1,0 +1,92 @@
+// 화면의 버튼과 카드를 눌렀을 때 하는 일.
+(function () {
+  const G = FT.Game;
+
+  // id로 찾는 버튼
+  const BUTTONS = {
+    start() {
+      if (G.mode !== 'title') return;
+      if (G.saved && !G.dropping) { G.dropping = true; G.showTitle(); document.getElementById('start').focus(); return; }
+      G.saved = null;
+      const seed = document.getElementById('seed').value;
+      G.newRun(seed === '' ? null : Number(seed) >>> 0);
+      G.enterBrief();
+    },
+    continue() {
+      if (G.mode !== 'title' || !G.saved) return;
+      try { G.resumeRun(G.saved); } catch (e) { // 저장이 손상됐으면 버리고 처음 화면에 머문다
+        console.error(e);
+        FT.Save.clear();
+        G.newRun(null);
+        G.enterTitle('저장한 판을 불러오지 못했습니다. 새로 시작해 주세요.');
+      }
+    },
+    fight() { if (G.mode === 'brief') G.startBattle(); },
+    next() { if (G.mode === 'result') G.enterReward(); },
+    take() {
+      if (G.mode !== 'reward' || G.picked.length < G.run.reward.picks) return;
+      G.run.take(G.picked);
+      G.resetCamp();
+      G.mode = 'camp';
+      G.showCamp();
+    },
+    'act-rest'() { G.planNight('rest'); },
+    'act-train'() { G.planNight('train'); },
+    leave() {
+      if (G.mode !== 'camp' || (G.plan.act === 'train' && !G.plan.trainee)) return;
+      G.roll = null;
+      G.run.leaveCamp(G.plan.trainee);
+      G.loadStage();
+      G.enterNext();
+    },
+    go() { if (G.mode === 'choose') G.startBattle(); },
+    again() { if (G.mode === 'over') { G.newRun(null); G.enterTitle(); } },
+    pause() { G.togglePause(); },
+    resume() { G.togglePause(); },
+    'leave-battle'() { if (G.mode === 'paused') { G.persist(); G.newRun(null); G.enterTitle(); } }
+  };
+
+  // 카드와 목록의 버튼(data-act). in은 이 버튼이 통하는 화면이고, do는 data-arg를 받는다.
+  const ACTS = {
+    path: { in: 'brief', do(id) {
+      if (G.run.stage !== 1 || !Object.hasOwn(FT.PATHS, id)) return;
+      G.run.path = G.battle.path = id;
+      FT.Screens.showPath(G.run);
+    } },
+    party: { in: 'title', do(id) { G.party = id; G.newRun(G.run.seed); G.showTitle(); } },
+    pick: { in: 'reward', do(arg) {
+      const i = Number(arg);
+      if (G.picked.includes(i)) G.picked = G.picked.filter(k => k !== i);
+      else G.picked = [...G.picked, i].slice(-G.run.reward.picks); // 다 골랐으면 먼저 고른 것을 바꾼다
+      FT.Screens.reward(G.run, G.picked);
+    } },
+    move: { in: 'camp', do(i) { G.run.move(G.run.party[i]); G.showCamp(); } },
+    train: { in: 'camp', do(i) { const m = G.run.party[i]; G.plan.trainee = G.plan.trainee === m ? null : m; G.showCamp(); } },
+    hire: { in: 'camp', do(i) { if (G.run.hire(Number(i))) FT.Sound.play('coin'); G.showCamp(); } },
+    pull: { in: 'camp', do() { G.pull(); } },
+    stage: { in: 'choose', do(i) { G.run.choose(Number(i)); G.loadStage(); FT.Screens.choose(G.run); } } // 고른 전장이 뒤에 비친다
+  };
+
+  G.bindButtons = function () {
+    // 버튼을 누를 때마다 진행을 저장한다. 어느 화면에서 창을 닫아도 그 화면부터 이어진다.
+    for (const [id, fn] of Object.entries(BUTTONS)) document.getElementById(id).onclick = () => { fn(); G.persist(); };
+    // 카드는 화면을 다시 그려도 되도록 문서에서 한 번에 받는다.
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[data-act]'), act = b && ACTS[b.dataset.act];
+      if (!act || b.disabled || act.in !== G.mode) return;
+      act.do(b.dataset.arg);
+      G.persist();
+    });
+    // 창의 버튼 소리. 전투 중의 버튼은 명령 소리가 따로 난다.
+    document.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (b && !b.disabled && !b.closest('#hud')) FT.Sound.play(b.id === 'take' ? 'gain' : 'click');
+    }, true);
+
+    const seedBox = document.getElementById('seed');
+    if (G.fixedSeed !== null) seedBox.value = G.fixedSeed;
+    seedBox.oninput = () => { seedBox.value = seedBox.value.replace(/\D/g, ''); };
+    // 화면이 바뀌며 초점이 옮겨 가므로, 막지 않으면 같은 Enter가 다음 버튼까지 누른다.
+    seedBox.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); BUTTONS.start(); G.persist(); } };
+  };
+})();

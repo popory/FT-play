@@ -1,0 +1,64 @@
+// 키보드 입력. 한글 입력 상태에서도 동작하도록 key가 아니라 code를 쓴다.
+(function () {
+  const G = FT.Game;
+  const held = new Set();
+  const MOVE = {
+    KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1],
+    KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0]
+  };
+
+  // 멈춘 동안에도 통하는 키
+  const COMMANDS = {
+    KeyP: () => G.togglePause(), Escape: () => G.togglePause(),
+    KeyR: () => G.rotate(),
+    KeyF: () => G.summon(),
+    KeyQ: () => G.cycleTarget(),
+    Tab: e => G.cycleControl(e.shiftKey ? -1 : 1)
+  };
+  for (const [name, o] of Object.entries(FT.ORDERS)) COMMANDS['Digit' + o.key] = COMMANDS['Numpad' + o.key] = () => G.giveOrder(name);
+  // 전투가 진행되는 동안만 통하는 키
+  const ACTIONS = { KeyE: () => G.journal.skill(), KeyC: () => G.journal.roll() };
+
+  G.releaseKeys = () => held.clear();
+  G.readKeys = function () {
+    let mx = 0, my = 0;
+    for (const code of held) if (MOVE[code]) { mx += MOVE[code][0]; my += MOVE[code][1]; }
+    const { input } = G.battle;
+    input.mx = Math.sign(mx);
+    input.my = Math.sign(my);
+    input.attack = held.has('Space');
+  };
+
+  // 창에서는 버튼의 기본 동작(Enter)을 쓰고, 카드는 숫자 키로도 고른다.
+  function menuKey(e) {
+    if (G.mode === 'camp' && e.code === 'KeyF' && !e.repeat) { document.getElementById('pull').click(); return; }
+    const n = /^(?:Digit|Numpad)([1-3])$/.exec(e.code);
+    const card = n && document.querySelector(`.dialog:not([hidden]) [data-key="${n[1]}"]`);
+    if (!card) return;
+    card.click();
+    // 초점이 다른 카드에 남아 있으면 Enter가 선택을 바꿔 버린다. 다 골랐으면 확인 버튼으로 옮긴다.
+    const ok = document.getElementById(G.mode === 'brief' ? 'fight' : G.mode === 'reward' ? 'take' : 'go');
+    if (!ok.disabled) ok.focus({ preventScroll: true });
+  }
+
+  function battleKey(e) {
+    const { code } = e;
+    if (G.mode === 'paused' && code === 'Space' && e.target.closest('#paused')) return; // 창의 버튼과 체크 상자
+    if (MOVE[code] || code === 'Space' || code === 'Tab') e.preventDefault();
+    if (e.repeat) return;
+    if (COMMANDS[code]) COMMANDS[code](e);
+    else if (G.mode === 'playing') { if (ACTIONS[code]) ACTIONS[code](); else held.add(code); }
+  }
+
+  G.bindKeys = function () {
+    window.addEventListener('keydown', e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code === 'KeyM' && !e.repeat) G.toggleSound();
+      // 소리 크기를 키보드로 맞추는 동안은 방향키를 게임이 가져가지 않는다.
+      if (e.target.type === 'range' && /^(Arrow|Page|Home|End)/.test(e.code)) return;
+      if (G.mode === 'playing' || G.mode === 'paused') battleKey(e); else menuKey(e);
+    });
+    window.addEventListener('keyup', e => held.delete(e.code));
+    window.addEventListener('blur', () => held.clear());
+  };
+})();

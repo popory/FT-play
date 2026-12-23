@@ -95,9 +95,9 @@ FT.CONFIG = {
 };
 
 FT.ORDERS = {
-  charge:  { key: '1', name: '돌격', hint: '적을 찾아 싸움' },
-  gather:  { key: '2', name: '집결', hint: '내 주변으로' },
-  hold:    { key: '3', name: '사수', hint: '제자리 지킴' },
+  charge:  { key: '1', name: '돌격', hint: '3초간 강화' },
+  gather:  { key: '2', name: '집결', hint: '보호 대형' },
+  hold:    { key: '3', name: '사수', hint: '정면 방어' },
   retreat: { key: '4', name: '후퇴', hint: '물러나 휴식' }
 };
 

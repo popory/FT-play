@@ -1,0 +1,73 @@
+// 휘두르기, 찌르기, 치료. 한 번의 공격이 준비되고 닿기까지.
+(function () {
+  const C = FT.CONFIG;
+  const DEG = Math.PI / 180;
+  const Combat = FT.Combat;
+
+  Combat.canAttack = u => u.cd <= 0 && !u.swing;
+
+  Combat.startAttack = function (b, u, target, angle) {
+    if (u.fresh && target) {
+      u.fresh = false;
+      u.rallyUntil = b.time + C.rally.time;
+      b.emit({ type: 'rally', unit: u });
+    }
+    const speed = Combat.attackSpeedMult(u) * (Combat.rallied(b, u) ? C.rally.speedMult : 1);
+    const interval = u.type.interval / speed;
+    const windup = Math.min(0.2, interval * 0.3);
+    u.cd = interval;
+    u.facing = angle;
+    u.swing = { t: 0, windup, dur: windup + 0.16, angle, target, done: false };
+  };
+
+  Combat.updateSwing = function (b, u, dt) {
+    const s = u.swing;
+    if (!s) return;
+    s.t += dt;
+    if (!s.done && s.t >= s.windup) {
+      s.done = true;
+      if (u.type.heal) mend(b, u, s); else if (u.type.ranged) Combat.shoot(b, u, s); else strike(b, u, s);
+    }
+    if (s.t >= s.dur) u.swing = null;
+  };
+
+  function strike(b, u, s) {
+    let target = s.target;
+    if (!target || target.dead) target = Combat.findInFront(b, u, s.angle, 8);
+    b.emit({ type: 'slash', x: u.x, y: u.y, angle: s.angle, range: u.type.range, team: u.team, thrust: u.type.weapon === 'spear', wide: u.type.cleave && u.type.cleave.arc * DEG });
+    if (!target || FT.dist(u, target) > Combat.reach(u, target) + 10) {
+      Combat.addFatigue(u, 1);
+      return;
+    }
+    Combat.addFatigue(u, C.fatigue.perAttack);
+    const counter = b.time < u.counterUntil, atk = u.type.atk * (counter ? (b.path === 'blade' && b.rank >= 2 ? 2.7 : u.type.roll.counter) : 1), also = beside(b, u, target, s.angle);
+    if (counter) {
+      u.counterUntil = -1;
+      b.stats.counters++;
+      if (b.path === 'blade' && b.rank >= 3) b.followUp = { at: b.time + 0.2 };
+      b.emit({ type: 'counter', x: target.x, y: target.y });
+    }
+    Combat.damage(b, u, target, atk, u.x, u.y, C.combat.knockback, true);
+    for (const e of also) Combat.damage(b, u, e, atk * u.type.cleave.share, u.x, u.y, C.combat.knockback, true);
+  }
+
+  // 한 번 휘둘러 함께 베이는 적. 가까운 순서로 고른다.
+  function beside(b, u, target, angle) {
+    const w = u.type.cleave, list = [];
+    if (!w) return list;
+    b.grid.near(u.x, u.y, Combat.rangeOf(u) + 20, e => {
+      if (e === target || e.dead || e.team === u.team || FT.dist(u, e) > Combat.reach(u, e) + 10) return;
+      if (Math.abs(FT.angleDiff(Math.atan2(e.y - u.y, e.x - u.x), angle)) <= w.arc / 2 * DEG) list.push(e);
+    });
+    return list.sort((p, q) => FT.dist(u, p) - FT.dist(u, q) || p.id - q.id).slice(0, w.max - 1);
+  }
+
+  // 성직자의 치료
+  function mend(b, u, s) {
+    const t = s.target;
+    if (!t || t.dead || FT.dist(u, t) > Combat.rangeOf(u) + 20) return;
+    Combat.addFatigue(u, C.fatigue.perAttack);
+    u.lastCast = b.time;
+    Combat.heal(b, t, u.type.atk, u);
+  }
+})();

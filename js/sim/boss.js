@@ -5,7 +5,51 @@
 
   const foes = (b, u) => b.units.filter(e => !e.dead && e.team !== u.team);
 
+  // 예고와 판정은 같은 좌표를 공유한다. 겹친 경고에 서 있어도 한 기술에는 한 번만 맞는다.
+  const pattern = {
+    ready(b, u, m) {
+      return u.target && !u.target.dead && u.hp / u.type.hp <= m.hp && FT.dist(u, u.target) < 280;
+    },
+    begin(b, u, m) {
+      const aim = u.target, angle = Math.atan2(aim.y - u.y, aim.x - u.x);
+      const zones = [];
+      const line = (a, side) => zones.push({ kind: 'line', angle: a, len: 235, width: 40,
+        x: u.x - Math.sin(a) * side, y: u.y + Math.cos(a) * side });
+      const circle = (x, y) => zones.push({ kind: 'circle', x, y, r: m.radius });
+      if (m.shape === 'lanes') { line(angle, -50); line(angle, 50); }
+      if (m.shape === 'cross') for (let i = 0; i < 4; i++) line(angle + i * Math.PI / 2, 0);
+      if (m.shape === 'hammer') circle(aim.x, aim.y);
+      if (m.shape === 'barrage') {
+        circle(aim.x, aim.y);
+        for (const a of foes(b, u).sort((a, c) => FT.dist(c, u) - FT.dist(a, u))) {
+          if (zones.length >= 3) break;
+          if (FT.dist(a, u) < 370 && zones.every(z => FT.dist(a, z) > 85)) circle(a.x, a.y);
+        }
+      }
+      for (const z of zones) b.telegraphs.push({ ...z, owner: u, t: 0, dur: m.windup });
+      b.emit({ type: 'notice', text: m.hint, priority: m.windup });
+      return { zones };
+    },
+    act(b, u, m, cast) {
+      for (const z of cast.zones) {
+        if (z.kind === 'circle') b.emit({ type: 'slam', x: z.x, y: z.y, radius: z.r });
+        else b.emit({ type: 'shock', ...z });
+      }
+      for (const e of foes(b, u)) {
+        const z = cast.zones.find(a => {
+          if (a.kind === 'circle') return FT.dist(a, e) <= a.r;
+          const x = e.x - a.x, y = e.y - a.y, c = Math.cos(a.angle), s = Math.sin(a.angle);
+          const along = x * c + y * s;
+          return along >= 0 && along <= a.len && Math.abs(y * c - x * s) <= a.width / 2;
+        });
+        if (z) Combat.damage(b, u, e, u.type.atk * m.mult, u.x, u.y, m.knock);
+      }
+      return true;
+    }
+  };
+
   const MOVES = {
+    hammer: pattern, lanes: pattern, cross: pattern, barrage: pattern,
     // 직선 돌진. 장애물에 부딪히면 기절한다.
     charge: {
       ready(b, u, m) {
@@ -65,6 +109,11 @@
       u.moveCd = {};
       for (const k in type.moves) u.moveCd[k] = type.moves[k].first;
       u.waves = 0; // 부하를 부른 횟수
+    }
+    const phase = type.summons ? (hp <= 0.35 ? 3 : hp <= 0.7 ? 2 : 1) : (hp <= 0.35 ? 3 : hp <= 0.65 ? 2 : 1);
+    if (phase !== (u.phase || 1)) {
+      u.phase = phase;
+      b.emit({ type: 'shout', unit: u, text: phase + '단계', roar: true });
     }
     const next = type.summons && type.summons[u.waves];
     if (next && hp <= next.at) {

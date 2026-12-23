@@ -1,0 +1,84 @@
+/* 바탕: 색과 글꼴, 막대, 초상과 그림, 슬롯처럼 어디서나 쓰는 것 */
+:root {
+  --ink: #1b1724;
+  --panel: rgba(27, 23, 36, .84);
+  --line: rgba(240, 230, 210, .16);
+  --text: #f8f0de;
+  --bright: #fff0c8;
+  --dim: #b5c6d3;
+  --gold: #ffd78a;
+  --gilt: #c49a59;
+  --deep: #0a1423;
+  --squad1: #63b3f5;
+  --squad2: #5fd6a2;
+  --enemy: #f0605a;
+  --hp: #7fd957;
+  --ft: #a77fd0;
+  --serif: "Batang", "AppleMyungjo", "Noto Serif CJK KR", serif;
+  /* 글자와 경고색은 유지하고 그림의 명암과 채도만 부드럽게 한다. */
+  --contrast: .8;
+  --ink-tone: contrast(var(--contrast)) saturate(var(--contrast)) brightness(calc(1.2 - var(--contrast) * .2));
+  --scene-tone: contrast(calc(.5 + var(--contrast) * .5)) saturate(calc(.25 + var(--contrast) * .75)) brightness(calc(1.13 - var(--contrast) * .13));
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: #27351f; color: var(--text); font: 14px/1.45 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; user-select: none; }
+#view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+i { font-style: normal; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+kbd { display: inline-block; min-width: 20px; padding: 0 5px; border: 1px solid rgba(243, 234, 217, .4); border-bottom-width: 2px; border-radius: 4px; font: 600 11px/17px Consolas, monospace; text-align: center; color: var(--text); }
+.bar { display: block; height: 5px; background: rgba(0, 0, 0, .5); border-radius: 2px; overflow: hidden; }
+.bar em { display: block; height: 100%; background: var(--hp); }
+.bar.ft em { background: #7f6f96; }
+.bar.ft em.warn { background: var(--ft); }
+.bar.ft em.bad { background: #cf7dff; }
+.bar.hp em.warn { background: #f2b441; }
+.bar.hp em.bad { background: #ff5b4d; }
+.bar.big { height: 9px; flex: 1; }
+
+/* 돌아가는 슬롯. 전투의 소환과 정비의 뽑기가 함께 쓴다. */
+.reels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; --h: 40px; }
+.reel { height: var(--h); overflow: hidden; border-radius: 2px; background: #25445b; box-shadow: inset 0 0 0 1px #988054, inset 0 4px 8px #0e1f37; }
+.strip { display: block; }
+.strip img { display: block; width: 100%; height: var(--h); padding: 1px 0; object-fit: contain; image-rendering: pixelated; }
+.idle .strip { opacity: .77; }
+.rolling .strip { filter: blur(.6px); }
+.reel.hit { background: #ffe9a0; box-shadow: inset 0 0 0 3px #f2b441; }
+.reel.tease { box-shadow: inset 0 0 0 3px var(--enemy); }
+.jackpot .reel { animation: jackpot .32s ease-in-out 5 alternate; }
+@keyframes jackpot { from { background: #ffe9a0; } to { background: #ff9b3d; } }
+.art, .face { image-rendering: pixelated; flex: none; }
+.art { width: 40px; height: 40px; }
+.face { display: inline-block; width: 36px; height: 36px; background: left top / 800% 300% no-repeat; }
+.strip .face { display: block; width: min(100%, var(--h)); height: var(--h); margin: auto; }
+.faces { display: flex; }
+button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--gold); }
+button:disabled { cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  .reel.rolling .strip { opacity: .15; filter: none; }
+}
+.mark { width: 20px; height: 20px; display: block; flex: none; pointer-events: none; }
+button { touch-action: manipulation; }
+button:focus-visible { outline-color: #fff8dc; }
+button:not(:disabled):active { translate: 0 1px; }
+
+/* 별도의 UI 시트에서 한 칸씩 읽어 원화가 작아져도 윤곽을 부드럽게 유지한다. */
+.face.portrait, .art {
+  display: inline-block; background-repeat: no-repeat; image-rendering: auto;
+  background-color: #081225; vertical-align: middle; filter: var(--ink-tone);
+}
+.face.portrait { background-image: url("../assets/characters/portraits.png"); background-size: 300% 300%; }
+.face.portrait.raider { background-image: url("../assets/characters/raiders.png"); background-size: 300% 200%; }
+.art { background-image: url("../assets/ui/treasures.png"); background-size: 400% 400%; aspect-ratio: 1; }
+.art.empty { display: grid; place-items: center; height: var(--h); width: 100%; font-size: 20px; color: #bac6d2; background: none; }
+.face.portrait, #title-unlocks .art, .owned .art, .fresh .art {
+  border-radius: 2px; box-shadow: inset 0 0 0 1px #e1c3839c, 0 0 0 1px #030916;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .party .portrait, .order .art, .card .portrait, .pick > .art { transition: translate .18s ease-out, scale .2s; }
+}
+.bar { box-shadow: inset 0 1px 2px #040c18; border-radius: 1px; }
+.bar em { box-shadow: inset 0 1px #ffffff47, inset 0 -1px #0002; }
+.bar.big em { background-image: linear-gradient(#ffffff35, #ffffff09 49%, #16292210 50%); }
+#view, #minimap { filter: var(--scene-tone); }

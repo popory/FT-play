@@ -1,0 +1,180 @@
+/* 전장과 보상 화면: 출전 안내, 전장 선택, 전리품, 결과, 런 종료 */
+#result .sheet, #over .sheet { border-top-color: var(--hp); }
+#over.lost .sheet { border-top-color: var(--enemy); }
+#result-note { font-size: 13px; margin-bottom: 16px; }
+.stage-no { color: var(--gold); font-size: 13px; font-weight: 700; }
+.warn { margin-bottom: 18px; padding: 8px 12px; background: rgba(240, 96, 90, .16); border-radius: 4px; }
+.picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 16px 0 20px; }
+.pick { display: flex; flex-direction: column; gap: 6px; padding: 16px; text-align: left; background: rgba(255, 255, 255, .05); border-radius: 6px; word-break: keep-all; }
+.pick .art { margin-bottom: 4px; }
+.pick b { font-size: 18px; line-height: 1.3; }
+.kind { font-size: 12px; font-weight: 700; color: var(--gold); }
+.desc { color: #d0dce5; }
+.pick dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin-top: 6px; }
+.pick dt { color: var(--dim); }
+.pick dd i { display: block; font-size: 12px; }
+.pick .gain { color: var(--gold); }
+.peril { display: block; color: #ffb59c; }
+.peril em { margin-right: 4px; font-style: normal; font-weight: 700; color: #ff8f76; }
+#result-note.toll { color: #ffb59c; }
+.condition { font-size: 13px; color: #c8d5de; }
+.condition b { margin-right: 6px; color: var(--gold); }
+.pick.normal .kind { color: var(--hp); }
+.pick.hard .kind { color: #ffb347; }
+.pick.deadly .kind { color: #ff8a7a; }
+#over-unlocks { margin: 0 0 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+#over-unlocks[hidden] { display: none; }
+#over-unlocks h2 { grid-column: 1 / -1; }
+.fresh { display: flex; align-items: center; gap: 12px; padding: 5px 10px; background: rgba(255, 217, 90, .12); border-radius: 4px; }
+.fresh .art { width: 30px; height: 30px; }
+.fresh b, .fresh i { display: block; line-height: 1.35; }
+.fresh i { font-size: 12px; color: #d9cfc0; }
+
+/* 전장 순서와 출전 정보 */
+.track {
+  list-style: none; display: flex; align-items: center; justify-content: space-between;
+  padding: 0; margin: 0 auto 19px; max-width: 550px; position: relative;
+}
+.track::before { content: ""; position: absolute; inset-inline: 4%; height: 2px; background: #7c745e; }
+.track li {
+  position: relative; flex: none; width: clamp(20px, 5vw, 28px); aspect-ratio: 1; display: grid; place-items: center;
+  border-radius: 50%; color: #b9c9d3; background: #102135; border: 1px solid #637082;
+  font: 700 13px Georgia, serif;
+}
+.track li.boss { box-shadow: inset 0 -2px 0 #bc6c4d; width: clamp(32px, 8vw, 44px); aspect-ratio: 1.5; font: 700 11px/1 sans-serif; border-radius: 3px; border-color: #dd876d; color: #ffae8d; }
+.track li.done { background: #275053; color: #aff7ce; border-color: #62a38c; }
+.track li.now { color: #372011; border-color: #fff4b5; background: linear-gradient(#ffeab0, #e3a348); box-shadow: 0 0 0 3px #473924, 0 0 12px #f9c44f88; }
+.stage-no { letter-spacing: .09em; color: var(--gold); margin: 4px 0 6px; }
+.sheet .warn { padding: 10px 15px; color: #ffc8a7; border-left: 3px solid #df7a50; text-align: left; }
+#brief .sheet { width: min(570px, 100%); }
+.lineup {
+  display: flex; justify-content: flex-end; align-items: end; height: 96px;
+  border-block: 1px solid #d5ae69a1; margin-bottom: 16px; padding-inline: 14px;
+}
+.lineup, .camp-top { position: relative; isolation: isolate; }
+
+/* 세로로 이어진 여섯 풍경의 안쪽만 보여 인접한 그림의 경계를 숨긴다. */
+.lineup::before, .camp-top::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: url("../assets/backgrounds/landscapes.png") center var(--scene-y, 79.88%) / max(100%, 390px) 612% no-repeat;
+  filter: var(--scene-tone);
+}
+.lineup[data-map=river] { --scene-y: .2%; }
+.lineup[data-map=forest] { --scene-y: 20.12%; }
+.lineup[data-map=canyon] { --scene-y: 40.04%; }
+.lineup[data-map=hills] { --scene-y: 59.96%; }
+.lineup[data-map=arena] { --scene-y: 79.88%; }
+.lineup .foe {
+  display: flex; margin: 0 0 -10px -5px; border-radius: 50%; border: 2px solid #d9b276;
+  box-shadow: 0 0 0 1px #251d1a, 0 3px 5px #0b111a88;
+}
+.foe .face.portrait { width: 52px; height: 52px; border-radius: inherit; }
+.emblem, .emblem .mark { margin-inline: auto; width: 54px; height: 54px; color: var(--gold); }
+#over.lost .mark, #over.lost h1 { color: #ffa894; }
+#over-title { font-size: 23px; }
+#result-note { color: #b0e4c6; }
+
+/* 보상과 전장 카드는 같은 위치에 선택 표시와 단축키를 둔다. */
+.picks { margin: 20px 0; }
+.pick {
+  position: relative; border-radius: 2px; border: 1px solid #687683; overflow: hidden;
+  align-items: center; text-align: center; gap: 8px; padding: 24px 16px 20px;
+  background: radial-gradient(ellipse at 50% 28%, #335875, #15283c 67%, #0e1e33);
+  box-shadow: inset 0 0 0 3px #102133, inset 0 0 0 4px #97b0b62b;
+  transition: border-color .15s, box-shadow .15s;
+}
+.pick::before {
+  position: absolute; top: 9px; left: 9px; z-index: 2; content: attr(data-key); width: 21px;
+  border: 1px solid #adb6b697; background: #0b1628; font: bold 13px/21px Georgia, serif; color: #c3d5de;
+}
+.pick:hover { border-color: #fae4af; filter: brightness(1.12); }
+.pick[aria-pressed=true] {
+  background: radial-gradient(ellipse at 50% 20%, #705538, #2d3140 70%, #182235);
+  border-color: #ffe798; box-shadow: inset 0 0 0 3px #4b351c, inset 0 0 0 4px #e0b267, 0 0 16px #ecb64630;
+}
+.pick[aria-pressed=true]::after { position: absolute; top: 0; right: 0; content: "✓"; width: 32px; font: 900 18px/32px sans-serif; color: var(--deep); background: var(--gold); }
+.pick b { color: var(--bright); font: bold 20px/1.4 var(--serif); }
+.pick .desc { font-size: 13px; }
+.pick .art, .pick .faces { height: 80px; margin: 9px 0; }
+.pick .art { width: 80px; padding: 10px; }
+.pick .faces .face { width: 76px; height: 76px; }
+.pick .kind { letter-spacing: .06em; }
+.pick .lineup { align-self: stretch; margin: -20px -12px 5px; height: 81px; }
+.pick .foe .face { width: 36px; height: 36px; }
+.pick .foe { margin-bottom: -8px; }
+@media (max-width: 520px) {
+  #brief .foe .face { width: 39px; height: 39px; }
+}
+.pick dl { font-size: 13px; text-align: left; border-top: 1px solid var(--line); padding-top: 12px; width: 100%; }
+.pick:only-child { max-width: 410px; justify-self: center; width: 100%; }
+@media (min-width: 761px) {
+  .picks:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .picks { grid-template-columns: 1fr; gap: 9px; }
+  .pick { gap: 4px; }
+  #reward .pick { display: grid; padding: 12px 14px 12px 30px; text-align: left; grid-template-columns: 24% 1fr; }
+  #reward .kind { padding-right: 20px; }
+  #reward .pick > :first-child { width: 100%; height: auto; grid-row: span 3; justify-content: center; }
+  #reward .faces .face { width: 38px; height: 38px; margin-inline: -4px; }
+  #reward .pick .art { max-width: 66px; justify-self: center; }
+  #reward .pick b { font-size: 16px; }
+  #choose .pick { padding: 15px; }
+  #choose .lineup { margin-top: -11px; height: 64px; }
+}
+@media (max-height: 740px) {
+  .track { margin-bottom: 12px; }
+  .picks { margin-block: 12px; }
+  .pick { padding-bottom: 14px; gap: 5px; }
+  .pick .lineup { height: 68px; }
+  /* 악조건 설명이 길어도 한 화면에 들어오게 한다. */
+  #choose { padding-block: 8px; }
+  #choose .track { margin-bottom: 6px; }
+  #choose .picks { margin-block: 8px; }
+}
+
+/* 보스전에서는 장수의 얼굴을 맞세운다. */
+.lineup.duel { position: relative; height: 108px; justify-content: space-between; padding: 0; isolation: isolate; overflow: hidden; }
+.duel .portrait { width: 120px; height: 120px; border-radius: 0; box-shadow: none; }
+.duel .portrait:first-child { mask-image: linear-gradient(90deg, black 75%, transparent); }
+.duel .portrait:last-child { mask-image: linear-gradient(90deg, black 75%, transparent); scale: -1 1; }
+.duel .art { width: 60px; height: 60px; align-self: center; mix-blend-mode: screen; mask-image: radial-gradient(closest-side, black 68%, transparent); }
+@media (max-width: 540px), (max-height: 650px) {
+  .lineup.duel { height: 78px; }
+  .duel .portrait { width: 86px; height: 86px; }
+  .duel .art { width: 42px; height: 42px; }
+}
+
+/* 전리품은 종류별 색과 테두리를 갖는 보석 받침 위에 둔다. */
+#reward .pick { --glow: #68c0dd; }
+#reward .pick[data-kind=skill] { --glow: #bb9aef; }
+#reward .pick[data-kind=recruit] { --glow: #77d1ab; }
+#reward .pick[aria-pressed=true] { --glow: #ffcf77; }
+#reward .pick .kind { color: var(--glow); }
+#reward .pick .art { padding: 0; border-radius: 50%; box-shadow: 0 0 0 3px #101c2a, 0 0 0 4px var(--glow); }
+#reward .pick .portrait { border-radius: 50%; box-shadow: 0 0 0 2px #152334, 0 0 0 3px var(--glow); }
+#reward .pick .faces { gap: 4px; align-items: center; }
+@media (min-width: 761px) {
+  #reward .pick {
+    background: radial-gradient(ellipse at 50% 26%, color-mix(in srgb, var(--glow) 35%, #132135), transparent 55%),
+      linear-gradient(#1a2e44, #0b172a);
+    padding: 32px 19px 25px;
+  }
+  #reward .pick .art, #reward .pick .faces { width: 98px; height: 98px; margin: 4px 0 19px; }
+  #reward .pick .faces { justify-content: center; }
+  #reward .pick .faces:has(:only-child) .face { width: 94px; height: 94px; }
+  #reward .pick .art { position: relative; }
+  #reward .pick .art::after {
+    content: ""; position: absolute; inset: -10px; border-radius: inherit;
+    border: 1px solid var(--glow); opacity: .66;
+    mask-image: conic-gradient(from 10deg, black 0 70deg, transparent 70deg 90deg, black 90deg 160deg,
+       transparent 160deg 180deg, black 180deg 250deg, transparent 250deg 270deg, black 270deg 340deg, transparent 340deg);
+  }
+  #reward .pick b { font-size: 22px; }
+  #reward .pick .desc { border-top: 1px solid #f1ce8540; padding-top: 12px; margin-top: 7px; line-height: 1.65; }
+  #reward .pick:hover .art { scale: 1.06; }
+}
+@media (max-width: 760px) {
+  #reward .pick .art { width: 80%; max-width: 58px; }
+  #reward .pick .faces { gap: 0; }
+}

@@ -15,11 +15,23 @@ FT.STAGES = [
 FT.MAX_ENEMIES = 72;
 
 // 스테이지 후보의 난도. 어려울수록 적과 금화가 늘고, 신병 카드의 인원과 고를 수 있는 보상 수가 오른다.
+// perils는 붙는 악조건이다. any는 아무거나 하나, fight와 after는 그 때(when)의 것 하나.
 FT.TIERS = {
-  normal: { name: '보통',   enemies: 1,    gold: 1,   picks: 1, recruits: 1 },
-  hard:   { name: '어려움', enemies: 1.25, gold: 1.6, picks: 1, recruits: 2 },
-  deadly: { name: '위험',   enemies: 1.5,  gold: 2,   picks: 2, recruits: 2 },
-  boss:   { name: '보스',   enemies: 1,    gold: 2,   picks: 2, recruits: 2 }
+  normal: { name: '보통',   enemies: 1,    gold: 1,   picks: 1, recruits: 1, perils: [] },
+  hard:   { name: '어려움', enemies: 1.2,  gold: 1.6, picks: 1, recruits: 2, perils: ['any'] },
+  deadly: { name: '위험',   enemies: 1.45, gold: 2,   picks: 2, recruits: 2, perils: ['fight', 'after'] },
+  boss:   { name: '보스',   enemies: 1,    gold: 2,   picks: 2, recruits: 2, perils: [] }
+};
+
+// 악조건: 어려운 곳을 고른 대가. 부대의 상태에 따라 무엇이 아픈지가 달라져야 고르는 재미가 있다.
+// when: fight(싸우는 동안) | after(이긴 뒤), except: 뜻이 없어서 붙지 않는 승리 조건
+FT.PERILS = {
+  ambush: { name: '매복',   when: 'fight', loss: 0.25, desc: '모두 체력의 1/4을 잃고 시작' },
+  elite:  { name: '정예병', when: 'fight', captains: 1, desc: '약탈대장이 1명 더 있음' },
+  rush:   { name: '총공세', when: 'fight', pace: 0.8, except: ['breakthrough'], desc: '적이 쉴 틈 없이 몰려옴' },
+  cutoff: { name: '고립',   when: 'fight', desc: '소환 슬롯을 쓸 수 없음' },
+  wounds: { name: '험로',   when: 'after', night: 0.5, desc: '이겨도 회복 없음, 휴식은 절반' },
+  barren: { name: '폐허',   when: 'after', desc: '다음 정비에 용병이 없음' }
 };
 
 // 적 부대의 색깔. mix의 비율에 곱한다. 그 스테이지에 없는 병과가 주력인 부대는 나오지 않는다.
@@ -40,11 +52,11 @@ FT.enemyCount = (n, goal, tier) => {
 };
 
 FT.MAP_KINDS = {
-  river:  { name: '강', hint: '다리로만 건널 수 있습니다. 좁은 다리 앞을 막으면 적은 수로도 버팁니다.' },
-  canyon: { name: '협곡', hint: '바위 벽 사이의 좁은 틈이 길목입니다.' },
-  forest: { name: '숲', hint: '수풀에 들어가면 누구나 느려집니다. 지쳤을 때는 피하세요.' },
-  hills:  { name: '구릉', hint: '언덕에 선 궁수는 더 멀리 쏩니다. 먼저 차지하세요.' },
-  arena:  { name: '결전지', hint: '넓은 벌판 곳곳에 큰 바위가 서 있습니다.' }
+  river:  { name: '강', hint: '다리를 2초간 단독 점령하면 주변에서 피해 15% 감소. 전군 돌격 시 2군은 가까운 다른 다리로 우회합니다.' },
+  canyon: { name: '협곡', hint: '낙석은 기절과 피로를 주고 잠시 길을 막습니다. 주황색 원을 피하세요.' },
+  forest: { name: '숲', hint: '수풀에서는 느려지지만 적과 거리를 두면 숨습니다. 매복 첫 타격은 30% 강합니다.' },
+  hills:  { name: '구릉', hint: '언덕은 사거리가 길어집니다. 고지를 2초간 단독 점령하면 주변 공격력 12% 증가.' },
+  arena:  { name: '결전지', hint: '보스의 체력이 줄면 새로운 공격이 열립니다. 붉은 예고를 확인하세요.' }
 };
 
 FT.RECRUIT_NAMES = [

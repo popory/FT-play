@@ -6,8 +6,15 @@
   <title>난전</title>
   <link rel="preload" as="image" href="assets/characters/portraits.png">
   <link rel="preload" as="image" href="assets/ui/treasures.png">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/interface.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/dialog.css">
+  <link rel="stylesheet" href="css/title.css">
+  <link rel="stylesheet" href="css/stages.css">
+  <link rel="stylesheet" href="css/camp.css">
+  <link rel="stylesheet" href="css/hud.css">
+  <link rel="stylesheet" href="css/command.css">
+  <link rel="stylesheet" href="css/career.css">
+  <link rel="stylesheet" href="css/pixel-theme.css">
 </head>
 <body class="modal">
   <canvas id="view"></canvas>
@@ -132,6 +139,9 @@
           <span><i>›‹</i>포위</span><span><i>✦</i>기절</span><span><i>✳</i>서리</span><span><i>⧖</i>탈진</span>
         </div>
         <ul class="tips">
+          <li>돌격 시 3초간 공격력 18%, 이동 속도 25% 증가 (재사용 12초). 집결하면 근접병이 앞에, 원거리 병사가 뒤에 섭니다.</li>
+          <li>사수 중 제자리를 지키면 정면 피해가 20% 감소합니다. 후퇴 시 3초간 피해가 25% 감소합니다 (재사용 10초).</li>
+          <li>영웅의 길은 4번째와 7번째 전장에서 강화됩니다. 병사는 두 번 생환하면 특성을 얻고 네 번 생환하면 정예가 됩니다.</li>
           <li>부대에 “지침”이 뜨면 R로 교대하세요. 후방에서 다 쉬고 돌아온 병사는 “기세”가 올라 8초 동안 강해집니다.</li>
           <li>적이 휘두르는 순간에 구르면 다음 베기가 2배로 들어갑니다. 영웅이 적을 쓰러뜨리면 회전베기도 1초씩 빨리 돌아옵니다.</li>
           <li>적을 쓰러뜨리면 소환 슬롯이 찹니다. 같은 얼굴이 나온 수만큼 그 병사가 옵니다.</li>
@@ -149,6 +159,7 @@
       <h1 id="brief-title"></h1>
       <p id="brief-goal"></p>
       <dl id="brief-rows" class="rows"></dl>
+      <section id="path-picker" aria-label="영웅의 길"></section>
       <p id="brief-tip" class="warn" hidden></p>
       <button id="fight" class="primary">출전</button>
     </div>
@@ -160,6 +171,7 @@
       <div class="emblem" data-icon="crown"></div>
       <h1>승리</h1>
       <dl id="result-rows" class="rows"></dl>
+      <div id="result-honors" class="honors"></div>
       <p id="result-note"></p>
       <button id="next" class="primary">보상 고르기</button>
     </div>
@@ -177,6 +189,7 @@
   <div id="camp" class="dialog" hidden>
     <div class="sheet wide">
       <div class="camp-top"><h1>부대 정비</h1><span id="camp-size"></span><b id="camp-gold"></b></div>
+      <details id="camp-service" class="ledger"></details>
       <div class="camp-grid">
         <section><h2 class="s1">1군 <i id="camp-n1"></i></h2><div id="camp-1" class="troop"></div></section>
         <section><h2 class="s2">2군 <i id="camp-n2"></i></h2><div id="camp-2" class="troop"></div></section>
@@ -207,7 +220,8 @@
     <div class="sheet wide">
       <ol id="choose-track" class="track"></ol>
       <h1>다음 전장 선택</h1>
-      <p>어려운 곳일수록 보상이 좋습니다. 부대에 맞는 곳을 고르세요.</p>
+      <p>어려운 곳은 보상이 좋은 대신 악조건이 붙습니다. 지금 부대가 견딜 수 있는 곳을 고르세요.</p>
+      <p class="condition"><b>지금 부대</b> <span id="choose-party"></span></p>
       <div id="choose-cards" class="picks"></div>
       <button id="go" class="primary">출전</button>
     </div>
@@ -220,11 +234,13 @@
       <h1 id="over-title"></h1>
       <p id="over-sub"></p>
       <dl id="over-rows" class="rows"></dl>
+      <div id="over-honors" class="honors"></div>
       <div id="over-unlocks" hidden></div>
       <button id="again" class="primary">처음으로</button>
     </div>
   </div>
 
+  <!-- 불러오는 순서대로 적는다. 계산에 쓰는 파일(js/data, js/core/util.js, js/sim)을 더하면 dev/sim.html에도 적는다. -->
   <script src="js/data/config.js"></script>
   <script src="js/data/units.js"></script>
   <script src="js/data/relics.js"></script>
@@ -234,26 +250,64 @@
   <script src="js/core/util.js"></script>
   <script src="js/core/meta.js"></script>
   <script src="js/core/save.js"></script>
+
   <script src="js/sim/map.js"></script>
   <script src="js/sim/mapgen.js"></script>
   <script src="js/sim/goals.js"></script>
   <script src="js/sim/relics.js"></script>
+  <script src="js/sim/career.js"></script>
+  <script src="js/sim/field.js"></script>
   <script src="js/sim/combat.js"></script>
+  <script src="js/sim/combat/attack.js"></script>
+  <script src="js/sim/combat/projectiles.js"></script>
+  <script src="js/sim/combat/roll.js"></script>
+  <script src="js/sim/combat/skill.js"></script>
   <script src="js/sim/ai.js"></script>
   <script src="js/sim/slot.js"></script>
   <script src="js/sim/boss.js"></script>
   <script src="js/sim/battle.js"></script>
+  <script src="js/sim/battle/groups.js"></script>
+  <script src="js/sim/battle/orders.js"></script>
+  <script src="js/sim/battle/control.js"></script>
+  <script src="js/sim/battle/summon.js"></script>
+  <script src="js/sim/battle/movement.js"></script>
+  <script src="js/sim/battle/condition.js"></script>
   <script src="js/sim/stage.js"></script>
   <script src="js/sim/run.js"></script>
   <script src="js/sim/journal.js"></script>
+
   <script src="js/ui/sound.js"></script>
   <script src="js/ui/sprites.js"></script>
   <script src="js/ui/icons.js"></script>
   <script src="js/ui/reels.js"></script>
   <script src="js/ui/terrain.js"></script>
   <script src="js/ui/renderer.js"></script>
+  <script src="js/ui/renderer/ground.js"></script>
+  <script src="js/ui/renderer/units.js"></script>
+  <script src="js/ui/renderer/status.js"></script>
+  <script src="js/ui/renderer/effects.js"></script>
+  <script src="js/ui/renderer/events.js"></script>
+  <script src="js/ui/renderer/guide.js"></script>
   <script src="js/ui/hud.js"></script>
   <script src="js/ui/screens.js"></script>
+  <script src="js/ui/screens/career.js"></script>
+  <script src="js/ui/screens/title.js"></script>
+  <script src="js/ui/screens/settings.js"></script>
+  <script src="js/ui/screens/brief.js"></script>
+  <script src="js/ui/screens/result.js"></script>
+  <script src="js/ui/screens/reward.js"></script>
+  <script src="js/ui/screens/camp.js"></script>
+  <script src="js/ui/screens/choose.js"></script>
+
+  <script src="js/main/state.js"></script>
+  <script src="js/main/flow.js"></script>
+  <script src="js/main/storage.js"></script>
+  <script src="js/main/settings.js"></script>
+  <script src="js/main/camp.js"></script>
+  <script src="js/main/commands.js"></script>
+  <script src="js/main/buttons.js"></script>
+  <script src="js/main/keyboard.js"></script>
+  <script src="js/main/loop.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

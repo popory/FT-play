@@ -12,6 +12,14 @@
     };
   };
 
+  // 클래스와 화면처럼 여러 파일이 나눠 채우는 것에 기능을 더한다. 이름이 겹치면 말없이 덮어쓰지 않고 오류로 알려준다.
+  FT.extend = function (target, part) {
+    const isClass = typeof part === 'function', to = isClass ? target.prototype : target;
+    const { constructor, ...methods } = Object.getOwnPropertyDescriptors(isClass ? part.prototype : part);
+    for (const name of Object.keys(methods)) if (Object.hasOwn(to, name)) throw new Error(`${name}은(는) 다른 파일에 이미 있습니다.`);
+    Object.defineProperties(to, methods);
+  };
+
   // 여러 정수를 섞어 새 시드를 만든다. 런 시드에서 스테이지별 시드를 뽑을 때 쓴다.
   FT.hash = function (...nums) {
     let h = 2166136261;

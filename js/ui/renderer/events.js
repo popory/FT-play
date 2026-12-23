@@ -1,0 +1,135 @@
+// 전투에서 일어난 일을 화면 효과로 바꾼다. 새 이벤트의 연출은 SHOW에 항목을 더하면 된다.
+(function () {
+  const { SQUAD_COLOR } = FT;
+  const around = size => (Math.random() - 0.5) * size;
+
+  // 이벤트 종류별 연출. r은 렌더러, e는 이벤트다.
+  const SHOW = {
+    hit(r, e) {
+      const strong = e.mine || e.flank;
+      r.addFx('num', 0.75, { x: e.x + around(12), y: e.y - 34, text: String(e.amount), flank: e.flank, team: e.team });
+      r.sparks(strong ? 7 : 4, e.x, e.y - 8, e.team === 'ally' ? '#ff9b8a' : '#ffe08a');
+      if (strong) r.addFx('impact', 0.12, { x: e.x, y: e.y - 9, r: e.flank ? 13 : 10, spin: Math.random() * 3 });
+      if (e.controlled) r.shake = Math.max(r.shake, 3);
+    },
+    slash(r, e) {
+      r.addFx('slash', e.wide ? 0.18 : 0.14, { x: e.x, y: e.y - 6, angle: e.angle, r: e.range + (e.wide ? 10 : 4), team: e.team, thrust: e.thrust, wide: e.wide });
+    },
+    death(r, e) {
+      const u = e.unit, big = u.type.scale;
+      r.corpses.push(r.corpse(e));
+      r.sparks(big ? 34 : 9, e.x, e.y - 8, i => (big && i % 2 ? '#ffd95a' : '#e8e2d2'));
+      r.dusts(4, e.x, e.y);
+      if (u.type.boss) r.shake = 12;
+      if (u.summoned) r.shout(u, '지원병 쓰러짐', 1.3);
+      else if (u.team === 'ally') r.shout(u, `${u.name} 전사`, 2, { bad: true });
+    },
+    heal(r, e) { r.addFx('num', 0.9, { x: e.x, y: e.y - 31, text: `+${e.amount}`, color: '#9dff8a' }); },
+    blast(r, e) {
+      r.addFx('blast', 0.32, { x: e.x, y: e.y - 4, r: e.radius });
+      r.sparks(9, e.x, e.y - 6, i => (i % 2 ? '#ffb347' : '#ff7a3d'));
+    },
+
+    // ── 영웅 ──
+    spin(r, e) { r.addFx('spin', 0.35, { x: e.x, y: e.y - 4, r: e.radius }); r.shake = 5; },
+    roll(r, e) { r.dusts(7, e.x, e.y + 2); },
+    dodge(r, e) {
+      r.shout(e.unit, '완벽 회피!', 0.8);
+      r.addFx('wave', 0.35, { x: e.x, y: e.y, r: 46, color: '#9fe3ff' });
+    },
+    chain(r, e) {
+      r.fx = r.fx.filter(f => !f.chain);
+      r.shout(e.unit, e.count + '연속 처치', 0.95, { chain: true });
+    },
+    shock(r, e) {
+      for (let d = 0; d < e.len; d += 16) {
+        const x = e.x + Math.cos(e.angle) * d, y = e.y + Math.sin(e.angle) * d;
+        r.sparks(4, x, y, '#ffd095');
+        r.addFx('wave', 0.26, { x, y, r: e.width / 2, color: '#ffbc79' });
+      }
+    },
+    counter(r, e) {
+      r.addFx('wave', 0.27, { x: e.x, y: e.y - 9, r: 36, color: '#ffdf8c' });
+      r.addFx('num', 0.8, { x: e.x, y: e.y - 51, text: '반격!', color: '#ffdb70' });
+      r.addFx('impact', 0.18, { x: e.x, y: e.y - 9, r: 22, spin: Math.random() * 3 });
+      r.sparks(12, e.x, e.y - 8, i => (i % 2 ? '#ffffff' : '#ffd95a'));
+      r.shake = Math.max(r.shake, 6);
+    },
+    control(r, e) { r.addFx('ping', 0.45, { unit: e.unit }); },
+
+    // ── 보스 ──
+    slam(r, e) {
+      r.addFx('spin', 0.45, { x: e.x, y: e.y, r: e.radius });
+      for (let i = 0; i < 40; i++) r.spark(e.x + around(e.radius * 1.6), e.y + around(e.radius * 1.6), '#c9b57a');
+      r.shake = 10;
+    },
+    crash(r, e) {
+      r.sparks(24, e.x, e.y - 8, '#b8bcc2');
+      r.shout(e.unit, '쿵!', 1);
+      r.shake = 8;
+    },
+
+    // ── 부대 ──
+    shout(r, e) { r.shout(e.unit, e.text, 1.3); },
+    order(r, e) { r.showOrder(e.target ? [e.target] : [1, 2], e.name); },
+    rotate(r, e) {
+      r.showOrder([e.out], 'retreat');
+      if (!e.swapped) return;
+      r.showOrder([e.next], r.b.orders[e.next].name);
+      for (const u of r.b.livingAllies()) if (u.squad === e.next && u !== r.b.controlled) {
+        r.addFx('wave', 0.5, { x: u.x, y: u.y, r: 24, color: '#ffd58b' });
+      }
+    },
+    rally(r, e) {
+      // 부대 전체가 한꺼번에 기세를 얻으면 글자가 겹쳐 싸움을 가리므로, 가까이에서 이미 외쳤으면 불꽃만 낸다.
+      if (!r.fx.some(f => f.rally && FT.dist(f.unit, e.unit) < 90)) r.shout(e.unit, '기세!', 1.1, { rally: true });
+      r.sparks(6, e.unit.x, e.unit.y - 6, '#ffb347');
+    },
+    summon(r, e) { // 빛줄기와 함께 나타난다
+      const first = e.units[0], jackpot = e.count === 3;
+      for (const u of e.units) {
+        r.addFx('beam', 0.6, { unit: u });
+        r.sparks(12, u.x, u.y - 8, i => (i % 3 ? '#ffd95a' : '#ffffff'));
+        r.dusts(3, u.x, u.y);
+      }
+      r.shout(first, jackpot ? '모두 왔다!' : '도우러 왔다!', 1.4);
+      if (jackpot) r.addFx('wave', 0.6, { x: first.x, y: first.y, r: 150, color: '#ffd95a' });
+    },
+    leave(r, e) {
+      r.addFx('beam', 0.5, { unit: e.unit });
+      if (!r.fx.some(f => f.leave && FT.dist(f.unit, e.unit) < 120)) r.shout(e.unit, '이만 돌아간다!', 1.3, { leave: true });
+    },
+    arrive(r, e) { r.pings.push({ x: e.x, y: e.y, t: 0 }); },
+    end(r, e) {
+      if (e.status !== 'won') return;
+      FT.shuffle(Math.random, r.b.livingAllies()).slice(0, 3).forEach((u, i) => r.shout(u, ['이겼다!', '해냈어!', '만세!'][i], 2.2));
+    }
+  };
+
+  FT.extend(FT.Renderer, class {
+    consume(events) {
+      for (const e of events) if (SHOW[e.type]) SHOW[e.type](this, e);
+    }
+
+    // ── 효과 만들기. dur은 보이는 시간(초), 그리는 방법은 effects.js에 있다 ──
+    addFx(kind, dur, data) { this.fx.push({ kind, t: 0, dur, ...data }); }
+    shout(unit, text, dur, extra) { this.addFx('shout', dur, { unit, text, ...extra }); }
+    dust(x, y) { this.addFx('dust', 0.45, { x: x + around(12), y: y + around(5), r: 2 + Math.random() * 2 }); }
+    dusts(n, x, y) { for (let i = 0; i < n; i++) this.dust(x, y); }
+    spark(x, y, color) {
+      const a = Math.random() * Math.PI * 2, s = 30 + Math.random() * 70;
+      this.addFx('spark', 0.3 + Math.random() * 0.2, { x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30, color });
+    }
+    // color에 함수를 넘기면 불꽃마다 번호를 받아 색을 정한다.
+    sparks(n, x, y, color) { for (let i = 0; i < n; i++) this.spark(x, y, typeof color === 'function' ? color(i) : color); }
+
+    // 명령이 퍼져 나가는 고리와, 명령을 받은 병사 머리 위의 표시
+    showOrder(squads, name) {
+      const c = this.b.controlled, color = squads.length > 1 ? '#ffd95a' : SQUAD_COLOR[squads[0]];
+      this.addFx('wave', 0.5, { x: c.x, y: c.y, r: 190, color });
+      for (const u of this.b.allies) {
+        if (!u.dead && u !== c && squads.includes(u.squad)) this.addFx('mark', 0.6, { unit: u, dir: name === 'retreat' ? 1 : -1, still: name === 'hold', color: SQUAD_COLOR[u.squad] });
+      }
+    }
+  });
+})();

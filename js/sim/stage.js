@@ -4,11 +4,12 @@
   FT.LAST_STAGE = FT.STAGES.length;
 
   // n번째 스테이지의 후보 1~3개. 시드와 n만으로 정해지며, 앞에서 무엇을 골랐는지는 영향을 주지 않는다.
-  // 후보끼리는 승리 조건, 지형, 적 부대, 난도, 보상이 모두 다르다. 첫 스테이지와 보스는 하나로 고정이다.
+  // 후보끼리는 승리 조건, 지형, 적 부대, 난도, 보상, 악조건이 모두 다르다. 첫 스테이지와 보스는 하나로 고정이다.
   FT.stageOptions = function (seed, n) {
     const spec = FT.STAGES[n - 1];
     const done = list => list.map((o, index) => ({
-      ...o, n, index, level: spec.level || 1, enemies: FT.enemyCount(n, o.goal, o.tier), captains: o.boss ? 0 : Math.max(spec.captains, o.goal === 'slay' ? 1 : 0),
+      perils: [], ...o, n, index, level: spec.level || 1, enemies: FT.enemyCount(n, o.goal, o.tier),
+      captains: o.boss ? 0 : Math.max(spec.captains, o.goal === 'slay' ? 1 : 0) + ((o.perils || []).includes('elite') ? FT.PERILS.elite.captains : 0),
       gold: Math.round((C.gold + C.goldPerStage * n) * FT.TIERS[o.tier].gold / 5) * 5
     }));
     if (spec.boss) return done([{ goal: 'slay', map: 'arena', boss: spec.boss, theme: 'mixed', tier: 'boss', reward: 'relic' }]);
@@ -19,7 +20,15 @@
     const themes = FT.shuffle(rng, Object.keys(FT.THEMES).filter(k => !FT.THEMES[k].main || spec.mix[FT.THEMES[k].main]));
     const rewards = FT.shuffle(rng, Object.keys(FT.REWARD_KINDS));
     const tiers = rng() < 0.6 ? ['normal', 'hard', 'deadly'] : ['normal', rng() < 0.6 ? 'hard' : 'deadly'];
-    return done(tiers.map((tier, i) => ({ goal: goals[i], map: maps[i], theme: themes[i % themes.length], tier, reward: rewards[i] })));
+    // 악조건은 고를 것이 많은 위험한 곳부터 나눠 준다.
+    const left = FT.shuffle(rng, Object.keys(FT.PERILS)), perils = [];
+    for (let i = tiers.length - 1; i >= 0; i--) {
+      perils[i] = FT.TIERS[tiers[i]].perils.map(when => left.splice(left.findIndex(id => {
+        const p = FT.PERILS[id];
+        return (when === 'any' || p.when === when) && !(p.except || []).includes(goals[i]);
+      }), 1)[0]);
+    }
+    return done(tiers.map((tier, i) => ({ goal: goals[i], map: maps[i], theme: themes[i % themes.length], tier, reward: rewards[i], perils: perils[i] })));
   };
 
   // 후보의 적 구성: { 병과: 수 }. 합은 항상 enemies와 같다.
@@ -90,7 +99,9 @@
     if (plan.boss) last.push({ type: plan.boss, target: true });
 
     // ── 배치 ──
-    const allies = line(party.map(p => ({ ...p, member: p })), start, far);
+    const peril = id => plan.perils.includes(id) && FT.PERILS[id];
+    const kept = peril('ambush') ? 1 - FT.PERILS.ambush.loss : 1, pace = peril('rush') ? FT.PERILS.rush.pace : 1;
+    const allies = line(party.map(p => ({ ...p, hp: p.hp * kept, member: p })), start, far);
     const onEdge = ([c, r]) => c <= 1 || r <= 1 || c >= cols - 2 || r >= rows - 2;
     const edgeNear = p => {
       let best = p, bestD = Infinity;
@@ -106,7 +117,7 @@
         // 첫 무리는 정면에서, 다음부터는 아무 방향에서나 온다.
         const at = i === 0 ? edgeNear(far) : spread(used, p => onEdge(p) && gap(p, start) > 13);
         used.push(at);
-        return { arriveAt: 3 + i * 66 / waves, units: line(units, at, start) };
+        return { arriveAt: 3 + i * 66 * pace / waves, units: line(units, at, start) };
       });
       [goal.x, goal.y] = start.map(v => (v + 0.5) * m.tile);
     } else if (plan.goal === 'breakthrough') {
@@ -123,13 +134,13 @@
       const posts = [far];
       while (posts.length < packs.length) posts.push(spread(posts, p => gap(p, start) > cols * 0.42 && !onEdge(p)));
       const order = posts.slice(1).sort((a, b) => gap(a, start) - gap(b, start)).concat([far]);
-      groups = packs.map((units, i) => ({ advanceAt: 5 + i * spec.gap, units: line(units, order[i], start) }));
-      if (plan.goal === 'annihilate' || plan.boss) groupLull = 7;
-      else groups[groups.length - 1].advanceAt += 15; // 적장은 부하를 먼저 보낸다
+      groups = packs.map((units, i) => ({ advanceAt: 5 + i * spec.gap * pace, units: line(units, order[i], start) }));
+      if (plan.goal === 'annihilate' || plan.boss) groupLull = 7 * pace;
+      else groups[groups.length - 1].advanceAt += 15 * pace; // 적장은 부하를 먼저 보낸다
     }
 
     return {
-      n, level: plan.level, goal, boss: plan.boss, mapKind: plan.map, groups, groupLull, allies,
+      n, level: plan.level, goal, boss: plan.boss, mapKind: plan.map, groups, groupLull, allies, cutoff: !!peril('cutoff'),
       tile: m.tile, cols, rows, cells, roads: m.roads,
       camp: [start[0] + 0.5, start[1] + 0.5], facing: far[0] > start[0] ? 0 : Math.PI
     };

@@ -20,6 +20,9 @@
       this.stamp = new Int32Array(n);
       this.closed = new Int32Array(n);
       this.searchId = 0;
+      // 탐색마다 후보 한 칸씩 배열을 만들지 않고 전장 안에서 두 배열을 재사용한다.
+      this.openCosts = [];
+      this.openCells = [];
     }
 
     at(c, r) {
@@ -114,40 +117,45 @@
         const dx = Math.abs(i % cols - gc), dy = Math.abs(((i / cols) | 0) - gr);
         return Math.max(dx, dy) + 0.414 * Math.min(dx, dy);
       };
-      const heap = [];
+      // 비용이 같은 후보는 기존처럼 먼저 올라온 쪽을 유지한다.
+      const costs = this.openCosts, cells = this.openCells;
+      let size = 0;
       const push = (f, i) => {
-        let k = heap.length;
-        heap.push([f, i]);
+        let k = size++;
         while (k > 0) {
           const p = (k - 1) >> 1;
-          if (heap[p][0] <= heap[k][0]) break;
-          [heap[p], heap[k]] = [heap[k], heap[p]];
+          if (costs[p] <= f) break;
+          costs[k] = costs[p];
+          cells[k] = cells[p];
           k = p;
         }
+        costs[k] = f;
+        cells[k] = i;
       };
       const pop = () => {
-        const top = heap[0], last = heap.pop();
-        if (heap.length) {
-          heap[0] = last;
-          let k = 0;
-          for (;;) {
-            const l = k * 2 + 1, r = l + 1;
-            let m = k;
-            if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
-            if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
-            if (m === k) break;
-            [heap[m], heap[k]] = [heap[k], heap[m]];
-            k = m;
-          }
+        const top = cells[0];
+        if (--size === 0) return top;
+        const f = costs[size], i = cells[size];
+        let k = 0;
+        for (;;) {
+          const l = k * 2 + 1, r = l + 1;
+          if (l >= size) break;
+          const child = r < size && costs[r] < costs[l] ? r : l;
+          if (costs[child] >= f) break;
+          costs[k] = costs[child];
+          cells[k] = cells[child];
+          k = child;
         }
-        return top[1];
+        costs[k] = f;
+        cells[k] = i;
+        return top;
       };
 
       this.gScore[start] = 0;
       this.from[start] = -1;
       this.stamp[start] = id;
       push(h(start), start);
-      while (heap.length) {
+      while (size) {
         const cur = pop();
         if (cur === goal) break;
         if (this.closed[cur] === id) continue;

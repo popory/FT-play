@@ -174,3 +174,25 @@
     .cards.many .foot { grid-column: 1 / -1; }
   }
 }
+
+/* 한쪽에만 상태가 떠도 두 부대의 병사 카드는 같은 높이에 둔다. */
+#bottom:has(.chip:not([hidden])) .squad header { min-height: 17px; }
+
+/* 좁은 부대 칸에서도 생존 인원과 지원병 수가 상태 표시 때문에 잘리지 않게 한다. */
+@container (max-width: 272px) {
+  #bottom:has(.chip:not([hidden])) .squad header { min-height: calc(1lh + 17px); }
+  .squad header:has(.chip:not([hidden])) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 2px 4px;
+  }
+  .squad header .chip {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-self: center;
+    line-height: 15px;
+  }
+}
+@container (max-width: 170px) {
+  .squad header, .squad header:has(.chip:not([hidden])) { column-gap: 3px; }
+  .squad header b { padding-inline: 2px; }
+}

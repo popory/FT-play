@@ -3,8 +3,21 @@
   const lineOf = team => (team === 'ally' ? '#eaf4ff' : '#ffd0bf');
   const ring = (ctx, x, y, rx, ry = rx) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); };
 
-  // 부대 색과 밝은 반사광으로 그린다. 모양만 보아도 네 명령을 구분할 수 있다.
-  const orders = {
+  // 명령과 적장의 방어력 상태는 색과 반사광을 나눠 찍어 모양으로도 구분한다.
+  const symbols = {
+    broken: [
+      '+++++++  ++++',
+      '+####+  +####',
+      '+###+  +#####',
+      '+##+  +######',
+      '+##    ######',
+      '+####+  #####',
+      ' +##+  ######',
+      ' +#+  ###### ',
+      '  +  ######  ',
+      '    #####    ',
+      '      #      '
+    ],
     charge: [
       '      +      ',
       '     +++     ',
@@ -61,7 +74,7 @@
     const key = name + color;
     if (!emblems.has(key)) {
       const img = FT.Sprites.canvas(15, 13), g = img.getContext('2d');
-      const rows = orders[name], top = (img.height - rows.length) / 2;
+      const rows = symbols[name], top = (img.height - rows.length) / 2;
       // 외곽선을 먼저 둘러 밝은 풀밭과 어두운 물가에서 같은 색으로 읽히게 한다.
       for (const edge of [true, false]) {
         rows.forEach((row, y) => {
@@ -250,6 +263,15 @@
         DRAW[f.kind](ctx, f, p, this, dt);
       }
       ctx.globalAlpha = 1;
+      // 왕관과 기절 글자를 피해 체력 막대 왼쪽에 둔다. 아군 조작 표식이 가까우면 왕관 위를 쓴다.
+      if (this.b.goal.kind === 'slay' && FT.GOALS.slay.armorDown(this.b)) {
+        const t = this.b.targets[0], scale = t.type.scale || 1, lead = this.b.controlled;
+        const top = Math.round(t.y - 37 * scale);
+        const clear = (x, y) => Math.abs(x - lead.x) > 20 || y < lead.y - 63 || y > lead.y + 12;
+        const x = Math.round(t.x - 10 * scale) - 12, center = Math.round(t.x);
+        if (clear(x, top)) ctx.drawImage(emblem('broken', '#f6ae57'), x - 7, top - 6);
+        else if (clear(center, top - 24)) ctx.drawImage(emblem('broken', '#f6ae57'), center - 7, top - 30);
+      }
       if (this.b.rockfall?.wait > 0) this.drawFallWarning(ctx, this.b.rockfall);
       if (dt) this.fx = this.fx.filter(f => f.t < f.dur);
     }

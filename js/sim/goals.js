@@ -41,9 +41,16 @@
       name: '적장 처치',
       brief: '적장을 쓰러뜨리면 승리합니다. 부하를 모두 잡을 필요는 없습니다.',
       check: b => (b.targets.every(u => u.dead) ? 'won' : null),
+      // 충돌과 머리 울림 모두 실제 방어력 계산에 쓰이는 기절 시간이 끝나면 표시를 지운다.
+      armorDown(b) {
+        const t = b.targets[0];
+        return b.status === 'playing' && t && !t.dead && !t.hidden && t.stun > 0;
+      },
       progress(b) {
         const t = b.targets[0], hp = t.hp / t.type.hp;
-        return { text: `${t.name} ${Math.ceil(hp * 100)}%`, value: hp };
+        const tenths = this.armorDown(b) ? Math.max(1, Math.ceil(t.stun * 10 - 1e-8)) : 0;
+        const alert = tenths ? `방어력 0 · ${(tenths / 10).toFixed(1)}초` : '';
+        return { text: `${t.name} ${Math.ceil(hp * 100)}%`, value: hp, alert };
       },
       focus: b => b.targets.find(u => !u.dead)
     },

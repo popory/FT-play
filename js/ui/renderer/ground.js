@@ -160,18 +160,35 @@
     }
 
     drawHoldSpots(ctx) {
+      if (this.b.orders[1].name !== 'hold' && this.b.orders[2].name !== 'hold') return;
+      ctx.save();
       for (const s of [1, 2]) {
         const o = this.b.orders[s];
         if (o.name !== 'hold') continue;
-        ctx.strokeStyle = SQUAD_COLOR[s];
-        ctx.lineWidth = 1;
-        ctx.globalAlpha = 0.7;
         for (const [u, p] of o.spots) {
           if (u.dead || u === this.b.controlled) continue;
-          ctx.strokeRect(p.x - 7, p.y - 4, 14, 8);
+          const x = Math.round(p.x), y = Math.round(p.y);
+          // 사수 행동과 같은 거리로 이탈을 구분한다. 정면 피해 감소 여부와는 별개다.
+          const away = FT.dist(u, p) > 18;
+          ctx.globalAlpha = away ? 0.95 : 0.65;
+          // 병사의 발밑 고리 밖에 양쪽 받침을 남기고, 비운 자리의 중심만 강조한다.
+          for (let pad = 1; pad >= 0; pad--) {
+            ctx.fillStyle = pad ? '#293642' : SQUAD_COLOR[s];
+            for (const side of [-1, 1]) {
+              const edge = x + side * 12;
+              ctx.fillRect(edge - 1 - pad, y - 2 - pad, 2 + 2 * pad, 6 + 2 * pad);
+              ctx.fillRect(x + side * 10 - 3 - pad, y + 4 - pad, 6 + 2 * pad, 2 + 2 * pad);
+            }
+            if (!away) continue;
+            for (let i = 0; i < 3; i++) {
+              const half = 5 - 2 * i + pad;
+              ctx.fillRect(x - half, y - 6 + i * 2 - pad, 2 * half, 2 + 2 * pad);
+            }
+            ctx.fillRect(x - 3 - pad, y + 3 - pad, 6 + 2 * pad, 2 + 2 * pad);
+          }
         }
-        ctx.globalAlpha = 1;
       }
+      ctx.restore();
     }
 
     // 보스 기술 예고. 안쪽이 다 차면 맞는다.

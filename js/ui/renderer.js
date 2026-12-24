@@ -104,6 +104,7 @@
       if (lead >= 0 && !c.dead) this.revealLead(ctx, list, lead);
       this.drawProjectiles(ctx, alpha);
       for (const o of list) {
+        if (o.u?.isHero) this.drawCounter(ctx, o.u, o.x, o.y);
         if (!o.u || o.u === c) continue;
         const top = o.y - 37 * (o.u.type.scale || 1);
         const overlap = Math.abs(o.x - cx) < 23 && top >= cy - 44 && top <= cy + 2;
@@ -124,6 +125,27 @@
   };
 
   FT.extend(FT.Renderer, class {
+    // 영웅 발밑의 푸른 빛을 따라 반격이 남은 시간을 다섯 칸으로 표시한다.
+    drawCounter(ctx, u, x, y) {
+      const left = u.counterUntil - this.b.time;
+      if (u.dead || !(left > 0)) return;
+      const lit = Math.ceil(5 * left / u.type.roll.window);
+      const cx = Math.round(x), cy = Math.round(y) + 12;
+      ctx.save();
+      for (let i = 0; i < 5; i++) {
+        const dx = i - 2, px = cx + dx * 5, py = cy - Math.abs(dx);
+        ctx.fillStyle = '#19243b';
+        ctx.fillRect(px - 3, py - 2, 6, 5);
+        ctx.fillStyle = i < lit ? '#70d7ef' : '#475871';
+        ctx.fillRect(px - 2, py - 1, 4, 3);
+        if (i < lit) {
+          ctx.fillStyle = '#e0fcff';
+          ctx.fillRect(px - 1, py - 1, 2, 1);
+        }
+      }
+      ctx.restore();
+    }
+
     drawObject(ctx, o) {
       if (o.flag) this.drawFlag(ctx, o.flag);
       else if (o.u) this.drawUnit(ctx, o.u, o.x, o.y);

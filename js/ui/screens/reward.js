@@ -2,6 +2,35 @@
 (function () {
   const { $, Icons, redraw, typeName, levelText } = FT.ScreenParts;
 
+  // 공통 회전베기 그림에 덧붙이는 도트 문양. 칼끝과 겹치지 않는 오른쪽 아래를 쓴다.
+  const seals = {
+    wide: ['#7fd9ff', 'M6 5h2v10H6v-2H4v-2H2V9h2V7h2zm8 0h-2v10h2v-2h2v-2h2V9h-2V7h-2z', 'M4 9h3v2H4zm9 0h3v2h-3z'],
+    quick: ['#ffd373', 'M10 3h5v2h-2v3h-2v1h5v2h-2v2h-2v2h-2v2H6v-2h1v-3h1v-1H4V9h2V7h2V5h2z', 'M10 5h2v2h-2zm-2 2h2v2H8z'],
+    twice: ['#c2acff', 'M3 15v-5h2V8h2V6h2V4h4v2h-2v2H9v2H7v2H5v3zm5 2v-5h2v-2h2V8h2V6h3v3h-2v2h-2v2h-2v2H9v2z', 'M5 8h2v2H5zm2-2h2v2H7zm5 2h2v2h-2zm-2 2h2v2h-2z'],
+    daze: ['#ffe18a', 'M9 3h2v3h2v2h2v1h2v2h-3v2h-2v1h-1v3H9v-3H8v-1H6v-2H3V9h2V8h2V6h2zM4 4h2v2H4zm10 10h2v2h-2z', 'M9 7h2v2h2v2h-2v2H9v-2H7V9h2z'],
+    leech: ['#ff8190', 'M5 5h4v2h2V5h4v2h2v4h-2v2h-2v2h-2v2H9v-2H7v-2H5v-2H3V7h2z', 'M5 7h3v2H7v1H5z'],
+    cheer: ['#81e6b7', 'M5 4h7v1h4v3h-2v2h2v2h-5v-1H7v5H5z', 'M5 4h2v12H5zm3 1h3v2H8z']
+  };
+
+  function skillSeal(id) {
+    const [color, main, light] = seals[id];
+    return `<svg class="skill-seal" viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true">
+      <path fill="#1c192d" d="M5 0h10v2h3v3h2v10h-2v3h-3v2H5v-2H2v-3H0V5h2V2h3z"/>
+      <path fill="none" stroke="${color}" d="M5.5 1.5h9v2h2v2h2v9h-2v2h-2v2h-9v-2h-2v-2h-2v-9h2v-2h2z"/>
+      <path fill="${color}" d="${main}"/><path fill="#fff7df" d="${light}"/>
+    </svg>`;
+  }
+
+  // 두 번째 베기도 같은 범위와 적중 효과를 쓴다. 재사용 대기와 함성은 처음 쓸 때만 처리한다.
+  function skillLink(id, owned, others, on) {
+    const effects = { wide: '범위 확대', daze: '기절', leech: '회복' };
+    if (id === 'twice') {
+      const active = Object.keys(effects).filter(k => owned.includes(k) || others.includes(k));
+      return active.map(k => effects[k]).join('·');
+    }
+    if (owned.includes('twice') || (!on && others.includes('twice'))) return effects[id];
+  }
+
   FT.extend(FT.Screens, {
     rewardText(o) {
       const picks = FT.TIERS[o.tier].picks;
@@ -32,7 +61,12 @@
         }
         if (c.kind === 'skill') {
           const s = FT.SKILLS[c.id];
-          return `${open}${Icons.img('skill')}${head('스킬 강화 · 회전베기')}<b>${s.name}</b><span class="desc">${s.desc}</span></button>`;
+          // 교체할 때 빠지는 카드의 효과는 제외한다. 함께 고른 연계는 두 번 베기에 한 번만 적는다.
+          const keep = on ? picked : [...picked, i].slice(-picks);
+          const others = keep.filter(j => j !== i && cards[j].kind === 'skill').map(j => cards[j].id);
+          const link = skillLink(c.id, run.skills, others, on);
+          const hint = link ? `<span class="skill-link">두 번째 베기 · ${link}</span>` : '';
+          return `${open}${Icons.img('skill')}${head('스킬 강화 · 회전베기')}<b>${s.name}</b><span class="desc">${s.desc}${hint}</span></button>`;
         }
         // 고른 카드는 앞서 고른 순서대로 자리를 쓴다. 새 카드를 누르면 가장 먼저 고른 카드부터 빠진다.
         const before = on ? picked.slice(0, picked.indexOf(i)) : [...picked, i].slice(-picks, -1);
@@ -51,6 +85,10 @@
         return `${open}<span class="faces">${c.members.map(m => Icons.portrait(m.type)).join('')}</span>${head(kind)}<b>${c.members.map(m => typeName(m.type) + levelText(m)).join(', ')}</b>
           <span class="desc">${lines.join('<br>')}</span></button>`;
       }).join(''));
+      for (const card of $('reward-cards').querySelectorAll('[data-kind="skill"]')) {
+        const id = cards[card.dataset.arg].id;
+        if (seals[id]) card.querySelector('.art').insertAdjacentHTML('beforeend', skillSeal(id));
+      }
       if ($('reward').hidden) this.show('reward');
     }
   });

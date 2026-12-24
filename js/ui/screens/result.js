@@ -6,6 +6,35 @@
   const josa = (word, [a, b]) => word + ((word.charCodeAt(word.length - 1) - 0xac00) % 28 ? a : b);
   const lossReason = b => (b.hero.dead ? `영웅 ${josa(b.hero.name, ['이', '가'])} 쓰러졌습니다.` : '군기를 빼앗겼습니다.');
 
+  // 원정이 두 전투 이상이면 기존 명부 안에서 전장별 기록과 마지막 전투의 개인 전적을 구분한다.
+  function expedition(history) {
+    const ledger = $('over-honors').querySelector('.ledger');
+    if (history.length < 2 || !ledger) return;
+    const fields = [['피해량', 'damage'], ['완벽 회피', 'dodges'], ['반격', 'counters'], ['교대', 'rotations'], ['최대 연속', 'bestChain']];
+    let missing = false;
+    const stats = fields.map(([label, key]) => {
+      const values = history.map(r => r.honors?.[key]);
+      // 이전 저장에 없는 기록을 0으로 간주해 합계를 낮추지 않는다.
+      let total = '—';
+      if (values.every(Number.isFinite)) {
+        total = key === 'bestChain' ? Math.max(...values) : values.reduce((sum, v) => sum + v, 0);
+      } else missing = true;
+      return `<span>${label}<b>${total}</b></span>`;
+    }).join('');
+    const stages = history.map(r => {
+      const goal = r.boss ? '보스전' : FT.GOALS[r.goal]?.name || '—';
+      return `<tr><th scope="row">${Number(r.stage)}전 ${r.won ? '승' : '패'}</th><td>${goal}</td>
+        <td>${Number(r.kills)}</td><td>${r.fallen.length}</td><td>${FT.clockText(r.time)}</td></tr>`;
+    }).join('');
+    const summary = ledger.querySelector('summary');
+    summary.textContent = '원정 기록 · 개인 전적 · 전사자 명부';
+    summary.insertAdjacentHTML('afterend', `<h3>원정 합계</h3>
+      <div class="career-stats">${stats}</div>
+      ${missing ? '<p>이전 전투에 기록이 없는 항목은 —로 표시합니다.</p>' : ''}
+      <table aria-label="전장별 기록"><thead><tr><th>전장</th><th>목표</th><th>처치</th><th>전사</th><th>시간</th></tr></thead>
+      <tbody>${stages}</tbody></table><h3>마지막 전투 · 개인 전적</h3>`);
+  }
+
   FT.extend(FT.Screens, {
     result(run, record, b) {
       // 전투가 끝난 순간과 회복을 마친 원정 명단을 구분한다. 각 병사의 체력 상한도 그대로 반영한다.
@@ -54,6 +83,7 @@
         return `<div class="fresh">${art}<span><b>${FT.UNLOCK_KINDS[u.kind]} ${o.name}</b><i>${u.need}</i></span></div>`;
       }).join('');
       this.honors('over-honors', run, H[H.length - 1]);
+      expedition(H);
       this.show('over');
     }
   });

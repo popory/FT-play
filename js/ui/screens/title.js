@@ -26,9 +26,21 @@
       const pool = meta.pool();
       $('title-saved').hidden = !saved;
       if (saved) {
-        const r = saved.run, where = saved.battle ? '전투 중' : { reward: '보상 선택', camp: '정비' }[r.phase] || '출전 준비';
-        $('saved-where').textContent = `스테이지 ${r.stage} / ${FT.LAST_STAGE}, ${where}`;
-        $('saved-what').textContent = `${FT.PARTIES[r.partyId].name} ${r.party.length}명, 유물 ${r.relics.length}개, 금화 ${r.gold}`;
+        const { run: r, battle } = saved;
+        // 이어하기에서 여는 화면을 따른다. 보스처럼 후보가 하나면 전장 선택을 건너뛴다.
+        let where;
+        if (battle) {
+          const elapsed = Number.isSafeInteger(battle.tick) && battle.tick >= 0
+            ? ' ' + FT.clockText(battle.tick * FT.CONFIG.step) : '';
+          where = `${FT.MAP_KINDS[r.option.map].name} 전투 중${elapsed}`;
+        } else if (r.phase === 'reward') where = '보상 선택';
+        else if (r.phase === 'camp') where = '정비';
+        else where = r.options.length > 1 ? `전장 선택 · ${r.options.length}곳` : '출전 준비';
+        // 전투가 끝나기 전에는 저장 명단이 출전 당시의 인원이다.
+        const party = `${FT.PARTIES[r.partyId].name} ${r.party.length}명${battle ? ' 출전' : ''}`;
+        $('saved-where').textContent = `스테이지 ${r.stage}/${FT.LAST_STAGE} · ${where}`;
+        $('saved-what').textContent = `${party} · 유물 ${r.relics.length}개 · 금화 ${r.gold}`;
+        $('continue').setAttribute('aria-describedby', 'saved-where saved-what');
       }
       $('start').textContent = !saved ? '원정 시작' : dropping ? '기존 기록을 지우고 시작' : '새 원정 시작';
       $('start').className = !saved ? 'primary' : dropping ? 'plain danger' : 'plain';

@@ -20,12 +20,19 @@
       }
       const f = this.b.rockfall;
       if (f && f.wait > 0) {
+        const progress = FT.clamp(1 - f.wait / 2.1, 0, 1);
         ctx.fillStyle = '#ff912840';
-        ctx.strokeStyle = '#ffbb61';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#573529';
+        ctx.lineWidth = 4;
         ctx.beginPath(); ctx.arc(f.x, f.y, f.radius, 0, 7); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.arc(f.x, f.y, f.radius * (1 - f.wait / 2.1), 0, 7); ctx.fill();
-        this.label(ctx, '낙석 ' + f.wait.toFixed(1), f.x, f.y - f.radius - 10, 13, '#ffde8a');
+        ctx.strokeStyle = '#f4a55d';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // 안쪽이 차는 동안 테두리도 위에서 시계 방향으로 밝아진다.
+        ctx.strokeStyle = '#ffe4a3';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.radius, -Math.PI / 2, Math.PI * (2 * progress - 0.5)); ctx.stroke();
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.radius * progress, 0, 7); ctx.fill();
       } else if (f) {
         const img = this.terrain.sprites.rock[1];
         ctx.globalAlpha = f.block ? 1 : 0.4;
@@ -33,6 +40,49 @@
         if (f.block) this.label(ctx, '봉쇄 ' + Math.ceil(f.life), f.x, f.y - 32, 10, '#ffcf96');
       }
       ctx.restore();
+    }
+
+    // 병사와 지형에 가리지 않게 효과를 그린 뒤 낙석 시간을 표시한다.
+    drawFallWarning(ctx, f) {
+      const x = f.x - this.view.x, y = f.y - this.view.y, r = f.radius;
+      if (x < -r || x > this.viewW + r || y < -r || y > this.viewH + r) return;
+      const scale = this.viewH / window.innerHeight, u = this.b.controlled;
+      const half = 43, gap = 13;
+      // 머리 위 표식과 겹치기 쉬워 아래부터 살핀다. 네 방향이 막히면 모서리 쪽으로 옮긴다.
+      const side = r + half + 4, edge = r + gap + 4;
+      const positions = [[0, edge], [0, -edge], [side, 0], [-side, 0],
+        [side, -r], [-side, -r], [side, r], [-side, r], [0, -edge - 24], [0, edge + 24],
+        [side + 24, 0], [-side - 24, 0]];
+      for (const [dx, dy] of positions) {
+        const cx = FT.clamp(x + dx, half, this.viewW - half), cy = y + dy;
+        if (cy < gap || cy > this.viewH - gap) continue;
+        const nearX = Math.max(0, Math.abs(cx - x) - half), nearY = Math.max(0, Math.abs(dy) - gap);
+        if (Math.hypot(nearX, nearY) < r) continue;
+        const px = Math.round(this.view.x + cx), py = Math.round(this.view.y + cy);
+        if (Math.abs(px - u.x) < half + 21 && py > u.y - 65 - gap && py < u.y + 8 + gap) continue;
+        if (this.panels.some(p => p.width && p.height && cx + half > p.left * scale &&
+          cx - half < p.right * scale && cy + gap > p.top * scale && cy - gap < p.bottom * scale)) continue;
+        // 남은 시간은 충돌 전까지 최소 0.1초다. 소수점 오차로 0.1초가 더 붙지 않게 한다.
+        const tenths = Math.max(1, Math.ceil(f.wait * 10 - 1e-8));
+        const color = tenths <= 5 ? '#ffab79' : '#ffda8e';
+        ctx.save();
+        ctx.fillStyle = '#33242af2';
+        ctx.fillRect(px - 40, py - 10, 80, 20);
+        ctx.fillRect(px - 42, py - 8, 2, 16);
+        ctx.fillRect(px + 40, py - 8, 2, 16);
+        // 떨어지는 바위와 부스러기를 작은 도트로 찍는다.
+        ctx.fillStyle = color;
+        ctx.fillRect(px - 35, py - 7, 2, 4);
+        ctx.fillRect(px - 30, py - 5, 2, 2);
+        ctx.fillRect(px - 37, py + 1, 10, 5);
+        ctx.fillRect(px - 35, py - 1, 6, 8);
+        ctx.fillStyle = '#b86a43';
+        ctx.fillRect(px - 33, py + 3, 6, 3);
+        ctx.fillRect(px - 31, py + 1, 3, 2);
+        this.label(ctx, '낙석 ' + (tenths / 10).toFixed(1) + '초', px + 7, py, 12, color);
+        ctx.restore();
+        return;
+      }
     }
 
     drawRipples(ctx) {

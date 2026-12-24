@@ -107,6 +107,7 @@
         DRAW[f.kind](ctx, f, p, this, dt);
       }
       ctx.globalAlpha = 1;
+      if (this.b.rockfall?.wait > 0) this.drawFallWarning(ctx, this.b.rockfall);
       if (dt) this.fx = this.fx.filter(f => f.t < f.dur);
     }
   });

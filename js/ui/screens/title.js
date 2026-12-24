@@ -22,6 +22,20 @@
     return `기본 체력 ${t.hp} · 공격력 ${t.atk} · 방어력 ${t.armor}`;
   }
 
+  // 새 원정의 편성만 보여 준다. 이어 하던 부대의 레벨이나 강화는 합산하지 않는다.
+  function partyLines(party) {
+    return [1, 2].map(squad => {
+      const members = party.members.filter(m => m.squad === squad);
+      const classes = members.map(m => FT.typeOf(m));
+      const hp = classes.reduce((sum, t) => sum + t.hp, 0);
+      const info = `${squad}군 · ${classes.map(t => t.name).join(', ')} · 체력 합계 ${hp}`;
+      return `<span class="party-line" role="img" aria-label="${info}" title="${info}">
+        <span class="company-tag">${squad}군</span>
+        <span class="faces">${members.map(m => Icons.portrait(m.type)).join('')}</span>
+        <span class="company-hp">${hp}</span></span>`;
+    }).join('');
+  }
+
   FT.extend(FT.Screens, {
     setupTitle() {
       $('title-unlocks').tabIndex = 0;
@@ -75,7 +89,7 @@
       redraw($('title-parties'), Object.entries(FT.PARTIES).map(([id, p]) => {
         const open = pool.parties.includes(id), lock = FT.UNLOCKS.find(u => u.kind === 'party' && u.ref === id);
         return `<button class="party" data-act="party" data-arg="${id}" data-focus="p-${id}" aria-pressed="${id === party}" ${open ? '' : 'disabled'}>
-          <span class="faces">${p.members.map(m => Icons.portrait(m.type)).join('')}</span>
+          <span class="party-lines">${partyLines(p)}</span>
           <span><b>${p.name}</b><i>${open ? p.desc : lock.need}</i></span>${!open ? Icons.mark('lock') : party === id ? Icons.mark('check') : Icons.mark('next')}</button>`;
       }).join(''));
       // 작은 화면에서는 타이틀의 해금 수가 숨겨지므로 도감 제목에도 같은 값을 표시한다.

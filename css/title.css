@@ -243,3 +243,42 @@
   #options input[type=range], #paused .settings input[type=range] { width: 41%; }
   #options .settings { font-size: 13px; }
 }
+
+/* 시작 부대의 두 줄은 전투 중 부대색을 따른다. */
+#title-parties .party { padding-block: 7px; }
+.party-lines { display: grid; gap: 5px; flex: none; }
+.party-line { display: flex; align-items: center; gap: 8px; }
+.party-line .company-tag {
+  color: #fff4d4; background: #365983; padding: 3px 5px;
+  text-align: center; width: 30px; font-size: 12px; line-height: 1.15; box-shadow: inset 0 -2px #16264155;
+  clip-path: polygon(0 0,100% 0,100% 100%,0 100%,0 65%,2px 50%,0 35%);
+}
+.party-line + .party-line .company-tag { background: #296451; }
+.party-line .faces { gap: 3px; }
+#title-parties .party-line .portrait { width: 30px; height: 30px; margin: 0; }
+.company-hp { display: flex; gap: 4px; align-items: center; width: 45px; color: #73372d; font: bold 13px Galmuri, sans-serif; }
+.company-hp::before {
+  content: ""; width: 11px; height: 10px; background: linear-gradient(#cc6153 60%,#a3403b 60%);
+  clip-path: polygon(0 20%,18% 20%,18% 0,41% 0,41% 20%,59% 20%,59% 0,82% 0,82% 20%,100% 20%,100% 50%,82% 50%,82% 70%,64% 70%,64% 87%,55% 87%,55% 100%,45% 100%,45% 87%,36% 87%,36% 70%,18% 70%,18% 50%,0 50%);
+}
+@media (max-width: 510px), (max-height: 540px) {
+  .party-line { gap: 5px; }
+  .party-line .company-tag { width: 24px; font-size: 11px; padding: 3px; }
+  #title-parties .party-line .portrait { width: 24px; height: 24px; }
+  .company-hp { width: 39px; font-size: 12px; gap: 2px; }
+}
+@media (max-width: 370px) {
+  #title-parties .party { gap: 6px; padding-inline: 6px; }
+  #title-parties .party-line .portrait { width: 20px; height: 20px; }
+  #title-parties .party-line .faces { gap: 2px; }
+}
+@media (min-width: 520px) and (max-height: 480px) {
+  #company { padding-block: 12px; }
+  #company h1 { font-size: 19px; margin-bottom: 9px; }
+  #title-parties { gap: 5px; }
+  #title-parties .party { padding-block: 4px; }
+  .party-lines { gap: 3px; }
+  #title-parties .party-line .portrait { width: 21px; height: 21px; }
+  #company .foot-row { margin-top: 8px; }
+  #company #seed { padding-block: 5px; }
+}

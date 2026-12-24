@@ -94,19 +94,14 @@
       for (const p of this.terrain.props) if (seen(p.x, p.y)) list.push({ prop: p, y: p.y });
       if (FT.GOALS[b.goal.kind].radius) list.push({ flag: b.goal, y: b.goal.y });
       list.sort((p, q) => p.y - q.y);
-      for (const o of list) {
-        if (o.flag) this.drawFlag(ctx, o.flag);
-        else if (o.u) this.drawUnit(ctx, o.u, o.x, o.y);
-        else {
-          this.drawProp(ctx, o.prop);
-          // 나무 뒤에 들어가도 조작하는 병사를 놓치지 않게 비쳐 보인다. 나무보다 앞에 선 병사는 그 위에 그려진다.
-          if (!c.dead && this.covers(o.prop, cx, cy)) {
-            ctx.globalAlpha = 0.45;
-            this.drawUnit(ctx, c, cx, cy);
-            ctx.globalAlpha = 1;
-          }
-        }
+      // 앞에 그려진 병사와 지형에 가려진 부분만 한 번 비쳐 보인다.
+      let lead = -1;
+      for (let i = 0; i < list.length; i++) {
+        const o = list[i];
+        this.drawObject(ctx, o);
+        if (o.u === c) lead = i;
       }
+      if (lead >= 0 && !c.dead) this.revealLead(ctx, list, lead);
       this.drawProjectiles(ctx, alpha);
       for (const o of list) {
         if (!o.u || o.u === c) continue;
@@ -127,4 +122,57 @@
       if (this.miniT <= 0) { this.miniT = this.pings.length ? 0.04 : 0.1; this.drawMinimap(); }
     }
   };
+
+  FT.extend(FT.Renderer, class {
+    drawObject(ctx, o) {
+      if (o.flag) this.drawFlag(ctx, o.flag);
+      else if (o.u) this.drawUnit(ctx, o.u, o.x, o.y);
+      else this.drawProp(ctx, o.prop);
+    }
+
+    revealLead(ctx, list, index) {
+      const lead = list[index], k = this.k;
+      // 실제 화면과 같은 픽셀 격자로 몸과 무기 주변만 잘라 쓴다.
+      const size = 96; // 창을 위로 찌른 끝까지 여유를 둔다.
+      const left = Math.round(lead.x * k) / k - size / 2;
+      const top = Math.round(lead.y * k) / k - size / 2 - 12;
+      let mask;
+      for (let i = index + 1; i < list.length; i++) {
+        const o = list[i];
+        if (o.u) {
+          const scale = o.u.type.scale || 1;
+          if (o.y - lead.y > FT.Sprites.drawSize * scale || Math.abs(o.x - lead.x) > FT.Sprites.footX * (scale + 1)) continue;
+        } else if (o.flag) {
+          if (o.y - lead.y > size || Math.abs(o.flag.x - lead.x) > size / 2) continue;
+        } else if (!this.covers(o.prop, lead.x, lead.y)) continue;
+        if (!mask) mask = this.localLayer('coverMask', size, left, top);
+        this.drawObject(mask, o);
+      }
+      if (!mask) return;
+      const body = this.localLayer('leadLayer', size, left, top);
+      this.drawObject(body, lead);
+      // 여러 물체가 겹쳐도 투명도가 누적되지 않도록 합친 모양으로 한 번만 자른다.
+      mask.setTransform(1, 0, 0, 1, 0, 0);
+      mask.globalCompositeOperation = 'source-in';
+      mask.drawImage(body.canvas, 0, 0);
+      mask.globalCompositeOperation = 'source-over';
+      ctx.save();
+      ctx.globalAlpha = 0.68;
+      ctx.drawImage(mask.canvas, left, top, size, size);
+      ctx.restore();
+    }
+
+    localLayer(key, size, left, top) {
+      const k = this.k, pixels = size * k;
+      if (this[key]?.canvas.width !== pixels) {
+        this[key] = FT.Sprites.canvas(pixels, pixels).getContext('2d');
+      }
+      const g = this[key];
+      g.setTransform(k, 0, 0, k, 0, 0);
+      g.clearRect(0, 0, size, size);
+      g.translate(-left, -top);
+      g.imageSmoothingEnabled = false;
+      return g;
+    }
+  });
 })();

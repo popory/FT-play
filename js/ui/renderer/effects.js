@@ -93,6 +93,13 @@
 
   FT.extend(FT.Renderer, class {
     drawFx(ctx, dt) {
+      // 일시정지 중에는 시간이 흐르지 않으므로 이전 병사의 전환 고리는 즉시 지운다.
+      let latest;
+      for (const f of this.fx) if (f.kind === 'ping') latest = f;
+      if (latest) {
+        const current = latest.unit === this.b.controlled && !latest.unit.dead;
+        this.fx = this.fx.filter(f => f.kind !== 'ping' || (current && f === latest));
+      }
       for (const f of this.fx) {
         f.t += dt;
         const p = Math.min(1, f.t / f.dur);

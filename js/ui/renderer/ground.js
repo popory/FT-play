@@ -95,13 +95,27 @@
       for (const t of this.b.telegraphs) {
         const p = Math.min(1, t.t / t.dur);
         ctx.save();
-        ctx.translate(t.x, t.y);
+        // 돌진과 내려찍기는 시전 중 밀려난 보스의 실제 위치와 조작 병사의 반경으로 판정한다.
+        // 추적 망치, 포격, 충격파, 파열은 시전 때 고정된 영역을 그대로 쓴다.
+        const move = t.owner.cast?.name;
+        const origin = move === 'charge' || move === 'slam' ? t.owner : t;
+        ctx.translate(origin.x, origin.y);
         ctx.fillStyle = 'rgba(230, 50, 40, .22)';
         ctx.strokeStyle = 'rgba(255, 90, 70, .9)';
         ctx.lineWidth = 2;
         if (t.kind === 'circle') {
-          ctx.beginPath(); ctx.arc(0, 0, t.r, 0, 7); ctx.fill(); ctx.stroke();
-          ctx.beginPath(); ctx.arc(0, 0, t.r * p, 0, 7); ctx.fill();
+          const r = move === 'slam' ? t.r + this.b.controlled.r / 2 : t.r;
+          ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, r * p, 0, 7); ctx.fill();
+        } else if (move === 'charge') {
+          // 첫 이동부터 끝 지점까지의 원형 충돌 범위를 잇는다. 장애물에 부딪히면 도중에 멈춘다.
+          const r = t.width / 2 + this.b.controlled.r;
+          const first = Math.min(t.len, t.owner.type.moves.charge.speed * FT.CONFIG.step);
+          const length = t.len - first + 2 * r;
+          ctx.rotate(t.angle);
+          ctx.beginPath(); ctx.roundRect(first - r, -r, length, 2 * r, r);
+          ctx.fill(); ctx.stroke(); ctx.clip();
+          ctx.fillRect(first - r, -r, length * p, 2 * r);
         } else {
           ctx.rotate(t.angle);
           ctx.fillRect(0, -t.width / 2, t.len, t.width); ctx.strokeRect(0, -t.width / 2, t.len, t.width);

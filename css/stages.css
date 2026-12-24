@@ -29,6 +29,26 @@
 .fresh .art { width: 30px; height: 30px; }
 .fresh b, .fresh i { display: block; line-height: 1.35; }
 .fresh i { font-size: 12px; color: #d9cfc0; }
+.unlock-goal { grid-column: 1 / -1; gap: 8px; word-break: keep-all; }
+.unlock-goal .goal-count {
+  margin-left: auto; min-width: 72px; text-align: center; color: var(--pine);
+  font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.unlock-goal .goal-count i {
+  height: 7px; margin-top: 4px; border: 1px solid #926441; border-radius: 2px;
+  background:
+    linear-gradient(to right, transparent calc(100% - 1px), #966e45 0) 0 0 / calc(100% / var(--cells)) 100%,
+    linear-gradient(to right, #379484 var(--filled), #d6bd94 0);
+}
+/* 기록이 길어져도 원정 종료 버튼은 항상 창 안에 둔다. */
+@media (min-width: 971px) and (min-height: 701px) {
+  #over > .sheet { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
+  #over .sheet-body { display: block; overflow: auto; scrollbar-width: thin; padding-inline: 6px; margin-inline: -6px; }
+  #over .sheet-actions { flex: none; padding-top: 10px; }
+  #over-unlocks { margin-bottom: 0; }
+  #over-unlocks:has(.unlock-goal) { grid-template-columns: auto 1fr; align-items: center; gap: 12px; }
+  #over-unlocks:has(.unlock-goal) h2, #over-unlocks .unlock-goal { grid-column: auto; margin: 0; }
+}
 
 /* 전장 순서와 출전 정보 */
 .track {

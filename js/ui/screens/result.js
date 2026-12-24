@@ -57,6 +57,35 @@
       <tbody>${stages}</tbody></table><h3>마지막 전투 · 개인 전적</h3>`);
   }
 
+  // 새 해금이 없는 판에서는 도감의 달성률이 가장 높은 목표 하나만 보여 준다.
+  function showUnlocks(fresh) {
+    const box = $('over-unlocks');
+    const { stats, done } = FT.Meta;
+    let next = null;
+    if (!fresh.length && !FT.Game.testing) {
+      for (const u of FT.UNLOCKS) {
+        // 전사자를 늘리는 목표는 권하지 않는다. 동률이면 도감 순서를 따른다.
+        if (done.includes(u.id) || u.stat === 'fallen' || stats[u.stat] >= u.at) continue;
+        if (!next || stats[u.stat] / u.at > stats[next.stat] / next.at) next = u;
+      }
+    }
+    box.hidden = !fresh.length && !next;
+    if (box.hidden) { box.replaceChildren(); return; }
+    const heading = next ? '다음 해금 목표' : '새로 해금했습니다';
+    box.innerHTML = `<h2>${heading}</h2>` + (next ? [next] : fresh).map(u => {
+      const o = (u.kind === 'unit' ? FT.UNIT_TYPES : u.kind === 'party' ? FT.PARTIES : FT.RELICS)[u.ref];
+      const art = u.kind === 'unit' ? Icons.portrait(u.ref) : u.kind === 'relic' ? Icons.img(u.ref) : Icons.portrait(FT.PARTIES[u.ref].members[1].type);
+      const name = `${FT.UNLOCK_KINDS[u.kind]} ${o.name}`;
+      if (!next) return `<div class="fresh">${art}<span><b>${name}</b><i>${u.need}</i></span></div>`;
+      const now = FT.clamp(stats[u.stat], 0, u.at);
+      const label = u.stat === 'best' ? '최고 기록' : '누적';
+      return `<div class="fresh unlock-goal">${art}<span><b>${name}</b><i>${u.need}</i></span>
+        <span class="goal-count">${label} ${now}/${u.at}
+          <i aria-hidden="true" style="--cells:${Math.min(u.at, 10)};--filled:${now / u.at * 100}%"></i>
+        </span></div>`;
+    }).join('');
+  }
+
   FT.extend(FT.Screens, {
     result(run, record, b) {
       // 전투가 끝난 순간과 회복을 마친 원정 명단을 구분한다. 각 병사의 체력 상한도 그대로 반영한다.
@@ -106,12 +135,7 @@
         ['전투 시간 합계', FT.clockText(H.reduce((n, r) => n + r.time, 0))],
         ['시드', run.seed]
       ]);
-      $('over-unlocks').hidden = !fresh.length;
-      $('over-unlocks').innerHTML = `<h2>새로 해금했습니다</h2>` + fresh.map(u => {
-        const o = (u.kind === 'unit' ? FT.UNIT_TYPES : u.kind === 'party' ? FT.PARTIES : FT.RELICS)[u.ref];
-        const art = u.kind === 'unit' ? Icons.portrait(u.ref) : u.kind === 'relic' ? Icons.img(u.ref) : Icons.portrait('hero');
-        return `<div class="fresh">${art}<span><b>${FT.UNLOCK_KINDS[u.kind]} ${o.name}</b><i>${u.need}</i></span></div>`;
-      }).join('');
+      showUnlocks(fresh);
       this.honors('over-honors', run, H[H.length - 1]);
       expedition(H);
       this.show('over');

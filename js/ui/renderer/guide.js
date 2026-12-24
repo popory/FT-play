@@ -43,9 +43,20 @@
         g.beginPath(); g.arc(b.goal.x * s, b.goal.y * s, FT.GOALS[b.goal.kind].radius * s, 0, 7); g.stroke();
       }
       for (const p of b.points) {
-        g.strokeStyle = p.owner === 'ally' ? '#8fe9ff' : p.owner ? '#ff9482' : '#ffe5a3';
-        g.lineWidth = 2;
-        g.beginPath(); g.arc(p.x * s, p.y * s, p.radius * s, 0, 7); g.stroke();
+        const x = Math.round(p.x * s), y = Math.round(p.y * s), r = Math.round(p.radius * s);
+        const ring = (radius, width, color, amount = 1) => {
+          g.strokeStyle = color; g.lineWidth = width;
+          g.beginPath(); g.arc(x, y, radius, -Math.PI / 2, Math.PI * (2 * amount - 0.5)); g.stroke();
+        };
+        // 바깥 고리는 소유 진영, 안쪽 호는 전장과 같은 방향으로 채워지는 점령 게이지다.
+        const amount = Math.abs(p.meter);
+        const width = amount === 1 ? 5 : 3;
+        ring(r, width + 2, '#211c2c');
+        ring(r, width, p.owner === 'ally' ? '#8fe9ff' : p.owner ? '#ff9482' : '#ffe5a3');
+        if (amount > 0 && amount < 1) {
+          ring(r - 4, 5, '#211c2c');
+          ring(r - 4, 3, p.meter > 0 ? '#74d8ff' : '#ff846c', amount);
+        }
       }
       // 병력이 겹쳐도 적장과 조작 병사의 표식이 묻히지 않게 그리는 순서를 나눈다.
       const drawMarker = u => {

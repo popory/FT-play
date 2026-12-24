@@ -3,6 +3,96 @@
   const lineOf = team => (team === 'ally' ? '#eaf4ff' : '#ffd0bf');
   const ring = (ctx, x, y, rx, ry = rx) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); };
 
+  // 부대 색과 밝은 반사광으로 그린다. 모양만 보아도 네 명령을 구분할 수 있다.
+  const orders = {
+    charge: [
+      '      +      ',
+      '     +++     ',
+      '    +++##    ',
+      '   +++####   ',
+      '  +++######  ',
+      ' ++######### ',
+      '+############',
+      '    +####    ',
+      '    +####    ',
+      '    +####    ',
+      '    #####    '
+    ],
+    gather: [
+      ' #         # ',
+      ' +#       #+ ',
+      ' +##     ##+ ',
+      ' +###   ###+ ',
+      ' +#### ####+ ',
+      ' +###   ###+ ',
+      ' +##     ##+ ',
+      ' +#       #+ ',
+      ' #         # '
+    ],
+    hold: [
+      ' +++++++++++ ',
+      ' +########## ',
+      ' +####+##### ',
+      ' +###+++#### ',
+      ' +####+##### ',
+      ' +########## ',
+      '  +########  ',
+      '  +########  ',
+      '   +######   ',
+      '    +####    ',
+      '      #      '
+    ],
+    retreat: [
+      '++         ++',
+      '##++     ++##',
+      '####++ ++####',
+      '  ####+####  ',
+      '    #####    ',
+      '++    #    ++',
+      '##++     ++##',
+      '####++ ++####',
+      '  ####+####  ',
+      '    #####    ',
+      '      #      '
+    ]
+  };
+  const emblems = new Map();
+  function emblem(name, color) {
+    const key = name + color;
+    if (!emblems.has(key)) {
+      const img = FT.Sprites.canvas(15, 13), g = img.getContext('2d');
+      const rows = orders[name], top = (img.height - rows.length) / 2;
+      // 외곽선을 먼저 둘러 밝은 풀밭과 어두운 물가에서 같은 색으로 읽히게 한다.
+      for (const edge of [true, false]) {
+        rows.forEach((row, y) => {
+          for (let x = 0; x < row.length; x++) {
+            if (row[x] === ' ') continue;
+            if (edge) {
+              g.fillStyle = '#26213a';
+              g.fillRect(x, y + top - 1, 3, 3);
+            } else {
+              g.fillStyle = row[x] === '+' ? '#fff5d6' : color;
+              g.fillRect(x + 1, y + top, 1, 1);
+            }
+          }
+        });
+      }
+      emblems.set(key, img);
+    }
+    return emblems.get(key);
+  }
+
+  // 앞줄의 얼굴과 겹칠 때만 옆으로 뺀다. 표식이 흔들리지 않도록 처음 정한 쪽을 유지한다.
+  function markOffset(b, u, y) {
+    const side = u.x < b.controlled.x ? -20 : 20;
+    for (const dx of [0, side, -side]) {
+      const blocked = b.allies.some(a => !a.dead && a !== u &&
+        Math.abs(a.x - u.x - dx) < 18 && y > a.y - (a === b.controlled || a.isHero ? 58 : 40) && y < a.y + 4);
+      if (!blocked) return dx;
+    }
+    return 0;
+  }
+
   // 효과 종류별 그리기. p는 0에서 1까지 지나간 정도, r은 렌더러다. 투명도는 1 - p²으로 맞춰진 채 넘어온다.
   const DRAW = {
     num(ctx, f, p, r) {
@@ -61,10 +151,21 @@
       ctx.fillRect(f.unit.x - w / 2, f.unit.y - 86, w, 88);
       ring(ctx, f.unit.x, f.unit.y + 1, 16, 8); ctx.fill();
     },
-    mark(ctx, f, p) {
-      const x = f.unit.x, y = f.unit.y - 45 + (f.still ? 0 : f.dir * p * 8), d = f.dir * 4;
-      ctx.fillStyle = f.color;
-      ctx.beginPath(); ctx.moveTo(x - 6, y - d); ctx.lineTo(x + 6, y - d); ctx.lineTo(x, y + d); ctx.fill();
+    mark(ctx, f, p, r) {
+      const u = f.unit, name = r.b.orders[u.squad].name;
+      const lift = name === 'retreat' ? 8 * (1 - p) : name === 'charge' ? 8 * p : 3;
+      const y = u.y - Math.round(37 * (u.type.scale || 1)) - (u.isHero ? 23 : 9) - lift;
+      const dx = f.offset ??= markOffset(r.b, u, y);
+      const left = Math.round(u.x) + dx, top = Math.round(y);
+      if (dx) {
+        const step = Math.sign(dx);
+        for (let i = 1; i <= 2; i++) {
+          const x = left - step * (4 + 3 * i), y0 = top + 4 + 3 * i;
+          ctx.fillStyle = '#26213a'; ctx.fillRect(x - 1, y0 - 1, 4, 4);
+          ctx.fillStyle = f.color; ctx.fillRect(x, y0, 2, 2);
+        }
+      }
+      ctx.drawImage(emblem(name, f.color), left - 7, top - 6);
     }
   };
 
@@ -93,9 +194,17 @@
 
   FT.extend(FT.Renderer, class {
     drawFx(ctx, dt) {
+      // 일시정지 중 연달아 지시해도 각 병사에게는 마지막 명령 표식만 남긴다.
+      let marks, latest;
+      for (const f of this.fx) {
+        if (f.kind === 'ping') latest = f;
+        if (f.kind !== 'mark') continue;
+        if (!marks) marks = new Map();
+        marks.set(f.unit, f);
+      }
+      if (marks) this.fx = this.fx.filter(f => f.kind !== 'mark' ||
+        (!f.unit.dead && f.unit !== this.b.controlled && marks.get(f.unit) === f));
       // 일시정지 중에는 시간이 흐르지 않으므로 이전 병사의 전환 고리는 즉시 지운다.
-      let latest;
-      for (const f of this.fx) if (f.kind === 'ping') latest = f;
       if (latest) {
         const current = latest.unit === this.b.controlled && !latest.unit.dead;
         this.fx = this.fx.filter(f => f.kind !== 'ping' || (current && f === latest));

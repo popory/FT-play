@@ -7,20 +7,51 @@
     drawPointer(ctx) {
       const b = this.b, goal = FT.GOALS[b.goal.kind], t = goal.focus && goal.focus(b);
       if (!t) return;
-      const v = this.view, cx = v.x + this.viewW / 2, cy = v.y + this.viewH / 2;
-      const dx = t.x - cx, dy = t.y - cy;
-      const scale = this.viewH / window.innerHeight;
-      const blocked = (x, y, margin) => this.panels.some(box =>
-        x >= box.left * scale - margin && x <= box.right * scale + margin &&
-        y >= box.top * scale - margin && y <= box.bottom * scale + margin);
-      const hw = this.viewW / 2, hh = this.viewH / 2;
-      if (Math.abs(dx) < hw - 10 && Math.abs(dy) < hh - 10 && !blocked(dx + hw, dy + hh, 5)) return;
-      // 패널이 커져도 화살표와 글자가 드러나는 가장 바깥 지점을 고른다.
-      const a = Math.atan2(dy, dx), ux = Math.cos(a), uy = Math.sin(a);
-      let k = Math.min((hw - 24) / Math.abs(ux), (hh - 24) / Math.abs(uy));
-      while (k > 50 && (blocked(hw + ux * k, hh + uy * k, 20) ||
-        blocked(hw + ux * (k - 24), hh + uy * (k - 18), 14))) k -= 6;
-      const x = cx + ux * k, y = cy + uy * k;
+      const v = this.view, w = this.viewW, h = this.viewH, scale = h / window.innerHeight;
+      const panel = (x, y, m) => this.panels.some(p => p.width && p.height &&
+        x >= p.left * scale - m && x <= p.right * scale + m &&
+        y >= p.top * scale - m && y <= p.bottom * scale + m);
+      const tx = t.x - v.x, ty = t.y - v.y;
+      if (tx > 10 && tx < w - 10 && ty > 10 && ty < h - 10 && !panel(tx, ty, 5)) return;
+
+      // 전장 끝이나 조작 교대 중에는 병사와 화면 중심이 다르다.
+      const cx = b.controlled.x - v.x, cy = b.controlled.y - v.y;
+      const dx = tx - cx, dy = ty - cy, distance = Math.hypot(dx, dy);
+      if (!distance) return;
+      const ux = dx / distance, uy = dy / distance, a = Math.atan2(dy, dx);
+      const clear = (x, y, m) => x >= m && x <= w - m && y >= m && y <= h - m &&
+        !panel(x, y, m) && (Math.abs(x - cx) > 18 + m || y < cy - 55 - m || y > cy + 7 + m);
+
+      // 병사와 목표를 잇는 선에서 가장 바깥 자리를 찾고, 좁으면 방향을 유지한 채 옆으로 비킨다.
+      const locate = (ox, oy, limit, min) => {
+        const edgeX = ux ? ((ux > 0 ? w - 22 : 22) - ox) / ux : Infinity;
+        const edgeY = uy ? ((uy > 0 ? h - 22 : 22) - oy) / uy : Infinity;
+        for (let d = Math.min(limit, edgeX, edgeY); d >= min; d -= 8) {
+          const x = ox + ux * d, y = oy + uy * d;
+          if (clear(x, y, 19) && clear(x - ux * 24, y - uy * 18, 14)) return { x, y, d };
+        }
+      };
+      let spot;
+      if (cx >= 0 && cx <= w && cy >= 0 && cy <= h) {
+        let near;
+        for (const offset of [0, 24, -24, 48, -48, 72, -72, 96, -96]) {
+          const candidate = locate(cx - offset * uy, cy + offset * ux, distance, -48);
+          if (!candidate) continue;
+          if (candidate.d >= 0) { spot = candidate; break; }
+          // 목표 쪽이 패널로 꽉 찼다면 병사 곁에서 최소한만 물러난다.
+          if (!near || candidate.d > near.d) near = candidate;
+        }
+        spot ??= near;
+      }
+      // 지휘판 바로 앞이나 카메라가 병사에게 도착하기 전에는 화면 안쪽에서 빈자리를 찾는다.
+      if (!spot) {
+        for (const offset of [0, 44, -44, 88, -88]) {
+          spot = locate(w / 2 - offset * uy, h / 2 + offset * ux, Infinity, -80);
+          if (spot) break;
+        }
+      }
+      if (!spot) return;
+      const x = v.x + spot.x, y = v.y + spot.y;
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(a);
@@ -28,8 +59,10 @@
       ctx.beginPath(); ctx.moveTo(17, 0); ctx.lineTo(-9, -12); ctx.lineTo(-4, 0); ctx.lineTo(-9, 12); ctx.fill();
       ctx.fillStyle = b.goal.kind === 'slay' ? ENEMY_COLOR : '#ffd95a';
       ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.lineTo(-6, 8); ctx.fill();
+      ctx.fillStyle = b.goal.kind === 'slay' ? '#ffaf8a' : '#fff2b1';
+      ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.fill();
       ctx.restore();
-      this.label(ctx, b.goal.kind === 'slay' ? '적장' : b.goal.kind === 'defend' ? '군기' : '목표', x - Math.cos(a) * 24, y - Math.sin(a) * 18, 10, '#fff3c4');
+      this.label(ctx, b.goal.kind === 'slay' ? '적장' : b.goal.kind === 'defend' ? '군기' : '목표', x - ux * 24, y - uy * 18, 10, '#fff3c4');
     }
 
     drawMinimap() {

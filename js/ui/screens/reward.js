@@ -10,7 +10,19 @@
 
     reward(run, picked) {
       const { cards, picks } = run.reward;
-      $('reward-sub').textContent = picks > 1 ? `어려운 전장을 돌파했습니다. 3개 중 ${picks}개를 고르세요.` : '3개 중 1개를 고르세요.';
+      const sub = $('reward-sub'), take = $('take');
+      const left = picks - picked.length;
+      // 신병 자리를 배정하고 카드를 교체하는 순서대로 번호를 보여 준다.
+      const chosen = picked.map(i => `${i + 1}번`).join(' · ');
+      sub.setAttribute('aria-live', 'polite');
+      if (!picked.length) sub.textContent = `카드 ${cards.length}장 중 ${picks}장을 고르세요.`;
+      else if (left) sub.textContent = `${chosen} 선택 · ${left}장 더 고르세요.`;
+      else if (picks > 1 && cards.length === picks + 1) {
+        const other = cards.findIndex((_, i) => !picked.includes(i));
+        sub.textContent = `${other + 1}번을 고르면 ${picked[0] + 1}번이 빠집니다.`;
+      } else sub.textContent = `${chosen} 선택 · 다시 누르면 취소됩니다.`;
+      take.disabled = left > 0;
+      take.textContent = left ? `받기 (${picked.length}/${picks})` : `${chosen} 받기`;
       redraw($('reward-cards'), cards.map((c, i) => {
         const on = picked.includes(i), head = kind => `<span class="kind">${kind}</span>`;
         const open = `<button class="pick" data-kind="${c.kind}" data-act="pick" data-arg="${i}" data-focus="r${i}" data-key="${i + 1}" aria-pressed="${on}">`;
@@ -30,7 +42,6 @@
           <span class="desc">${c.members.map(m => `${m.name} (${FT.CONFIG.personality[m.personality].name})`).join(', ')}
           ${over > 0 ? `<br>빈자리가 모자라 ${over}명은 금화 ${over * FT.CONFIG.run.noRoomGold}으로 받습니다.` : ''}</span></button>`;
       }).join(''));
-      $('take').disabled = picked.length < picks;
       if ($('reward').hidden) this.show('reward');
     }
   });

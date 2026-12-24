@@ -2,6 +2,49 @@
 (function () {
   const { SQUAD_COLOR, ENEMY_COLOR } = FT;
 
+  // 전장 깃발과 같은 방패와 꺾쇠를 쓴다. 축소한 미니맵에서도 윤곽이 남도록 굵은 도트로 만든다.
+  const badges = {};
+  function goalBadge(kind) {
+    if (badges[kind]) return badges[kind];
+    const defend = kind === 'defend';
+    const colors = ['#211c30', defend ? '#34649b' : '#ae5728', defend ? '#8ddaff' : '#ffcd59', '#fff6dd'];
+    const rows = defend ? [
+      '00000000000',
+      '02222222220',
+      '02333333310',
+      '02311211310',
+      '02311211310',
+      '02311211310',
+      ' 023121310 ',
+      ' 023323310 ',
+      '  0223210  ',
+      '   02210   ',
+      '    000    '
+    ] : [
+      '00000000000',
+      '02222222220',
+      '02233211220',
+      '02213311220',
+      '02211331220',
+      '02211133220',
+      '02211331220',
+      '02213311220',
+      '02233211220',
+      '01111111110',
+      '00000000000'
+    ];
+    const img = FT.Sprites.canvas(33, 33), g = img.getContext('2d');
+    rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] === ' ') continue;
+        g.fillStyle = colors[row[x]];
+        g.fillRect(x * 3, y * 3, 3, 3);
+      }
+    });
+    badges[kind] = img;
+    return img;
+  }
+
   FT.extend(FT.Renderer, class {
     // 목표가 화면 밖에 있으면 가장자리에 방향을 표시한다.
     drawPointer(ctx) {
@@ -65,16 +108,43 @@
       this.label(ctx, b.goal.kind === 'slay' ? '적장' : b.goal.kind === 'defend' ? '군기' : '목표', x - ux * 24, y - uy * 18, 10, '#fff3c4');
     }
 
+    drawMiniGoal(g, s) {
+      const b = this.b, z = b.goal, r = FT.GOALS[z.kind].radius * s;
+      const x = z.x * s, y = z.y * s, defend = z.kind === 'defend';
+      const ring = (color, width, amount = 1) => {
+        g.strokeStyle = color;
+        g.lineWidth = width;
+        g.beginPath(); g.arc(x, y, r, -Math.PI / 2, Math.PI * (2 * amount - 0.5)); g.stroke();
+      };
+      ring('#211c30', 9);
+      ring(defend ? '#8ddaff' : '#ffdc72', 5);
+      // 군기를 빼앗긴 만큼만 전장과 같은 방향으로 채운다. 수복 때는 같은 호가 줄어든다.
+      if (defend && b.capture > 0) ring('#ff7863', 6, Math.min(1, b.capture / FT.CONFIG.goals.defend.captureTime));
+      // 지형 거점을 가리지 않는 쪽에 문양을 둔다. 병사가 이동해도 자리는 바뀌지 않는다.
+      const img = goalBadge(z.kind), size = img.width, gap = r + 4;
+      const cx = x - size / 2, cy = y - size / 2;
+      const spaces = [[cx, y - gap - size], [cx, y + gap], [x - gap - size, cy], [x + gap, cy]];
+      for (const [dx, dy] of spaces) {
+        const left = Math.round(dx), top = Math.round(dy);
+        if (left < 1 || top < 1 || left + size >= this.mini.width || top + size >= this.mini.height) continue;
+        const blocked = b.points.some(p => {
+          const px = p.x * s, py = p.y * s;
+          const nearX = FT.clamp(px, left, left + size), nearY = FT.clamp(py, top, top + size);
+          return Math.hypot(px - nearX, py - nearY) < p.radius * s + 4;
+        });
+        if (!blocked) {
+          g.drawImage(img, left, top);
+          break;
+        }
+      }
+    }
+
     drawMinimap() {
       const g = this.miniCtx, b = this.b;
       const s = this.mini.width / b.map.width;
       g.drawImage(this.miniBase, 0, 0);
       g.fillStyle = 'rgba(15,12,20,.25)';
       g.fillRect(0, 0, this.mini.width, this.mini.height);
-      if (FT.GOALS[b.goal.kind].radius) {
-        g.strokeStyle = '#ffd95a'; g.lineWidth = 3;
-        g.beginPath(); g.arc(b.goal.x * s, b.goal.y * s, FT.GOALS[b.goal.kind].radius * s, 0, 7); g.stroke();
-      }
       for (const p of b.points) {
         const x = Math.round(p.x * s), y = Math.round(p.y * s), r = Math.round(p.radius * s);
         const ring = (radius, width, color, amount = 1) => {
@@ -91,6 +161,7 @@
           ring(r - 4, 3, p.meter > 0 ? '#74d8ff' : '#ff846c', amount);
         }
       }
+      if (FT.GOALS[b.goal.kind].radius) this.drawMiniGoal(g, s);
       // 병력이 겹쳐도 적장과 조작 병사의 표식이 묻히지 않게 그리는 순서를 나눈다.
       const drawMarker = u => {
         if (u.hidden && u.team === 'enemy') return;

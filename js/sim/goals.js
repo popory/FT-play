@@ -3,6 +3,29 @@
   const G = FT.CONFIG.goals;
   const inZone = (b, u, r) => Math.hypot(u.x - b.goal.x, u.y - b.goal.y) < r;
 
+  // 목표판과 점령 시간 판정에서 같은 범위와 진영 구분을 쓴다.
+  function flagState(b) {
+    let ally = false, enemy = false;
+    for (const u of b.units) {
+      if (!inZone(b, u, G.defend.radius)) continue;
+      if (u.team === 'ally') ally = true;
+      else enemy = true;
+      if (ally && enemy) return 'both';
+    }
+    return ally ? 'ally' : enemy ? 'enemy' : 'empty';
+  }
+
+  function flagAlert(b) {
+    if (b.capture <= 0) return '';
+    // 판정 직전의 반올림으로 수복이나 패배가 끝난 것처럼 보이지 않게 한다.
+    const limit = G.defend.captureTime;
+    const pct = b.capture >= limit ? 100 : Math.min(99, Math.max(1, Math.round(b.capture / limit * 100)));
+    const state = flagState(b);
+    if (state === 'enemy') return `적 점령 중 ${pct}%`;
+    const action = state === 'ally' ? '수복 중' : state === 'both' ? '경합 중' : '점령 정지';
+    return `${action} · 적 ${pct}%`;
+  }
+
   FT.GOALS = {
     annihilate: {
       name: '적 전멸',
@@ -30,17 +53,16 @@
       brief: `${G.defend.time}초 동안 군기를 지키면 승리합니다. 군기 주변을 적만 ${G.defend.captureTime}초 동안 차지하면 패배합니다.`,
       radius: G.defend.radius,
       update(b, dt) {
-        let ally = false, enemy = false;
-        for (const u of b.units) if (inZone(b, u, G.defend.radius)) { if (u.team === 'ally') ally = true; else enemy = true; }
-        if (enemy && !ally) b.capture += dt;
-        else if (ally && !enemy) b.capture = Math.max(0, b.capture - dt);
+        const state = flagState(b);
+        if (state === 'enemy') b.capture += dt;
+        else if (state === 'ally') b.capture = Math.max(0, b.capture - dt);
       },
       check: b => (b.capture >= G.defend.captureTime ? 'lost' : b.time >= G.defend.time ? 'won' : null),
       progress(b) {
         const left = Math.max(0, G.defend.time - b.time);
         return {
           text: `${Math.ceil(left)}초 남음`, value: 1 - left / G.defend.time,
-          alert: b.capture > 0 ? `군기를 빼앗기는 중 ${Math.round(b.capture / G.defend.captureTime * 100)}%` : ''
+          alert: flagAlert(b)
         };
       },
       focus: b => b.goal

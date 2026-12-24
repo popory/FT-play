@@ -66,12 +66,47 @@
       const x = Math.round(z.x), y = Math.round(z.y), wave = Math.round(Math.sin(this.clock * 4));
       ctx.fillStyle = 'rgba(15,20,10,.35)';
       ctx.beginPath(); ctx.ellipse(x, y, 9, 4, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = '#1c1622'; ctx.fillRect(x - 2, y - 49, 5, 50);
-      ctx.fillStyle = '#8a5a33'; ctx.fillRect(x - 1, y - 48, 3, 48);
-      ctx.fillStyle = '#1c1622'; ctx.fillRect(x + 2, y - 48, 27, 19);
-      ctx.fillStyle = z.kind === 'defend' ? '#3f86d6' : '#f2c14e';
-      ctx.fillRect(x + 2, y - 47, 13, 17); ctx.fillRect(x + 15, y - 47 + wave, 13, 17);
-      ctx.fillStyle = '#fff6dc'; ctx.fillRect(x + 9, y - 42, 10, 3); ctx.fillRect(x + 12, y - 45, 4, 10);
+      const defend = z.kind === 'defend';
+      const ink = '#362939', cloth = defend ? '#548bc3' : '#dda24d';
+      const light = defend ? '#9bcae4' : '#ffe09b', fold = defend ? '#365c92' : '#ab593b';
+      const dot = (dx, dy, w, h, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(x + dx, y + dy, w, h);
+      };
+      // 깃대는 금속 장식 아래에 한 줄의 밝은 결을 남긴다.
+      dot(-2, -49, 5, 50, ink);
+      dot(-1, -48, 3, 48, '#935f40');
+      dot(-1, -48, 1, 47, '#d39d62');
+      dot(-3, -50, 7, 5, ink);
+      dot(-1, -52, 3, 9, ink);
+      dot(-2, -49, 5, 3, '#d49648');
+      dot(-1, -51, 3, 4, '#ffe1a0');
+      // 깃대 옆의 문양은 고정하고 접힌 끝자락만 두 단계로 펄럭인다.
+      dot(2, -46, 18, 19, ink);
+      dot(3, -45, 16, 17, cloth);
+      dot(3, -45, 16, 1, light);
+      dot(3, -30, 16, 2, fold);
+      dot(18, -45 + wave, 6, 19, ink);
+      dot(19, -44 + wave, 4, 17, fold);
+      const tip = -46 + wave * 2;
+      dot(22, tip, 7, 19, ink);
+      dot(23, tip + 1, 5, 17, cloth);
+      dot(23, tip + 1, 5, 1, light);
+      dot(23, tip + 16, 5, 2, fold);
+      if (defend) {
+        // 방어전은 방패, 돌파전은 앞으로 향한 꺾쇠로 구분한다.
+        dot(6, -42, 10, 7, '#fff1cb');
+        dot(7, -35, 8, 2, '#fff1cb');
+        dot(9, -33, 4, 1, '#fff1cb');
+        dot(8, -40, 6, 4, fold);
+        dot(10, -36, 2, 2, fold);
+        dot(10, -40, 2, 4, light);
+      } else {
+        for (let i = 0; i < 5; i++) {
+          dot(6 + i, -42 + i, 4, 10 - 2 * i, '#fff1cb');
+          dot(10 + i, -42 + i, 3, 10 - 2 * i, fold);
+        }
+      }
     }
 
     drawHoldSpots(ctx) {

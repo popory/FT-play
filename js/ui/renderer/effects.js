@@ -93,11 +93,45 @@
     return 0;
   }
 
+  // 피해와 치유 숫자는 처음 뜰 때만 빈 칸을 찾는다. 같은 속도로 떠올라 앞선 숫자를 따라잡지 않는다.
+  const slots = [[0, 0], [0, 1], [1, 0], [-1, 0], [1, 1], [-1, 1], [0, 2], [1, 2], [-1, 2]];
+  const rise = f => Math.round(f.t * 20);
+  function numberSpot(r, f, text) {
+    const lead = r.b.controlled, side = f.x < lead.x ? -1 : 1;
+    const half = Math.ceil(text.length * (f.flank ? 4.5 : 4)) + 2;
+    const step = Math.max(24, half * 2 + 2);
+    // 위쪽 여백이 모자라면 발밑에서 시작한다. 화면 밖의 피격은 안으로 끌어오지 않는다.
+    const below = f.y - 15 < r.view.y + 26;
+    if (f.y + 34 < r.view.y || f.x < r.view.x || f.x > r.view.x + r.viewW) return { x: f.x, y: f.y - 15, half };
+    const nearby = r.fx.filter(a => a.spot && a.t < a.dur && Math.abs(a.x - f.x) < 100 && Math.abs(a.y - f.y) < 150);
+    let best, cost = Infinity;
+    for (const [column, row] of slots) {
+      const x = Math.round(f.x) + column * side * step;
+      const y = Math.round(f.y) + (below ? 68 + row * 17 : -15 - row * 17);
+      // 조작 캐릭터의 금색 표식을 피하고, 빈자리가 없으면 겹침이 가장 적은 곳을 택한다.
+      let score = 0;
+      if (y < r.view.y + 26 || x - half < r.view.x || x + half > r.view.x + r.viewW) score += 10;
+      if (Math.abs(x - lead.x) < half + 12 && y > lead.y - 61 && y < lead.y - 6) score += 4;
+      for (const a of nearby) {
+        if (Math.abs(x - a.spot.x) < half + a.spot.half && Math.abs(y - rise(f) - a.spot.y + rise(a)) < 16) score++;
+      }
+      if (score < cost) { best = { x, y, half }; cost = score; }
+      if (!score) break;
+    }
+    return best;
+  }
+
   // 효과 종류별 그리기. p는 0에서 1까지 지나간 정도, r은 렌더러다. 투명도는 1 - p²으로 맞춰진 채 넘어온다.
   const DRAW = {
     num(ctx, f, p, r) {
       const color = f.color || (f.team === 'ally' ? '#ff8a7a' : f.flank ? '#ffd95a' : '#ffffff');
-      r.label(ctx, f.text + (f.flank ? '!' : ''), f.x, f.y - 16 * (1 - (1 - p) ** 2), f.flank ? 13 : 10, color);
+      const text = f.text + (f.flank ? '!' : '');
+      if (f.team || f.text.startsWith('+')) {
+        const spot = f.spot ??= numberSpot(r, f, text);
+        r.label(ctx, text, spot.x, spot.y - rise(f), f.flank ? 13 : 11, color);
+      } else {
+        r.label(ctx, text, f.x, f.y - 16 * (1 - (1 - p) ** 2), 10, color);
+      }
     },
     shout(ctx, f, p, r) {
       const up = f.unit === r.b.controlled ? 62 : 46; // 조작 캐릭터는 머리 위 화살표보다 높이 띄운다

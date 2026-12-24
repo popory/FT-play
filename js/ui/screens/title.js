@@ -44,13 +44,20 @@
           <span class="faces">${p.members.map(m => Icons.portrait(m.type)).join('')}</span>
           <span><b>${p.name}</b><i>${open ? p.desc : lock.need}</i></span>${!open ? Icons.mark('lock') : party === id ? Icons.mark('check') : Icons.mark('next')}</button>`;
       }).join(''));
-      $('title-unlock-count').textContent = `${meta.done.length} / ${FT.UNLOCKS.length}`;
+      // 작은 화면에서는 타이틀의 해금 수가 숨겨지므로 도감 제목에도 같은 값을 표시한다.
+      const total = `${meta.done.length} / ${FT.UNLOCKS.length}`;
+      $('title-unlock-count').textContent = total;
+      $('collection-heading').innerHTML = `해금 도감 <small>${total}</small>`;
       $('title-unlocks').innerHTML = FT.UNLOCKS.map(u => {
         const open = meta.done.includes(u.id);
         const name = (u.kind === 'unit' ? FT.UNIT_TYPES : u.kind === 'party' ? FT.PARTIES : FT.RELICS)[u.ref].name;
-        const now = Math.min(meta.stats[u.stat], u.at);
+        const now = FT.clamp(meta.stats[u.stat], 0, u.at);
         const art = u.kind === 'relic' ? Icons.img(u.ref) : Icons.portrait(u.kind === 'unit' ? u.ref : FT.PARTIES[u.ref].members[1].type);
-        return `<li class="${open ? 'open' : ''}">${art}<b>${FT.UNLOCK_KINDS[u.kind]} ${name}</b><span>${open ? '해금됨' : `${u.need}${u.at > 1 ? ` (${now}/${u.at})` : ''}`}</span></li>`;
+        // 작은 목표는 한 칸이 한 번이다. 누적 처치처럼 큰 목표는 열 칸으로 나눈다.
+        const progress = open ? `${Icons.mark('check')}해금됨` :
+          `<i aria-hidden="true" style="--cells:${Math.min(u.at, 10)};--filled:${now / u.at * 100}%"></i>${now}/${u.at}`;
+        return `<li class="${open ? 'open' : ''}">${art}<b>${FT.UNLOCK_KINDS[u.kind]} ${name}</b>
+          <span class="need">${u.need}</span><span class="unlock-progress">${progress}</span></li>`;
       }).join('');
       this.show('title');
     }

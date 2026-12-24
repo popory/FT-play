@@ -177,4 +177,6 @@
 @media (max-width: 760px) {
   #reward .pick .art { width: 80%; max-width: 58px; }
   #reward .pick .faces { gap: 0; }
+  /* 작은 창에서도 두 초상화가 옆의 신병 이름과 배정을 가리지 않게 한다. */
+  #reward .pick .faces .face:not(:only-child) { width: min(38px, 50%); height: auto; aspect-ratio: 1; }
 }

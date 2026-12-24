@@ -2,15 +2,37 @@
 (function () {
   const { $, Icons, redraw } = FT.ScreenParts;
 
+  // 도감에서 해금 전에도 실제 편성과 강화 전 병과의 능력을 비교할 수 있다.
+  function unlockInfo({ kind, ref }) {
+    if (kind === 'relic') return FT.RELICS[ref].desc;
+    if (kind === 'party') {
+      const { members } = FT.PARTIES[ref];
+      return [1, 2].map(squad => {
+        const names = members.filter(m => m.squad === squad).map(m => FT.UNIT_TYPES[m.type].name);
+        return `<strong>${squad}군</strong> ${names.join(' · ')}`;
+      }).join('<br>');
+    }
+    const t = FT.UNIT_TYPES[ref];
+    if (t.support === 'heal') return t.spread
+      ? `다친 아군과 그 곁의 아군을 함께 치유해 체력을 ${t.atk}씩 회복합니다.`
+      : `다친 아군 한 명의 체력을 ${t.atk} 회복합니다.`;
+    if (t.support === 'song') return `주변 아군의 공격력을 ${t.songTime}초 동안 ${t.atk}% 높입니다.`;
+    if (t.support === 'ward') return `아군 한 명에게 ${t.wardTime}초 동안 피해 ${t.atk}을 막는 보호막을 씌웁니다.`;
+    if (t.blast) return `기본 공격력 ${t.atk}의 불덩이로 뭉친 적을 한꺼번에 공격합니다.`;
+    return `기본 체력 ${t.hp} · 공격력 ${t.atk} · 방어력 ${t.armor}`;
+  }
+
   FT.extend(FT.Screens, {
     setupTitle() {
+      $('title-unlocks').tabIndex = 0;
       for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = Icons.mark(el.dataset.icon);
       for (const button of $('title').querySelectorAll('[aria-controls]')) {
         const dialog = $(button.getAttribute('aria-controls'));
         button.onclick = () => {
           dialog.showModal();
           dialog.scrollTop = 0;
-          dialog.querySelector('[aria-pressed=true], input[type=range]')?.focus();
+          if (dialog.id === 'collection') $('title-unlocks').scrollTop = 0;
+          dialog.querySelector('[aria-pressed=true], input[type=range], #title-unlocks')?.focus();
         };
         dialog.querySelector('.close').onclick = () => dialog.close();
         dialog.onclick = e => {
@@ -69,7 +91,8 @@
         const progress = open ? `${Icons.mark('check')}해금됨` :
           `<i aria-hidden="true" style="--cells:${Math.min(u.at, 10)};--filled:${now / u.at * 100}%"></i>${now}/${u.at}`;
         return `<li class="${open ? 'open' : ''}">${art}<b>${FT.UNLOCK_KINDS[u.kind]} ${name}</b>
-          <span class="need">${u.need}</span><span class="unlock-progress">${progress}</span></li>`;
+          <span class="need">${u.need}</span><span class="unlock-progress">${progress}</span>
+          <div class="unlock-info">${unlockInfo(u)}</div></li>`;
       }).join('');
       this.show('title');
     }

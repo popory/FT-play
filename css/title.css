@@ -116,7 +116,20 @@
   background: #f5dfb6; box-shadow: inset 0 0 0 1px #aa763e66; border-radius: 4px; padding: 0 6px;
 }
 #title-unlocks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0; list-style: none; text-align: left; }
+/* 긴 도감에서도 닫기와 해금 수는 고정하고 목록만 움직인다. */
+#collection[open] { display: flex; flex-direction: column; }
+#title-unlocks {
+  margin: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  scrollbar-color: #aa8c5a transparent; outline-offset: 2px;
+}
+#title-unlocks .unlock-info {
+  grid-column: 1 / -1; align-self: start; margin-top: 6px; padding-top: 5px;
+  border-top: 1px solid var(--line); font-size: 12px; line-height: 1.55;
+  word-break: keep-all; text-wrap: pretty; color: var(--dim);
+}
+#title-unlocks .unlock-info strong { color: var(--pine); margin-right: 4px; }
 #title-unlocks li {
+  grid-template-rows: auto auto 1fr;
   display: grid; grid-template-columns: 42px minmax(0, 1fr) 64px;
   align-items: center; background: #ffffff09; padding: 9px 10px;
 }

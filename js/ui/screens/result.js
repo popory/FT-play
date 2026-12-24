@@ -4,7 +4,29 @@
 
   // 받침이 있으면 앞, 없으면 뒤의 조사를 붙인다. 예: 로웬이, 미라가
   const josa = (word, [a, b]) => word + ((word.charCodeAt(word.length - 1) - 0xac00) % 28 ? a : b);
-  const lossReason = b => (b.hero.dead ? `영웅 ${josa(b.hero.name, ['이', '가'])} 쓰러졌습니다.` : '군기를 빼앗겼습니다.');
+
+  // 패배 순간의 목표 진행도와 다음에 시도할 행동을 함께 보여 준다.
+  function lossHint(b) {
+    const goal = FT.GOALS[b.goal.kind];
+    if (b.goal.kind === 'defend') {
+      const time = goal.progress(b).text;
+      return [time, b.hero.dead ? '군기 근처에서 싸우고 포위되기 전에 구르세요.'
+        : '군기 주변에 아군이 한 명이라도 있으면 적의 점령이 멈춥니다.'];
+    }
+    if (b.goal.kind === 'breakthrough') {
+      const { here } = goal.count(b);
+      return [`병사 도착 ${here}명`, '집결로 병사를 모아 영웅과 함께 깃발로 이동하세요.'];
+    }
+    if (b.goal.kind === 'slay') {
+      const target = b.targets[0];
+      if (target.dead) return ['적장 처치', '적장을 쓰러뜨린 순간에도 영웅이 살아 있어야 합니다.'];
+      return [`적장 체력 ${Math.ceil(goal.progress(b).value * 100)}%`,
+        target.type.tip?.match(/^[^.]+\./)?.[0] || '부하를 건너뛰고 적장만 쓰러뜨려도 승리합니다.'];
+    }
+    const left = b.enemiesLeft();
+    if (!left) return ['적 전멸', '마지막 적을 쓰러뜨릴 때까지 영웅을 지켜야 합니다.'];
+    return [`남은 적 ${left}명`, '포위되면 회전베기로 틈을 만들고 굴러서 빠져나오세요.'];
+  }
 
   // 원정이 두 전투 이상이면 기존 명부 안에서 전장별 기록과 마지막 전투의 개인 전적을 구분한다.
   function expedition(history) {
@@ -66,7 +88,15 @@
       $('over-track').innerHTML = track(run.stage, won);
       $('over-emblem').innerHTML = Icons.mark(won ? 'crown' : 'charge');
       $('over-title').textContent = won ? '모든 전장을 돌파했습니다' : `스테이지 ${run.stage}에서 패배`;
-      $('over-sub').textContent = won ? `${josa(b.targets[0].name, ['을', '를'])} 쓰러뜨리고 약탈단을 무너뜨렸습니다.` : lossReason(b);
+      const sub = $('over-sub');
+      if (won) sub.textContent = `${josa(b.targets[0].name, ['을', '를'])} 쓰러뜨리고 약탈단을 무너뜨렸습니다.`;
+      else {
+        const [progress, hint] = lossHint(b);
+        const cause = b.hero.dead ? `영웅 ${b.hero.name} 전사` : '군기 함락';
+        const summary = document.createElement('strong');
+        summary.textContent = `${cause} · ${progress}`;
+        sub.replaceChildren(summary, document.createElement('br'), hint);
+      }
       $('over-rows').innerHTML = rows([
         ['돌파한 스테이지', `${H.filter(r => r.won).length} / ${FT.LAST_STAGE}`],
         ['마지막 부대', Object.entries(count).map(([t, n]) => `${typeName(t)} ${n}`).join(', ')],

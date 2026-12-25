@@ -52,7 +52,10 @@
 
   G.releaseKeys = () => {
     held.clear(); pending = null;
-    if (G.journal) G.journal.rollAim = null;
+    if (G.journal) {
+      G.journal.rollAim = null;
+      G.journal.moveTap = null;
+    }
   };
   G.readKeys = function () {
     const { input, controlled } = G.battle, tap = currentTap();
@@ -85,7 +88,16 @@
     if (MOVE[code] || code === 'Space' || code === 'Tab') e.preventDefault();
     if (e.repeat) return;
     if (COMMANDS[code]) COMMANDS[code](e);
-    else if (G.mode === 'playing') { if (ACTIONS[code]) ACTIONS[code](); else held.add(code); }
+    else if (G.mode === 'playing') {
+      if (ACTIONS[code]) ACTIONS[code]();
+      else if (MOVE[code]) {
+        held.add(code);
+        // 두 입력 확인 사이에 키를 떼더라도 마지막으로 누른 방향 조합은 남긴다.
+        const tap = {};
+        readDirection(tap);
+        G.journal.moveTap = tap;
+      }
+    }
   }
 
   G.bindKeys = function () {

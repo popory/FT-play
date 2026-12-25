@@ -174,12 +174,7 @@
       ctx.lineWidth = 7 * (1 - p) + 1;
       ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.45 + p * 0.55), p * 9, p * 9 + 4.6); ctx.stroke();
     },
-    blast(ctx, f, p) {
-      ctx.fillStyle = '#ff9b3d';
-      ctx.globalAlpha *= 0.5;
-      ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.4 + p * 0.6), 0, 7); ctx.fill();
-      ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 3 * (1 - p) + 0.5; ctx.stroke();
-    },
+    blast,
     wave(ctx, f, p) {
       const r = f.r * (0.1 + p * 0.9);
       ctx.globalAlpha *= 0.7;
@@ -285,6 +280,68 @@
     ctx.drawImage(img, 0, -Math.floor(img.height / 2));
     ctx.restore();
   }
+
+  // 불덩이와 불씨 항아리는 터지는 순간 전체 범위에 피해를 준다. 가장자리를 먼저 밝히고 중심은 비운다.
+  const bursts = new Map();
+  const flame = [
+    '....1..',
+    '...12..',
+    '.1.12..',
+    '.21221.',
+    '1223212',
+    '1233321',
+    '1234321',
+    '.12221.'
+  ];
+  const heat = ['', '#bd5744', '#ed8644', '#ffbf5f', '#fff1ad'];
+
+  function burstFrame(r, frame) {
+    const img = FT.Sprites.canvas(r * 2 + 1, r * 2 + 1), g = img.getContext('2d');
+    g.translate(r, r);
+    // 고리가 불꽃 사이에서 끊어지며 사라진다. 화면에 남는 동안 반경은 변하지 않는다.
+    const limit = Math.round(r / Math.SQRT2);
+    for (let y = -limit; y <= limit; y++) {
+      const x = Math.round(Math.sqrt(r * r - y * y));
+      for (const a of [-1, 1]) {
+        if (frame > 1 && (y + r + (a > 0 ? 3 : 0)) % 10 < frame) continue;
+        g.fillStyle = heat[1];
+        g.fillRect(a * x, y, 1, 1);
+        g.fillRect(y, a * x, 1, 1);
+        g.fillStyle = heat[frame < 2 ? 4 : 3];
+        g.fillRect(a * (x - 1), y, 1, 1);
+        g.fillRect(y, a * (x - 1), 1, 1);
+      }
+    }
+    // 번갈아 솟는 불길은 끝부터 흩어지고, 남은 불씨는 위로 떠오른다.
+    const count = Math.round(r / 5);
+    for (let i = 0; i < count; i++) {
+      const angle = (i + 0.2 + 0.12 * Math.sin(i * 4)) * Math.PI * 2 / count;
+      const age = frame + i % 3;
+      const d = r * (0.51 + Math.min(frame, 3) * 0.09 + (i % 3) * 0.039);
+      const x = Math.round(Math.cos(angle) * d), y = Math.round(Math.sin(angle) * d);
+      const size = age < 4 && i % 3 === 1 ? 2 : 1;
+      for (let row = 0; row < flame.length; row++) {
+        for (let col = 0; col < flame[row].length; col++) {
+          const color = heat[flame[row][col]];
+          if (!color || (age > 4 && (row + col * 3 + i) % 5 < age - 4)) continue;
+          g.fillStyle = color;
+          const sway = row < 4 ? (age % 3 - 1) : 0;
+          const dx = (col - 3 + sway) * (i % 2 ? -1 : 1);
+          g.fillRect(x + dx * size, y + (row - 4) * size - Math.max(0, age - 3), size, size);
+        }
+      }
+    }
+    return img;
+  }
+
+  function blast(ctx, f, p) {
+    const r = Math.round(f.r), frame = Math.min(7, Math.floor(p * 8));
+    const key = r * 8 + frame;
+    if (!bursts.has(key)) bursts.set(key, burstFrame(r, frame));
+    // 불씨는 지면에서 4픽셀 위로 띄웠으므로 범위 표시는 지면으로 내린다.
+    ctx.drawImage(bursts.get(key), Math.round(f.x) - r, Math.round(f.y) + 4 - r);
+  }
+
 
   FT.extend(FT.Renderer, class {
     drawFx(ctx, dt) {

@@ -47,6 +47,26 @@
   }
 
 
+  // 회복 효과는 현재 원정의 영웅 최대 체력으로 비교한다. 실제 회복은 잃은 체력까지만 가능하다.
+  function recoveryText(run, id) {
+    if (id !== 'charm' && id !== 'chalice' && id !== 'leech') return '';
+    const hero = run.party.find(m => m.type === 'hero');
+    if (!hero) return '';
+    const hp = run.typeOf(hero).hp;
+    if (id === 'charm') {
+      const { count, hp: share } = FT.RELICS.charm;
+      return `전투당 총 ${count}회, 치명상을 막고 체력 ${Math.round(share * 100)}%로 버팁니다. 같은 대상도 다시 보호합니다.<span class="skill-link">영웅 체력 ${Math.round(hp * share)} · 지원병 제외</span>`;
+    }
+    if (id === 'chalice') {
+      const { desc, heal } = FT.RELICS.chalice;
+      return `${desc}<span class="skill-link">영웅 최대 회복&nbsp;+${Math.round(hp * heal)}</span>`;
+    }
+    // 피의 회전은 한 번 벨 때 맞힌 수를 곱한 뒤 반올림한다. 두 번째 베기는 별도로 판정한다.
+    const skill = FT.SKILLS.leech;
+    const heal = n => Math.round(hp * skill.change.leech * n);
+    return `${skill.desc}<span class="skill-link">1명&nbsp;최대&nbsp;+${heal(1)} · 3명&nbsp;최대&nbsp;+${heal(3)}</span>`;
+  }
+
   // 영입이 끝난 정규 부대와 원정에 남는 강화만 센다. 다음 전투의 지원병과 임시 강화는 미정이다.
   function relicHint(run, id, keep) {
     const type = FT.RELICS[id].needs;
@@ -100,14 +120,14 @@
         if (c.kind === 'relic') {
           const r = FT.RELICS[c.id], text = relicHint(run, c.id, keep);
           const hint = text ? `<span class="skill-link">${text}</span>` : '';
-          return `${open}${Icons.img(c.id)}${head(`유물 · ${r.style}`)}<b>${r.name}</b><span class="desc">${r.desc}${hint}</span></button>`;
+          return `${open}${Icons.img(c.id)}${head(`유물 · ${r.style}`)}<b>${r.name}</b><span class="desc">${recoveryText(run, c.id) || r.desc}${hint}</span></button>`;
         }
         if (c.kind === 'skill') {
           const s = FT.SKILLS[c.id];
           const others = keep.filter(j => j !== i && cards[j].kind === 'skill').map(j => cards[j].id);
           const link = skillLink(c.id, run.skills, others, on);
           const hint = link ? `<span class="skill-link">두 번째 베기 · ${link}</span>` : '';
-          return `${open}${Icons.img('skill')}${head('스킬 강화 · 회전베기')}<b>${s.name}</b><span class="desc">${s.desc}${hint}</span></button>`;
+          return `${open}${Icons.img('skill')}${head('스킬 강화 · 회전베기')}<b>${s.name}</b><span class="desc">${recoveryText(run, c.id) || s.desc}${hint}</span></button>`;
         }
         const preview = previewParty(run, keep.slice(0, keep.indexOf(i)));
         preview.gold = 0; // 카드에는 이 카드에서만 받는 금화를 표시한다.

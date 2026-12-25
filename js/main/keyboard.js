@@ -52,10 +52,9 @@
 
   G.releaseKeys = () => {
     held.clear(); pending = null;
-    if (G.journal) {
-      G.journal.rollAim = null;
-      G.journal.moveTap = null;
-    }
+    // 정지하거나 창을 벗어나면 방향과 함께 아직 실행하지 않은 구르기와 스킬도 취소한다.
+    // 이어하기 계산 중에는 창이 바뀌어도 과거의 입력 기록을 건드리지 않는다.
+    if (G.mode === 'playing') G.journal.cancelActions();
   };
   G.readKeys = function () {
     const { input, controlled } = G.battle, tap = currentTap();

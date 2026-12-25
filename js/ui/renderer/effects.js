@@ -186,11 +186,9 @@
       ring(ctx, f.unit.x, f.unit.y, 44 * (1 - p) + 12, 24 * (1 - p) + 7); ctx.stroke();
     },
     beam(ctx, f, p) {
-      const w = 18 * (1 - p) + 1;
-      ctx.fillStyle = '#ffe9a0';
-      ctx.globalAlpha *= 0.55;
-      ctx.fillRect(f.unit.x - w / 2, f.unit.y - 86, w, 88);
-      ring(ctx, f.unit.x, f.unit.y + 1, 16, 8); ctx.fill();
+      const frame = Math.min(11, Math.floor(p * 12));
+      const img = beams[frame] ??= beamFrame(frame);
+      ctx.drawImage(img, Math.round(f.unit.x) - 20, Math.round(f.unit.y) - 86);
     },
     mark(ctx, f, p, r) {
       const u = f.unit, name = r.b.orders[u.squad].name;
@@ -209,6 +207,45 @@
       ctx.drawImage(emblem(name, f.color), left - 7, top - 6);
     }
   };
+
+  // 소환과 강화가 한꺼번에 일어나도 병사마다 같은 빛줄기를 다시 만들지 않는다.
+  const beams = [];
+  function beamFrame(frame) {
+    const img = FT.Sprites.canvas(41, 97), g = img.getContext('2d');
+    g.translate(20, 86);
+    // 발밑의 체류 시간 고리를 읽을 수 있게 바깥에만 잘린 타원을 그린다.
+    for (let x = -16; x <= 16; x++) {
+      const y = Math.round(8 * Math.sqrt(1 - (x / 16) ** 2));
+      if (Math.abs(x) < 4 || Math.abs(x) === 11) continue;
+      g.fillStyle = '#c98838';
+      g.fillRect(x, 2 + y, 1, 1);
+      g.fillStyle = '#ffe290';
+      g.fillRect(x, 1 + y, 1, 1);
+      if (Math.abs(x) > 12) g.fillRect(x, 1 - y, 1, 1);
+    }
+    // 얼굴과 몸통을 비우고 양쪽 빛줄기에서 밝은 조각이 번갈아 올라간다.
+    for (const sign of [-1, 1]) {
+      for (let i = 0; i < 2; i++) {
+        const x = sign * (12 + i * 4);
+        const delay = (sign > 0 ? 2 : 0) + i * 3;
+        const top = -80 + delay * 6 + frame * 3;
+        g.fillStyle = '#ffdb7940';
+        g.fillRect(x - 1, top, 3, -top);
+        g.fillStyle = '#ffe6a580';
+        g.fillRect(x, top + 6, 1, -top - 6);
+        const age = frame + delay;
+        if (age > 13) continue;
+        const y = -6 - age * 4;
+        g.fillStyle = '#ffd064';
+        g.fillRect(x - 1, y - 1, 3, 3);
+        g.fillStyle = '#fff7d6';
+        const size = age < 2 || age > 10 ? 1 : 2;
+        g.fillRect(x, y - size - 1, 1, size * 2 + 3);
+        g.fillRect(x - size, y, size * 2 + 1, 1);
+      }
+    }
+    return img;
+  }
 
   // 공격 방향만 돌려 쓰도록 오른쪽을 향한 도트 궤적을 만든다.
   const trails = new Map();

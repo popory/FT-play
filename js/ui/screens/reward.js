@@ -1,6 +1,6 @@
 // 전리품 고르기.
 (function () {
-  const { $, Icons, redraw, typeName, levelText } = FT.ScreenParts;
+  const { $, Icons, redraw, typeName } = FT.ScreenParts;
 
   // 공통 회전베기 그림에 덧붙이는 도트 문양. 칼끝과 겹치지 않는 오른쪽 아래를 쓴다.
   const seals = {
@@ -99,12 +99,15 @@
         const start = preview.party.length;
         const lines = c.members.map(m => {
           const gold = preview.gold;
-          const target = preview.join(m) ? `${preview.party.at(-1).squad}군` : `금화 ${preview.gold - gold}`;
-          return `${m.name} (${FT.CONFIG.personality[m.personality].name}) → ${target}`;
+          const squad = preview.join(m) ? preview.party.at(-1).squad : 0;
+          const target = squad ? `${squad}군` : `금화 ${preview.gold - gold}`;
+          return `${m.name} (${FT.CONFIG.personality[m.personality].name}) <span class="recruit-target" data-squad="${squad}">→ ${target}</span>`;
         });
         const kind = !preview.gold ? '신병 영입' : preview.party.length === start
           ? `자리 부족 · 금화 ${preview.gold}` : '자리 부족 · 일부 영입';
-        return `${open}<span class="faces">${c.members.map(m => Icons.portrait(m.type)).join('')}</span>${head(kind)}<b>${c.members.map(m => typeName(m.type) + levelText(m)).join(', ')}</b>
+        const titles = c.members.map(m =>
+          `<span>${typeName(m.type)} <small>레벨 ${m.level || 1}</small></span>`).join(' ');
+        return `${open}<span class="faces">${c.members.map(m => Icons.portrait(m.type)).join('')}</span>${head(kind)}<b class="recruit-title">${titles}</b>
           <span class="desc">${lines.join('<br>')}</span></button>`;
       }).join(''));
       for (const card of $('reward-cards').querySelectorAll('[data-kind="skill"]')) {

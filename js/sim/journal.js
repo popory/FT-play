@@ -3,6 +3,7 @@
 (function () {
   const MOVE = 0, SKILL = 1, ORDER = 2, ROTATE = 3, CONTROL = 4, SUMMON = 5, ROLL = 6;
   const ORDERS = Object.keys(FT.ORDERS);
+  const CANCEL_ACTIONS = 8;
   const moveCode = i => (Math.sign(i.mx) + 1) * 6 + (Math.sign(i.my) + 1) * 2 + (i.attack ? 1 : 0);
 
   FT.Journal = class {
@@ -24,6 +25,7 @@
       if (!natural(tick) || !natural(sum) || !natural(target) || target > 2) return false;
       if (!Array.isArray(log) || log.length % 3) return false;
       const limits = {
+        [CANCEL_ACTIONS]: 0,
         [MOVE]: 17, [SKILL]: 0, [ORDER]: ORDERS.length * 3 - 1, [ROTATE]: 0,
         [CONTROL]: Number.MAX_SAFE_INTEGER, [SUMMON]: 2, [ROLL]: 0,
       };
@@ -43,8 +45,20 @@
     step(dt) {
       const m = moveCode(this.b.input);
       if (m !== this.move) { this.move = m; this.note(MOVE, m); }
+      const before = this.b.controlled;
       this.b.step(dt);
       this.tick++;
+      // 조작 병사가 전사해 영웅으로 돌아오는 경우도 수동 전환과 같다.
+      if (before !== this.b.controlled) this.cancelActions();
+    }
+
+    // 새 조작자에게 이전 병사의 미사용 입력을 넘기지 않는다.
+    // 취소가 기록되지 않은 예전 전투는 당시 입력 순서 그대로 복원한다.
+    cancelActions() {
+      const input = this.b.input;
+      if (!input.skill && !input.roll) return;
+      this.note(CANCEL_ACTIONS);
+      this.apply(CANCEL_ACTIONS);
     }
     skill() { this.note(SKILL); this.b.input.skill = true; }
     roll() { this.note(ROLL); this.b.input.roll = true; }
@@ -56,7 +70,9 @@
     switch(act) {
       const before = this.b.controlled;
       act();
-      if (this.b.controlled !== before) this.note(CONTROL, this.b.controlled.id);
+      if (this.b.controlled === before) return;
+      this.note(CONTROL, this.b.controlled.id);
+      this.cancelActions();
     }
 
     // ── 되살리기 ──
@@ -65,6 +81,7 @@
       if (kind === MOVE) { b.input.mx = Math.floor(v / 6) - 1; b.input.my = Math.floor(v % 6 / 2) - 1; b.input.attack = v % 2 === 1; this.move = v; }
       else if (kind === SKILL) b.input.skill = true;
       else if (kind === ROLL) b.input.roll = true;
+      else if (kind === CANCEL_ACTIONS) b.input.skill = b.input.roll = false;
       else if (kind === ORDER) b.setOrder(ORDERS[Math.floor(v / 3)], v % 3);
       else if (kind === ROTATE) b.rotate();
       else if (kind === SUMMON) b.summon(v);

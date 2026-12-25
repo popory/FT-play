@@ -2,6 +2,60 @@
 (function () {
   const { SQUAD_COLOR, ENEMY_COLOR } = FT;
 
+  // 붉은 원의 안쪽에서 밝은 선이 한 바퀴 돌면 준비가 끝난다.
+  function circleWarning(ctx, r, p) {
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    ctx.clip();
+    ctx.beginPath(); ctx.arc(0, 0, r * p, 0, 2 * Math.PI); ctx.fill();
+    const start = -Math.PI / 2;
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#783938b0';
+    ctx.beginPath(); ctx.arc(0, 0, r - 3, 0, 2 * Math.PI); ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ffdf9b';
+    ctx.beginPath(); ctx.arc(0, 0, r - 3, start, start + p * 2 * Math.PI); ctx.stroke();
+    // 네 방향의 눈금은 원이 일부 가려져도 남은 시간을 가늠하게 한다.
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = '#733638';
+      ctx.fillRect(-4, 1 - r, 8, 5);
+      ctx.fillRect(-2, 6 - r, 4, 2);
+      ctx.fillStyle = p >= i / 4 ? '#ffe6af' : '#ff9680';
+      ctx.fillRect(-3, 2 - r, 6, 2);
+      ctx.fillRect(-1, 4 - r, 2, 2);
+      ctx.rotate(Math.PI / 2);
+    }
+  }
+
+  // 공격 방향을 따라 띠 양쪽의 화살표가 차례로 밝아진다. 중앙은 발밑 표식을 위해 비운다.
+  function lineWarning(ctx, x, length, r, rounded, p) {
+    ctx.beginPath();
+    if (rounded) ctx.roundRect(x, -r, length, 2 * r, r);
+    else ctx.rect(x, -r, length, 2 * r);
+    ctx.fill(); ctx.stroke(); ctx.clip();
+    const front = length * p;
+    ctx.fillRect(x, -r, front, 2 * r);
+    const inset = rounded ? r : 0;
+    const span = length - 2 * inset;
+    const count = Math.floor(span / 56);
+    for (const side of [-1, 1]) {
+      const y = side * (r - 7);
+      ctx.fillStyle = '#783938b0';
+      ctx.fillRect(x + inset, y - 2, span, 4);
+      ctx.fillStyle = '#ffdf9b';
+      ctx.fillRect(x + inset, y - 1, span * p, 2);
+      for (let i = 0; i < count; i++) {
+        const fraction = (i + 0.5) / count;
+        const at = x + inset + fraction * span;
+        for (let pad = 1; pad >= 0; pad--) {
+          ctx.fillStyle = pad ? '#733638' : fraction <= p ? '#ffe6af' : '#ff9680';
+          for (let d = -3; d <= 3; d++) {
+            ctx.fillRect(at + 1 - 2 * Math.abs(d) - pad, y + d * 2 - 1 - pad, 5 + 2 * pad, 2 + 2 * pad);
+          }
+        }
+      }
+    }
+  }
+
   FT.extend(FT.Renderer, class {
     drawField(ctx) {
       ctx.save();
@@ -207,21 +261,17 @@
         ctx.lineWidth = 2;
         if (t.kind === 'circle') {
           const r = move === 'slam' ? t.r + this.b.controlled.r / 2 : t.r;
-          ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
-          ctx.beginPath(); ctx.arc(0, 0, r * p, 0, 7); ctx.fill();
+          circleWarning(ctx, r, p);
         } else if (move === 'charge') {
           // 첫 이동부터 끝 지점까지의 원형 충돌 범위를 잇는다. 장애물에 부딪히면 도중에 멈춘다.
           const r = t.width / 2 + this.b.controlled.r;
           const first = Math.min(t.len, t.owner.type.moves.charge.speed * FT.CONFIG.step);
           const length = t.len - first + 2 * r;
           ctx.rotate(t.angle);
-          ctx.beginPath(); ctx.roundRect(first - r, -r, length, 2 * r, r);
-          ctx.fill(); ctx.stroke(); ctx.clip();
-          ctx.fillRect(first - r, -r, length * p, 2 * r);
+          lineWarning(ctx, first - r, length, r, true, p);
         } else {
           ctx.rotate(t.angle);
-          ctx.fillRect(0, -t.width / 2, t.len, t.width); ctx.strokeRect(0, -t.width / 2, t.len, t.width);
-          ctx.fillRect(0, -t.width / 2, t.len * p, t.width);
+          lineWarning(ctx, 0, t.len, t.width / 2, false, p);
         }
         ctx.restore();
       }

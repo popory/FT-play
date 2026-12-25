@@ -15,6 +15,11 @@
     G.saved = null;
     G.picked = [];
     G.resetCamp();
+    if (s.battle && !FT.Journal.valid(s.battle)) {
+      G.loadStage();
+      G.enterBrief('전투 기록을 읽을 수 없어 이번 전투만 다시 시작합니다.');
+      return;
+    }
     G.loadStage(s.battle);
     if (s.battle) { G.mode = 'loading'; FT.Screens.show('loading'); }
     else if (G.run.phase === 'reward') G.enterReward();
@@ -30,7 +35,8 @@
     if (!done) return;
     if (!journal.intact) { // 게임 수치가 바뀌었으면 결과가 달라지므로 이 전투만 처음부터 한다
       G.loadStage();
-      G.enterBrief('저장한 뒤에 게임이 업데이트되어, 이 전투만 처음부터 다시 시작합니다.');
+      G.enterBrief('저장한 전투와 결과가 달라 이번 전투만 다시 시작합니다.');
+      G.persist();
       return;
     }
     battle.orderTarget = journal.saved.target;

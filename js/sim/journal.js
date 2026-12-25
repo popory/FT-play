@@ -17,6 +17,26 @@
       this.deaths = [];                        // 되살리는 동안 쓰러진 병사. 바닥에 다시 눕히는 데 쓴다
     }
 
+    // 전투 기록만 손상된 경우에도 원정과 출전 부대는 그대로 살린다.
+    static valid(saved) {
+      const { tick, log, target, sum } = saved;
+      const natural = n => Number.isSafeInteger(n) && n >= 0;
+      if (!natural(tick) || !natural(sum) || !natural(target) || target > 2) return false;
+      if (!Array.isArray(log) || log.length % 3) return false;
+      const limits = {
+        [MOVE]: 17, [SKILL]: 0, [ORDER]: ORDERS.length * 3 - 1, [ROTATE]: 0,
+        [CONTROL]: Number.MAX_SAFE_INTEGER, [SUMMON]: 2, [ROLL]: 0,
+      };
+      let previous = 0;
+      for (let i = 0; i < log.length; i += 3) {
+        const time = log[i], kind = log[i + 1], value = log[i + 2];
+        if (!natural(time) || time < previous || time > tick) return false;
+        if (!natural(kind) || !Object.hasOwn(limits, kind) || !natural(value) || value > limits[kind]) return false;
+        previous = time;
+      }
+      return true;
+    }
+
     note(kind, value = 0) { this.log.push(this.tick, kind, value); }
 
     // ── 플레이어의 지시. 전투에 전하면서 기록한다 ──
@@ -56,7 +76,7 @@
       const b = this.b, log = this.log, end = this.saved.tick;
       for (let n = 0; ; n++) {
         while (this.at < log.length && log[this.at] <= this.tick) { this.apply(log[this.at + 1], log[this.at + 2]); this.at += 3; }
-        if (this.tick >= end) return true;
+        if (this.tick >= end || b.status !== 'playing') return true;
         if (n % 8 === 7 && !more()) return false;
         b.step(FT.CONFIG.step);
         this.tick++;
@@ -67,7 +87,7 @@
     get progress() { return this.saved && this.saved.tick ? this.tick / this.saved.tick : 1; }
 
     // 되살린 전투가 저장할 때와 같은가. 게임 수치가 바뀐 뒤에 불러오면 달라질 수 있다.
-    get intact() { return this.digest() === this.saved.sum; }
+    get intact() { return this.tick === this.saved.tick && this.digest() === this.saved.sum; }
     digest() {
       let h = this.tick;
       for (const u of this.b.units) h = FT.hash(h, u.id, Math.round(u.x * 16), Math.round(u.y * 16), Math.round(u.hp * 16));

@@ -15,16 +15,28 @@
     return ally ? 'ally' : enemy ? 'enemy' : 'empty';
   }
 
-  function flagAlert(b) {
+  // 한 틱이라도 남았다면 완료로 보이지 않게 0.1초 단위로 올린다.
+  function tenthsLeft(seconds) {
+    return (Math.max(1, Math.ceil(seconds * 10 - 1e-8)) / 10).toFixed(1);
+  }
+
+  function flagAlert(b, left) {
     if (b.capture <= 0) return '';
-    // 판정 직전의 반올림으로 수복이나 패배가 끝난 것처럼 보이지 않게 한다.
     const limit = G.defend.captureTime;
-    const pct = b.capture >= limit ? 100 : Math.min(99, Math.max(1, Math.round(b.capture / limit * 100)));
+    if (b.capture >= limit) return '군기 함락 · 100%';
+    const pct = Math.min(99, Math.max(1, Math.round(b.capture / limit * 100)));
     const state = flagState(b);
-    if (state === 'enemy') return `적 점령 중 ${pct}%`;
+    // 방어가 먼저 끝나거나 점령이 멈췄을 때는 일어나지 않을 함락과 수복을 예고하지 않는다.
+    if (state === 'enemy') {
+      const remaining = limit - b.capture;
+      if (remaining <= left + 1e-8) return `적 ${pct}% 함락 ${tenthsLeft(remaining)}초`;
+      return `적 점령 중 ${pct}%`;
+    }
+    if (state === 'ally' && b.capture <= left + 1e-8) return `적 ${pct}% 수복 ${tenthsLeft(b.capture)}초`;
     const action = state === 'ally' ? '수복 중' : state === 'both' ? '경합 중' : '점령 정지';
     return `${action} · 적 ${pct}%`;
   }
+
 
   FT.GOALS = {
     annihilate: {
@@ -67,9 +79,11 @@
       check: b => (b.capture >= G.defend.captureTime ? 'lost' : b.time >= G.defend.time ? 'won' : null),
       progress(b) {
         const left = Math.max(0, G.defend.time - b.time);
+        const urgent = b.capture > 0 && left > 0 && left <= G.defend.captureTime;
+        const clock = urgent ? tenthsLeft(left) : Math.ceil(left);
         return {
-          text: `${Math.ceil(left)}초 남음`, value: 1 - left / G.defend.time,
-          alert: flagAlert(b)
+          text: `${clock}초 남음`, value: 1 - left / G.defend.time,
+          alert: flagAlert(b, left)
         };
       },
       focus: b => b.goal

@@ -36,6 +36,26 @@
     }).join('');
   }
 
+  // 이어하기가 실제로 여는 화면을 안내한다. 전투를 재생하지 않고 저장된 입력의 형식만 확인한다.
+  function resumeStep(run, battle) {
+    if (battle) {
+      if (!FT.Journal.valid(battle)) return '이번 전투만 재시작';
+      const { map, goal, boss } = run.option;
+      const objective = boss ? FT.UNIT_TYPES[boss].name : `${FT.MAP_KINDS[map].name} ${FT.GOALS[goal].name}`;
+      return `${objective} · ${FT.clockText(battle.tick * FT.CONFIG.step)}`;
+    }
+    if (run.phase === 'reward') {
+      const { cards, picks } = run.reward || {};
+      if (!Array.isArray(cards) || !Number.isInteger(picks)) return '보상 선택';
+      return `보상 ${cards.length}장 중 ${picks}장 선택`;
+    }
+    if (run.phase === 'camp') {
+      const count = squad => run.party.filter(m => m.squad === squad).length;
+      return `정비 1군 ${count(1)}명, 2군 ${count(2)}명`;
+    }
+    return run.options.length > 1 ? `전장 선택 · ${run.options.length}곳` : '출전 준비';
+  }
+
   FT.extend(FT.Screens, {
     setupTitle() {
       $('title-unlocks').tabIndex = 0;
@@ -63,18 +83,9 @@
       $('title-saved').hidden = !saved;
       if (saved) {
         const { run: r, battle } = saved;
-        // 이어하기에서 여는 화면을 따른다. 보스처럼 후보가 하나면 전장 선택을 건너뛴다.
-        let where;
-        if (battle) {
-          const elapsed = Number.isSafeInteger(battle.tick) && battle.tick >= 0
-            ? ' ' + FT.clockText(battle.tick * FT.CONFIG.step) : '';
-          where = `${FT.MAP_KINDS[r.option.map].name} 전투 중${elapsed}`;
-        } else if (r.phase === 'reward') where = '보상 선택';
-        else if (r.phase === 'camp') where = '정비';
-        else where = r.options.length > 1 ? `전장 선택 · ${r.options.length}곳` : '출전 준비';
         // 전투가 끝나기 전에는 저장 명단이 출전 당시의 인원이다.
         const party = `${FT.PARTIES[r.partyId].name} ${r.party.length}명${battle ? ' 출전' : ''}`;
-        $('saved-where').textContent = `스테이지 ${r.stage}/${FT.LAST_STAGE} · ${where}`;
+        $('saved-where').textContent = `스테이지 ${r.stage}/${FT.LAST_STAGE} · ${resumeStep(r, battle)}`;
         $('saved-what').textContent = `${party} · 유물 ${r.relics.length}개 · 금화 ${r.gold}`;
         $('continue').setAttribute('aria-describedby', 'saved-where saved-what');
       }

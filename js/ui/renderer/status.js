@@ -3,6 +3,36 @@
   const { ENEMY_COLOR } = FT;
   const FONT = 'Galmuri, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
 
+  // 색을 구별하기 어려워도 윤곽이 다른 별빛, 눈송이, 협공 화살표, 모래시계로 읽힌다.
+  const marks = {
+    기절: ['...#...', '...#...', '..#+#..', '##+++##', '..#+#..', '...#...', '...#...'],
+    서리: ['...#...', '#..#..#', '.#.+.#.', '.#+++#.', '.#.+.#.', '#..#..#', '...#...'],
+    포위: ['#.....#', '##...##', '.##.##.', '..+.+..', '.##.##.', '##...##', '#.....#'],
+    탈진: ['.+++++.', '.#...#.', '..#+#..', '...#...', '..#.#..', '.#.+.#.', '.#####.']
+  };
+  const badges = new Map();
+
+  function badgeIcon(text, color) {
+    const key = text + color;
+    if (badges.has(key)) return badges.get(key);
+    const tile = FT.Sprites.canvas(11, 11), g = tile.getContext('2d');
+    g.fillStyle = '#131b30';
+    g.fillRect(1, 0, 9, 11);
+    g.fillRect(0, 1, 11, 9);
+    g.fillStyle = '#36425b';
+    g.fillRect(2, 1, 7, 1);
+    g.fillRect(1, 2, 1, 6);
+    marks[text].forEach((line, y) => {
+      for (let x = 0; x < line.length; x++) {
+        if (line[x] === '.') continue;
+        g.fillStyle = line[x] === '+' ? '#fff7e4' : color;
+        g.fillRect(x + 2, y + 2, 1, 1);
+      }
+    });
+    badges.set(key, tile);
+    return tile;
+  }
+
   FT.extend(FT.Renderer, class {
     // 머리 위 체력·피로 막대와 상태 표시
     drawStatus(ctx, u, x, y) {
@@ -10,7 +40,8 @@
       const scale = u.type.scale || 1, big = scale > 1;
       const top = y - Math.round(37 * scale);
       const hp = u.hp / u.type.hp;
-      if (ally && FT.service(u.member) >= 4) {
+      const veteran = ally && FT.service(u.member) >= 4;
+      if (veteran) {
         ctx.save();
         ctx.translate(x - 14, top + 1);
         ctx.rotate(Math.PI / 4);
@@ -27,17 +58,27 @@
         ctx.fillStyle = !ally ? ENEMY_COLOR : hp > 0.4 ? '#7fd957' : hp > 0.2 ? '#f2b441' : '#ff5b4d';
         ctx.fillRect(x - w / 2, top, w * hp, 2);
         if (ally) {
-          ctx.fillStyle = u.fatigue >= 80 ? '#c77dff' : u.fatigue >= 50 ? '#e0a3ff' : '#7a6a8c';
+          ctx.fillStyle = u.fatigue >= FT.CONFIG.fatigue.exhausted ? '#c77dff' : u.fatigue >= FT.CONFIG.fatigue.tired ? '#e0a3ff' : '#7a6a8c';
           ctx.fillRect(x - w / 2, top + 3, w * u.fatigue / 100, 1);
         }
       }
-      const compact = !mine && !u.type.boss && !u.isHero;
-      let bx = x + (big ? 3 + 10 * scale : 13);
-      const step = compact ? 11 : 22;
-      if (u.stun > 0) { this.badge(ctx, bx, top, '기절', '#ffe890', compact); bx += step; }
-      if (u.chill > 0) { this.badge(ctx, bx, top, '서리', '#94edff', compact); bx += step; }
-      if (u.surrounded) { this.badge(ctx, bx, top, '포위', ally ? '#ff7a79' : '#ffcb65', compact); bx += step; }
-      if (u.fatigue >= 80) this.badge(ctx, bx, top, '탈진', '#daabff', compact);
+      const exhausted = u.fatigue >= FT.CONFIG.fatigue.exhausted;
+      const count = Number(u.stun > 0) + Number(u.chill > 0) + Number(!!u.surrounded) + Number(exhausted);
+      if (count && x >= this.view.x && x < this.view.x + this.viewW) {
+        const compact = !mine && !u.type.boss && !u.isHero;
+        const step = compact ? 12 : 22, width = step * count - 1;
+        const gap = big ? 3 + 10 * scale : 13;
+        // 오른쪽 끝에서는 표식 순서를 유지한 채 훈장이나 우두머리 방패 바깥으로 옮긴다.
+        let bx = x + gap;
+        if (bx + width > this.view.x + this.viewW - 1) {
+          const extra = u.type.boss ? 18 : veteran ? 8 : 0;
+          bx = x - gap - extra - width;
+        }
+        if (u.stun > 0) { this.badge(ctx, bx, top, '기절', '#ffe890', compact); bx += step; }
+        if (u.chill > 0) { this.badge(ctx, bx, top, '서리', '#94edff', compact); bx += step; }
+        if (u.surrounded) { this.badge(ctx, bx, top, '포위', ally ? '#ff7a79' : '#ffcb65', compact); bx += step; }
+        if (exhausted) this.badge(ctx, bx, top, '탈진', '#daabff', compact);
+      }
       if (u.resting && ally && u.state === 'rest' && (u.fatigue > 0 || hp < FT.CONFIG.rest.rear.hpCap)) { // 회복 중
         const p = (this.clock * 1.2 + u.id * 0.37) % 1;
         ctx.globalAlpha = 1 - p;
@@ -74,40 +115,23 @@
 
     // 병력이 몰릴 때 같은 경고가 여러 줄 겹치지 않게 일반 병사는 기호로 표시한다.
     badge(ctx, x, y, text, color, compact) {
+      if (compact) {
+        ctx.drawImage(badgeIcon(text, color), Math.round(x), Math.round(y) - 5);
+        return;
+      }
       ctx.save();
       ctx.translate(Math.round(x), Math.round(y));
-      ctx.fillStyle = '#0d1628';
-      ctx.strokeStyle = color;
-      if (compact) {
-        ctx.fillRect(0, -4, 9, 9);
-        ctx.lineWidth = 1.35;
-        ctx.beginPath();
-        if (text === '포위') {
-          ctx.moveTo(1, -2); ctx.lineTo(3, 0.5); ctx.lineTo(1, 3);
-          ctx.moveTo(8, -2); ctx.lineTo(6, 0.5); ctx.lineTo(8, 3);
-        } else if (text === '서리') {
-          ctx.moveTo(4.5, -3); ctx.lineTo(4.5, 4);
-          ctx.moveTo(1, -1.5); ctx.lineTo(8, 2.5);
-          ctx.moveTo(1, 2.5); ctx.lineTo(8, -1.5);
-        } else if (text === '기절') {
-          ctx.moveTo(1, 0.5); ctx.lineTo(3.5, -0.5); ctx.lineTo(4.5, -3); ctx.lineTo(5.5, -0.5);
-          ctx.lineTo(8, 0.5); ctx.lineTo(5.5, 1.5); ctx.lineTo(4.5, 4); ctx.lineTo(3.5, 1.5);
-          ctx.closePath();
-        } else {
-          ctx.moveTo(2, -2.5); ctx.lineTo(7, -2.5); ctx.lineTo(2, 3.5); ctx.lineTo(7, 3.5);
-          ctx.closePath();
-        }
-        ctx.stroke();
-      } else {
-        ctx.fillRect(0, -5, 21, 11);
-        ctx.fillStyle = color;
-        ctx.fillRect(0, 5, 21, 1);
-        ctx.font = `bold 8px ${FONT}`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(text, 10.5, 1);
-      }
+      ctx.fillStyle = '#131b30';
+      ctx.fillRect(1, -6, 19, 13);
+      ctx.fillRect(0, -5, 21, 11);
+      ctx.fillStyle = color;
+      ctx.fillRect(2, 6, 17, 1);
+      ctx.font = `bold 9px ${FONT}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, 10.5, 0);
       ctx.restore();
     }
+
 
     // 거점 위를 먼저 시도하고 지휘판이나 화면 끝에 걸릴 때만 원 안쪽과 아래쪽을 살핀다.
     pointLabel(ctx, p, color) {

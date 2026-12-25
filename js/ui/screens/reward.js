@@ -31,6 +31,32 @@
     if (owned.includes('twice') || (!on && others.includes('twice'))) return effects[id];
   }
 
+  // 받기를 눌렀을 때와 같은 순서로 빈자리를 채운다. 금화로 바뀐 신병은 인원에 포함하지 않는다.
+  function previewParty(run, indices) {
+    const preview = Object.assign(Object.create(FT.Run.prototype), { party: run.party.slice(), gold: 0 });
+    for (const j of indices) for (const m of run.reward.cards[j].members || []) preview.join(m);
+    preview.gold = 0;
+    return preview;
+  }
+
+  // 영입이 끝난 정규 부대와 원정에 남는 강화만 센다. 다음 전투의 지원병과 임시 강화는 미정이다.
+  function relicHint(run, id, keep) {
+    const type = FT.RELICS[id].needs;
+    if (!type) return '';
+    const { party } = previewParty(run, keep);
+    const count = list => list.filter(m => m.type === type).length;
+    const now = count(run.party), after = count(party);
+    const members = `${now === after ? '정규' : '영입 후'} ${typeName(type)} ${after}명`;
+    if (id !== 'pierce' && id !== 'frost') return members;
+    // 강궁의 관통과 관통 화살은 큰 쪽만 적용한다. 서리는 관통한 적에게도 걸린다.
+    const base = run.typeOf({ type }).pierce || 1;
+    const hits = Math.max(base, FT.RELICS.pierce.hits);
+    if (id === 'pierce') return `${members} · 한 발 ${base}→${hits}명`;
+    const pierce = run.relics.includes('pierce') || keep.some(i => run.reward.cards[i].id === 'pierce');
+    const targets = pierce ? hits : base;
+    return targets > 1 ? `${members} · 최대 ${targets}명 둔화` : members;
+  }
+
   FT.extend(FT.Screens, {
     rewardText(o) {
       const picks = FT.TIERS[o.tier].picks;
@@ -55,25 +81,21 @@
       redraw($('reward-cards'), cards.map((c, i) => {
         const on = picked.includes(i), head = kind => `<span class="kind">${kind}</span>`;
         const open = `<button class="pick" data-kind="${c.kind}" data-act="pick" data-arg="${i}" data-focus="r${i}" data-key="${i + 1}" aria-pressed="${on}">`;
+        // 교체를 가정할 때는 먼저 고른 카드부터 빠진다.
+        const keep = on ? picked : [...picked, i].slice(-picks);
         if (c.kind === 'relic') {
-          const r = FT.RELICS[c.id];
-          return `${open}${Icons.img(c.id)}${head(`유물 · ${r.style}`)}<b>${r.name}</b><span class="desc">${r.desc}</span></button>`;
+          const r = FT.RELICS[c.id], text = relicHint(run, c.id, keep);
+          const hint = text ? `<span class="skill-link">${text}</span>` : '';
+          return `${open}${Icons.img(c.id)}${head(`유물 · ${r.style}`)}<b>${r.name}</b><span class="desc">${r.desc}${hint}</span></button>`;
         }
         if (c.kind === 'skill') {
           const s = FT.SKILLS[c.id];
-          // 교체할 때 빠지는 카드의 효과는 제외한다. 함께 고른 연계는 두 번 베기에 한 번만 적는다.
-          const keep = on ? picked : [...picked, i].slice(-picks);
           const others = keep.filter(j => j !== i && cards[j].kind === 'skill').map(j => cards[j].id);
           const link = skillLink(c.id, run.skills, others, on);
           const hint = link ? `<span class="skill-link">두 번째 베기 · ${link}</span>` : '';
           return `${open}${Icons.img('skill')}${head('스킬 강화 · 회전베기')}<b>${s.name}</b><span class="desc">${s.desc}${hint}</span></button>`;
         }
-        // 고른 카드는 앞서 고른 순서대로 자리를 쓴다. 새 카드를 누르면 가장 먼저 고른 카드부터 빠진다.
-        const before = on ? picked.slice(0, picked.indexOf(i)) : [...picked, i].slice(-picks, -1);
-        // 실제 영입과 같은 순서로 임시 명단에만 배정한다. 앞 카드에서 받은 금화는 이 카드에 더하지 않는다.
-        const preview = Object.assign(Object.create(FT.Run.prototype), { party: run.party.slice(), gold: 0 });
-        for (const j of before) for (const m of cards[j].members || []) preview.join(m);
-        preview.gold = 0;
+        const preview = previewParty(run, keep.slice(0, keep.indexOf(i)));
         const start = preview.party.length;
         const lines = c.members.map(m => {
           const gold = preview.gold;

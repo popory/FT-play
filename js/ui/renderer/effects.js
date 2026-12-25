@@ -1,6 +1,5 @@
 // 화면 효과 그리기. 새 효과는 DRAW에 항목을 더하면 된다.
 (function () {
-  const lineOf = team => (team === 'ally' ? '#eaf4ff' : '#ffd0bf');
   const ring = (ctx, x, y, rx, ry = rx) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); };
 
   // 명령과 적장의 방어력 상태는 색과 반사광을 나눠 찍어 모양으로도 구분한다.
@@ -169,7 +168,7 @@
       }
       ctx.fill();
     },
-    slash(ctx, f, p) { (f.thrust ? thrust : f.wide ? crescent : swing)(ctx, f, p); },
+    slash,
     spin(ctx, f, p) {
       ctx.strokeStyle = '#fff3c4';
       ctx.lineWidth = 7 * (1 - p) + 1;
@@ -216,27 +215,75 @@
     }
   };
 
-  // ── 무기별 궤적 ──
-  function thrust(ctx, f, p) {
-    const c = Math.cos(f.angle), s = Math.sin(f.angle), far = f.r * (0.8 + p * 0.3);
-    ctx.strokeStyle = lineOf(f.team);
-    ctx.lineWidth = 2.5 * (1 - p) + 0.5;
-    ctx.beginPath(); ctx.moveTo(f.x + c * f.r * 0.5, f.y + s * f.r * 0.5); ctx.lineTo(f.x + c * far, f.y + s * far); ctx.stroke();
+  // 공격 방향만 돌려 쓰도록 오른쪽을 향한 도트 궤적을 만든다.
+  const trails = new Map();
+  const blades = {
+    ally: ['#476c96', '#79cced', '#eefbff'],
+    enemy: ['#994e53', '#f38d67', '#fff0bf']
+  };
+
+  function spearTrail(g, r, p, [shade, body, light]) {
+    const tip = Math.round(r * (0.8 + p * 0.3)), start = Math.round(r * 0.5);
+    const length = tip - start;
+    g.fillStyle = shade;
+    g.fillRect(start, 0, length - 2, 2);
+    g.fillStyle = body;
+    g.fillRect(start + 2, -1, length - 4, 2);
+    g.fillRect(start + 3, 3, 5, 1);
+    g.fillRect(start - 1, -3, 7, 1);
+    // 양쪽 날을 엇갈리게 깎아 창끝이 향하는 쪽을 드러낸다.
+    for (let y = -3; y <= 3; y++) {
+      const d = Math.abs(y);
+      g.fillStyle = y < 0 ? light : y > 1 ? shade : body;
+      g.fillRect(tip - 10 + d, y, 11 - d * 3, 1);
+    }
+    g.fillStyle = light;
+    g.fillRect(start + 5, 0, length - 5, 1);
   }
-  // 영웅의 베기는 함께 베이는 범위를 초승달로 보여준다.
-  function crescent(ctx, f, p) {
-    const half = f.wide / 2, to = f.angle - half + f.wide * Math.min(1, p * 1.8), from = Math.max(f.angle - half, to - f.wide * 0.85);
-    ctx.fillStyle = '#eaf4ff';
-    ctx.beginPath();
-    ctx.arc(f.x, f.y, f.r, from, to);
-    ctx.arc(f.x + Math.cos(f.angle) * 2, f.y + Math.sin(f.angle) * 2, f.r * (0.66 + p * 0.25), to, from, true);
-    ctx.fill();
+
+  function swordTrail(g, r, arc, wide, p, [shade, body, light]) {
+    const end = r * Math.sin(arc / 2);
+    // 초승달의 뒤쪽은 가늘게 빼고 앞쪽에 밝은 날과 짧은 잔상을 남긴다.
+    for (let y = -Math.floor(end); y <= end; y++) {
+      const t = (y / end + 1) / 2;
+      const edge = Math.round(Math.sqrt(r * r - y * y));
+      const width = Math.round((wide ? 8 : 4) * (1 - p * 0.55) * Math.sin(Math.PI * t) * (0.6 + t));
+      const x = edge - width;
+      g.fillStyle = shade;
+      g.fillRect(x, y, width + 1, 1);
+      g.fillStyle = body;
+      if (width) g.fillRect(x + 1, y, width, 1);
+      if (wide && t > 0.25 && t < 0.7) g.fillRect(x - 3, y, 1, 1);
+      if (t > 0.18 && t < 0.94) {
+        g.fillStyle = light;
+        g.fillRect(edge - (width > 4 ? 1 : 0), y, width > 4 ? 2 : 1, 1);
+      }
+    }
   }
-  function swing(ctx, f, p) {
-    const a = f.angle - 0.9 + p * 1.2;
-    ctx.strokeStyle = lineOf(f.team);
-    ctx.lineWidth = 3 * (1 - p) + 0.5;
-    ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 0.85, a, a + 0.8); ctx.stroke();
+
+  function slash(ctx, f, p) {
+    const wide = f.thrust ? 0 : f.wide || 0;
+    const frame = Math.min(7, Math.floor(p * 8)), phase = (frame + 0.5) / 8;
+    const r = Math.round(f.r * (f.thrust || wide ? 1 : 0.85));
+    const arc = wide ? wide * Math.min(0.85, phase * 1.8) : 0.8;
+    const key = [f.team, f.thrust, r, wide, frame].join('/');
+    let img = trails.get(key);
+    if (!img) {
+      const h = f.thrust ? 4 : Math.ceil(r * Math.sin(arc / 2)) + 1;
+      img = FT.Sprites.canvas(Math.ceil(r * 1.1) + 1, h * 2 + 1);
+      const g = img.getContext('2d');
+      g.translate(0, h);
+      if (f.thrust) spearTrail(g, r, phase, blades[f.team]);
+      else swordTrail(g, r, arc, wide, phase, blades[f.team]);
+      trails.set(key, img);
+    }
+    // 그림은 여덟 장을 돌려 쓰되, 회전 각도는 프레임 사이에서도 이어진다.
+    const turn = wide ? wide * (Math.min(1, p * 1.8) - 0.5) - arc / 2 : -0.5 + p * 1.2;
+    ctx.save();
+    ctx.translate(Math.round(f.x), Math.round(f.y));
+    ctx.rotate(f.angle + (f.thrust ? 0 : turn));
+    ctx.drawImage(img, 0, -Math.floor(img.height / 2));
+    ctx.restore();
   }
 
   FT.extend(FT.Renderer, class {

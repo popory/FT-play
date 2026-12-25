@@ -28,6 +28,23 @@
     return [`남은 적 ${left}명`, '포위되면 회전베기로 틈을 만들고 굴러서 빠져나오세요.'];
   }
 
+  // 지금 부대에서 떠난 병사도 당시 명부로 찾는다. 옛 기록에 없는 수훈병은 다시 뽑지 않는다.
+  function stageMvp(honors) {
+    if (!Array.isArray(honors?.roster)) return '—';
+    if (!honors.mvp) return '없음';
+    const m = honors.roster.find(u => u.name === honors.mvp);
+    if (!m || m.type === 'hero' || !Object.hasOwn(FT.UNIT_TYPES, m.type)) return '—';
+    const badge = document.createElement('span');
+    badge.className = 'stage-mvp';
+    badge.setAttribute('role', 'img');
+    badge.title = typeName(m.type);
+    badge.setAttribute('aria-label', `${badge.title} ${m.name}${m.dead ? ' 전사' : ''}`);
+    badge.innerHTML = Icons.portrait(m.type);
+    badge.append(m.name + (m.dead ? ' †' : ''));
+    return badge.outerHTML;
+  }
+
+
   // 원정이 두 전투 이상이면 기존 명부 안에서 전장별 기록과 마지막 전투의 개인 전적을 구분한다.
   function expedition(history) {
     const ledger = $('over-honors').querySelector('.ledger');
@@ -46,14 +63,14 @@
     const stages = history.map(r => {
       const goal = r.boss ? '보스전' : FT.GOALS[r.goal]?.name || '—';
       return `<tr><th scope="row">${Number(r.stage)}전 ${r.won ? '승' : '패'}</th><td>${goal}</td>
-        <td>${Number(r.kills)}</td><td>${r.fallen.length}</td><td>${FT.clockText(r.time)}</td></tr>`;
+        <td>${Number(r.kills)}</td><td>${r.fallen.length}</td><td>${FT.clockText(r.time)}</td><td>${stageMvp(r.honors)}</td></tr>`;
     }).join('');
     const summary = ledger.querySelector('summary');
     summary.textContent = '원정 기록 · 개인 전적 · 전사자 명부';
     summary.insertAdjacentHTML('afterend', `<h3>원정 합계</h3>
       <div class="career-stats">${stats}</div>
       ${missing ? '<p>이전 전투에 기록이 없는 항목은 —로 표시합니다.</p>' : ''}
-      <table aria-label="전장별 기록"><thead><tr><th>전장</th><th>목표</th><th>처치</th><th>전사</th><th>시간</th></tr></thead>
+      <table class="stage-log" aria-label="전장별 기록"><thead><tr><th>전장</th><th>목표</th><th>처치</th><th>전사</th><th>시간</th><th>수훈병</th></tr></thead>
       <tbody>${stages}</tbody></table><h3>마지막 전투 · 개인 전적</h3>`);
   }
 

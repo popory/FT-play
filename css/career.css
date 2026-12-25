@@ -57,3 +57,21 @@
 .rank-report i { width: 11px; height: 7px; box-shadow: inset 0 0 0 1px #4c302d55; background: #60433417; }
 .rank-report i.kept { background: #419888; }
 .rank-report i.temporary { background: #a883bf; }
+
+/* 전장별 수훈병은 당시 병과의 초상과 이름을 나란히 둔다. */
+.stage-log :is(th, td):last-child { text-align: left; }
+.stage-mvp {
+  display: inline-flex; align-items: center; gap: 5px; vertical-align: middle;
+  color: var(--pine); font-weight: bold; overflow-wrap: anywhere;
+}
+.stage-mvp .portrait { width: 24px; height: 24px; flex: none; border-radius: 3px; }
+@media (max-width: 440px) {
+  .ledger .stage-log { font-size: 12px; }
+  .stage-log :is(th, td) { word-break: keep-all; }
+  .stage-mvp { gap: 3px; overflow-wrap: break-word; }
+  .stage-mvp .portrait { width: 18px; height: 18px; }
+}
+@media (max-width: 360px) {
+  .ledger .stage-log :is(th, td) { padding-inline: 2px; }
+  .stage-mvp .portrait { display: none; }
+}

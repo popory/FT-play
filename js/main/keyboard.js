@@ -31,7 +31,8 @@
 
   // 창에서는 버튼의 기본 동작(Enter)을 쓰고, 카드는 숫자 키로도 고른다.
   function menuKey(e) {
-    if (G.mode === 'camp' && e.code === 'KeyF' && !e.repeat) { document.getElementById('pull').click(); return; }
+    if (e.repeat) return; // 숫자 키를 누르고 있어도 카드를 한 번만 고른다.
+    if (G.mode === 'camp' && e.code === 'KeyF') { document.getElementById('pull').click(); return; }
     const n = /^(?:Digit|Numpad)([1-3])$/.exec(e.code);
     const card = n && document.querySelector(`.dialog:not([hidden]) [data-key="${n[1]}"]`);
     if (!card) return;
@@ -51,6 +52,13 @@
   }
 
   G.bindKeys = function () {
+    // 창이 바뀌어도 누르고 있던 Enter로 새 버튼이나 시드 입력란을 다시 확인하지 않는다.
+    window.addEventListener('keydown', e => {
+      if (!e.repeat || e.key !== 'Enter') return;
+      if (e.target.id === 'seed') e.stopPropagation();
+      if (e.target.id === 'seed' || e.target.tagName === 'BUTTON') e.preventDefault();
+    }, true);
+
     window.addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'KeyM' && !e.repeat) G.toggleSound();

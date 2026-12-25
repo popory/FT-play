@@ -76,7 +76,7 @@
     },
 
     breakthrough: {
-      name: '목표 지점 돌파',
+      name: '돌파전',
       brief: `영웅과 살아 있는 아군의 ${G.breakthrough.share * 100}% 이상이 깃발이 있는 곳에 도착하면 승리합니다. 뒤에서 추격대가 따라옵니다.`,
       radius: G.breakthrough.radius,
       count(b) {
@@ -89,9 +89,25 @@
         return here >= need ? 'won' : null;
       },
       progress(b) {
-        const { here, need } = this.count(b), d = FT.dist(b.hero, b.goal);
-        if (here) return { text: `${here} / ${need}명 도착`, value: here / need, alert: inZone(b, b.hero, G.breakthrough.radius) ? '' : '영웅이 아직 도착하지 않았습니다' };
-        return { text: `${Math.max(0, Math.round((d - G.breakthrough.radius) / 32))}칸 남음`, value: FT.clamp(1 - d / b.goal.startDist, 0, 1) };
+        const { here, need } = this.count(b);
+        if (b.hero.dead) return { text: `영웅 전사 · ${here}명 도착`, value: 0 };
+        const inside = inZone(b, b.hero, this.radius);
+        if (inside && here >= need) return { text: `돌파 성공 · ${here}명 도착`, value: 1 };
+
+        // 영웅이 경계선에 서 있으면 아직 밖이다. 한 칸보다 가까워도 0칸으로 표시하지 않는다.
+        const gap = Math.max(0, FT.dist(b.hero, b.goal) - this.radius);
+        const tiles = Math.max(1, Math.ceil(gap / b.map.tile));
+        const hero = inside ? '영웅 도착' : `영웅 ${tiles}칸`;
+        const count = here >= need ? `${here}명 도착` : `${here}/${need}명`;
+        let alert = '';
+        if (inside) alert = `아군 ${need - here}명 더 필요`;
+        else if (here >= need - 1) alert = '영웅을 깃발 안으로';
+        else if (here) alert = `영웅과 ${need - here - 1}명 더`;
+
+        // 이동과 도착 인원이 막대의 절반씩을 채운다. 먼저 도착한 병사가 영웅의 자리를 대신하지 않는다.
+        const travel = FT.clamp(1 - gap / Math.max(1, b.goal.startDist - this.radius), 0, 1);
+        const arrived = Math.min(here, inside ? need : need - 1);
+        return { text: `${hero} · ${count}`, value: (travel + arrived / need) / 2, alert };
       },
       focus: b => b.goal
     }

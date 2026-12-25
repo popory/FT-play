@@ -36,7 +36,12 @@
   const ACTIONS = {
     KeyE: () => G.journal.skill(),
     KeyC() {
-      readDirection(remember());
+      const tap = remember(), { controlled: u } = G.battle;
+      readDirection(tap);
+      // 즉시 구르기는 아래의 짧은 입력 처리를 쓰고, 미리 눌러 둔 방향만 대기 시간 동안 보관한다.
+      const roll = u.type.roll;
+      G.journal.rollAim = roll && u.rollCd > FT.CONFIG.step && u.rollCd <= roll.buffer + FT.CONFIG.step &&
+        (tap.mx || tap.my) ? { unit: u, mx: tap.mx, my: tap.my } : null;
       G.journal.roll();
     },
     Space() {
@@ -45,7 +50,10 @@
     }
   };
 
-  G.releaseKeys = () => { held.clear(); pending = null; };
+  G.releaseKeys = () => {
+    held.clear(); pending = null;
+    if (G.journal) G.journal.rollAim = null;
+  };
   G.readKeys = function () {
     const { input, controlled } = G.battle, tap = currentTap();
     readDirection(input);

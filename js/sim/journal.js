@@ -43,18 +43,26 @@
 
     // ── 플레이어의 지시. 전투에 전하면서 기록한다 ──
     step(dt) {
-      const m = moveCode(this.b.input);
+      const { input, controlled } = this.b;
+      // 대기 중에는 걷지 않고, 실제 구르기를 시작하는 한 틱에만 예약 방향을 쓴다.
+      const aim = this.rollAim;
+      const useAim = aim && input.roll && !input.mx && !input.my && controlled === aim.unit &&
+        !controlled.roll && controlled.stun <= dt && controlled.rollCd <= dt;
+      if (useAim) { input.mx = aim.mx; input.my = aim.my; }
+      const m = moveCode(input);
       if (m !== this.move) { this.move = m; this.note(MOVE, m); }
-      const before = this.b.controlled;
       this.b.step(dt);
+      if (useAim) { input.mx = 0; input.my = 0; }
+      if (!input.roll) this.rollAim = null;
       this.tick++;
       // 조작 병사가 전사해 영웅으로 돌아오는 경우도 수동 전환과 같다.
-      if (before !== this.b.controlled) this.cancelActions();
+      if (controlled !== this.b.controlled) this.cancelActions();
     }
 
     // 새 조작자에게 이전 병사의 미사용 입력을 넘기지 않는다.
     // 취소가 기록되지 않은 예전 전투는 당시 입력 순서 그대로 복원한다.
     cancelActions() {
+      this.rollAim = null;
       const input = this.b.input;
       if (!input.skill && !input.roll) return;
       this.note(CANCEL_ACTIONS);

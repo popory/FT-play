@@ -165,6 +165,31 @@
   .duel .art { width: 42px; height: 42px; }
 }
 
+/* 전리품 원화가 늦거나 열리지 않아도 빈칸이 남지 않게 한다.
+   icons.js와 같은 4×4 순서로 16칸 도트를 아래에 깐다. 원화가 도착하면 그대로 덮인다. */
+:where(#reward .pick) .art {
+  background-image: url("../assets/ui/treasures.png"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' shape-rendering='crispEdges' fill='%23f4ce83'>\
+    <rect width='64' height='64' fill='%231b2b43'/>\
+    <g><path fill='%23b96c52' d='M4 4h6v5h2v1h2v3H4z'/><path d='M3 3h8v2H3zM4 12h10v1H4zM7 7h3v1H7z'/><path fill='%239adee4' d='M2 6h4v1H2zM1 8h4v1H1z'/><path fill='%23fff5ce' opacity='.55' d='M4 5h2v6H4zM10 9h2v1h-2z'/><path fill='%23243752' opacity='.38' d='M9 6h1v3H9zM6 11h7v1H6z'/></g>\
+    <g transform='translate(16 0)'><path fill='%23cb625d' d='M3 6h10v7H3z'/><path d='M2 6h12v1H2zM2 12h12v1H2zM3 7h2v2H3zM5 9h2v3H5zM7 7h2v2H7zM9 9h2v3H9zM11 7h2v2h-2zM4 2h2v2H4zM6 4h1v2H6zM10 2h2v2h-2zM9 4h1v2H9z'/><path fill='%23fff5ce' opacity='.55' d='M3 4h2v1H3zM7 8h2v1H7z'/><path fill='%23243752' opacity='.38' d='M3 7h10v1H3z'/></g>\
+    <g transform='translate(32 0)'><path d='M3 4h3V3h4v1h3v6h-2v2H9v2H7v-2H5v-2H3z'/><path fill='%236295b3' d='M4 5h3V4h2v1h3v4h-2v2H9v1H7v-1H6V9H4z'/><path fill='%23d6efef' d='M7 5h2v6H7zM5 6h6v1H5z'/><path fill='%23fff5ce' opacity='.55' d='M4 4h2v1H4z'/><path fill='%23243752' opacity='.38' d='M10 5h2v4h-2zM9 9h1v2H9z'/></g>\
+    <g transform='translate(48 0)'><path fill='%2398b9ce' d='M2 3h2v2h2v2h4V5h2V3h2v6h-3v4H5V9H2z'/><path d='M4 3h2v2H4zM10 3h2v2h-2zM5 12h6v1H5z'/><path fill='%23446183' d='M5 8h2v1h2V8h2v2H9v1H7v-1H5z'/><path fill='%23fff5ce' opacity='.55' d='M2 5h2v2H2zM6 6h1v1H6z'/><path fill='%23243752' opacity='.38' d='M9 10h2v2H9z'/></g>\
+    <g transform='translate(0 16)'><path d='M2 4h6v3H7v3h3V9h2V7h2v4h-2v1h-2v1H5v-1H4v-2H3V7H2z'/><path fill='%23ba7257' d='M3 5h4v1H3zM6 10h2v3H6z'/><path fill='%23fff1c7' d='M2 3h6v1H2zM12 6h2v2h-2z'/><path fill='%23fff5ce' opacity='.55' d='M4 7h1v3H4z'/><path fill='%23243752' opacity='.38' d='M8 12h3v1H8z'/></g>\
+    <g transform='translate(16 16)'><path d='M3 3h10v3h-1v2h-2v1H9v3h3v1H4v-1h3V9H6V8H4V6H3z'/><path fill='%23cc555f' d='M4 4h8v2h-2v1H6V6H4z'/><path fill='%23ffedc1' d='M4 3h7v1H4zM5 5h2v1H5z'/><path fill='%23fff5ce' opacity='.55' d='M6 7h3v1H6zM7 9h1v3H7z'/><path fill='%23243752' opacity='.38' d='M10 6h2v1h-2zM8 8h2v1H8zM8 10h1v2H8z'/></g>\
+    <g transform='translate(48 32) scale(-1 -1)'><path fill='%23b4dded' d='M5 8h1V7h1V6h1V5h1V4h2V3h2v3h-1v1h-1v1h-1v1H9v1H7z'/><path d='M3 6h2v2h2v2h2v2H7v-1H6v-1H5V9H3zM4 10h2v2H4zM2 12h2v2H2z'/><path fill='%23fff5ce' opacity='.55' d='M8 6h2v1H8z'/><path fill='%23243752' opacity='.38' d='M9 8h2v1H9z'/></g>\
+    <g transform='translate(48 16)'><path fill='%23c6dae7' d='M3 3h2v2h2v2h2V5h2V3h2v2h-2v2H9v2h2v2H9V9H7v2H5V9h2V7H5V5H3z'/><path d='M3 9h2v2h2v2H5v-2H3zM9 11h2V9h2v2h-2v2H9z'/><path fill='%23fff5ce' opacity='.55' d='M7 7h2v2H7z'/><path fill='%23243752' opacity='.38' d='M5 11h2v1H5zM9 11h2v1H9z'/></g>\
+    <g transform='translate(0 32)'><path d='M4 2h2v12H4z'/><path fill='%23c95962' d='M5 4h5V3h3v2h-1v2h1v2H9v1H5z'/><path fill='%23ffdcad' d='M7 5h2v2H7zM9 7h2v1H9z'/><path fill='%23fff5ce' opacity='.55' d='M4 3h1v8H4z'/><path fill='%23243752' opacity='.38' d='M9 8h3v1H9z'/></g>\
+    <g transform='translate(16 32)'><path fill='%236687c1' d='M4 4h8v7h-2v1H9v1H7v-1H6v-1H4z'/><path d='M3 3h10v1H3zM7 2h2v1H7zM5 6h1v1h1V5h2v2h1V6h1v3H5z'/><path fill='%23fff5ce' opacity='.55' d='M4 4h1v6H4z'/><path fill='%23243752' opacity='.38' d='M10 9h2v2h-2z'/></g>\
+    <g transform='translate(32 32)'><path d='M7 2h2v2h2v2h2v4h-2v2H9v2H7v-2H5v-2H3V6h2V4h2z'/><path fill='%234980b4' d='M7 4h2v2h2v4H9v2H7v-2H5V6h2z'/><path fill='%23c8f4ff' d='M7 6h2v1H7zM6 7h2v2H6z'/><path fill='%23fff5ce' opacity='.55' d='M5 5h2v1H5zM4 6h1v2H4z'/><path fill='%23243752' opacity='.38' d='M10 9h2v1h-2zM8 10h2v2H8z'/></g>\
+    <g transform='translate(48 32)'><path d='M3 10h2V9h1V8h1V7h1V6h1V5h2v2h-1v1H9v1H8v1H7v1H6v2H3z'/><path fill='%23b6e2eb' d='M8 3h5v5h-2V5H8zM3 9h1v3h3v1H3z'/><path fill='%23fff5ce' opacity='.55' d='M9 3h3v1H9z'/><path fill='%23243752' opacity='.38' d='M11 6h2v1h-2z'/></g>\
+    <g transform='translate(0 48)' fill='%239addfc'><path d='M7 2h2v12H7zM2 7h12v2H2zM3 3h2v2H3zM5 5h2v2H5zM9 9h2v2H9zM11 11h2v2h-2zM11 3h2v2h-2zM9 5h2v2H9zM3 11h2v2H3zM5 9h2v2H5z'/><path fill='%23ecfbff' d='M6 6h4v4H6z'/><path fill='%23fff5ce' opacity='.55' d='M7 3h1v3H7z'/><path fill='%23243752' opacity='.38' d='M8 10h1v3H8z'/></g>\
+    <g transform='translate(16 48)'><path fill='%238ba4bb' d='M3 3h2v2h6V3h2v7h-2v1H9v2H7v-2H5v-1H3z'/><path d='M4 7h2v1H4zM10 7h2v1h-2z'/><path fill='%23dcebea' d='M7 8h2v2h2v1H9v1H7v-1H5v-1h2z'/><path fill='%23fff5ce' opacity='.55' d='M5 5h2v1H5z'/><path fill='%23243752' opacity='.38' d='M11 5h2v2h-2zM7 10h2v1H7z'/></g>\
+    <g transform='translate(32 48)'><path fill='%23bd6450' d='M7 2h2v2h2v2H9V5H7v1H5V4h2zM4 7h8v2h1v3h-2v1H5v-1H3V9h1z'/><path d='M5 6h6v2H5zM7 9h2v3H7zM6 10h4v1H6z'/><path fill='%23fff5ce' opacity='.55' d='M4 9h1v2H4z'/><path fill='%23243752' opacity='.38' d='M10 8h2v4h-2z'/></g>\
+    <g transform='translate(48 48)'><path fill='%23d8e9fd' d='M7 2h2v1h1v7H6V3h1z'/><path fill='%2389acce' d='M8 4h1v6H8z'/><path d='M4 9h8v2H4zM7 11h2v3H7z'/><path fill='%23df8fcd' d='M7 9h2v2H7z'/><path fill='%23fff5ce' opacity='.55' d='M6 4h1v4H6z'/><path fill='%23243752' opacity='.38' d='M9 4h1v5H9z'/></g>\
+    </svg>");
+}
+
 /* 전리품은 종류별 색과 테두리를 갖는 보석 받침 위에 둔다. */
 #reward .pick { --glow: #68c0dd; }
 #reward .pick[data-kind=skill] { --glow: #bb9aef; }

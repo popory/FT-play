@@ -57,6 +57,31 @@
       <tbody>${stages}</tbody></table><h3>마지막 전투 · 개인 전적</h3>`);
   }
 
+  // 정비에서 올린 단계와 이번 전투에서 실제로 더해진 단계만 구분한다.
+  function reportUpgrades(id, run, b) {
+    const summary = $(id).querySelector('.ledger summary');
+    if (!summary) return;
+    const max = FT.CONFIG.upgrade.max;
+    const list = Object.entries(FT.UPGRADES).map(([type, info]) => {
+      const base = run.rankOf(type), total = b.upgrades[type] ?? base;
+      if (!Number.isInteger(base) || base < 0 || !Number.isInteger(total) || total < 1 || total < base || total > max) return '';
+      const extra = total - base;
+      const pips = Array.from({ length: max }, (_, i) =>
+        `<i class="${i < base ? 'kept' : i < total ? 'temporary' : ''}"></i>`).join('');
+      const sources = [base && `정비 ${base}단계`, extra && `전투 한정 +${extra}`].filter(Boolean).join(' · ');
+      return `<li>${Icons.portrait(type)}
+        <div><b>${typeName(type)} · ${info.name}</b><small>${sources}</small></div>
+        <span>${total}단계<span aria-hidden="true">${pips}</span></span>
+        ${total === max ? `<small>${info.topDesc}</small>` : ''}
+      </li>`;
+    }).join('');
+    if (!list) return;
+    const last = id === 'over-honors';
+    summary.textContent = last && run.history.length > 1 ? '원정 기록 · 병과 강화 · 전적과 명부' : '병과 강화 · 개인 전적과 전사자 명부';
+    summary.insertAdjacentHTML('afterend', `<h3>${last ? '마지막 전투' : '이번 전투'} · 병과 강화</h3>
+      <ul class="rank-report">${list}</ul>`);
+  }
+
   // 새 해금이 없는 판에서는 도감의 달성률이 가장 높은 목표 하나만 보여 준다.
   function showUnlocks(fresh) {
     const box = $('over-unlocks');
@@ -105,6 +130,7 @@
       $('result-note').textContent = run.peril('wounds') ? '험로를 지나느라 살아남은 병사가 회복하지 못했습니다.' : `승리 후 회복 한도 · 체력 +${pct(R.heal)}p · 피로 −${R.rest}`;
       $('result-note').classList.toggle('toll', run.peril('wounds'));
       this.honors('result-honors', run, record);
+      reportUpgrades('result-honors', run, b);
       this.show('result');
     },
 
@@ -126,10 +152,14 @@
         summary.textContent = `${cause} · ${progress}`;
         sub.replaceChildren(summary, document.createElement('br'), hint);
       }
+      // 원정 종료 화면에서는 마지막 전투에서만 얻은 단계도 명부에서 확인할 수 있다.
+      const ranks = Object.keys(FT.UPGRADES).filter(t => (b.upgrades[t] ?? run.rankOf(t)) > 0);
+      const gains = [...run.relics.map(id => FT.RELICS[id].name), ...run.skills.map(id => FT.SKILLS[id].name)];
+      if (ranks.length) gains.push(`병과 강화 ${ranks.length}종`);
       $('over-rows').innerHTML = rows([
         ['돌파한 스테이지', `${H.filter(r => r.won).length} / ${FT.LAST_STAGE}`],
         ['마지막 부대', Object.entries(count).map(([t, n]) => `${typeName(t)} ${n}`).join(', ')],
-        ['유물과 강화', [...run.relics.map(id => FT.RELICS[id].name), ...run.skills.map(id => FT.SKILLS[id].name)].join(', ') || '없음'],
+        ['유물과 강화', gains.join(', ') || '없음'],
         ['쓰러뜨린 적', `${H.reduce((n, r) => n + r.kills, 0)}명`],
         ['전사한 병사', fallen.length ? `${fallen.length}명 (${fallen.join(', ')})` : '없음'],
         ['전투 시간 합계', FT.clockText(H.reduce((n, r) => n + r.time, 0))],
@@ -138,6 +168,7 @@
       showUnlocks(fresh);
       this.honors('over-honors', run, H[H.length - 1]);
       expedition(H);
+      reportUpgrades('over-honors', run, b);
       this.show('over');
     }
   });

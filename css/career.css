@@ -42,3 +42,18 @@
   .ledger :is(th, td) { padding-inline: 3px; }
   .ledger summary, .path-effects { font-size: 12px; }
 }
+
+/* 정비 단계와 전투 한정 단계를 색과 글자로 함께 표시한다. */
+.rank-report { margin: 0 10px 12px; padding: 0; list-style: none; }
+.rank-report li {
+  display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 2px 8px;
+  padding: 7px 2px; border-top: 1px solid var(--line); text-align: left;
+}
+.rank-report .portrait { width: 32px; height: 32px; }
+.rank-report small { display: block; text-wrap: balance; font-size: 12px; line-height: 1.5; color: #624335; }
+.rank-report li > small { grid-column: 2 / -1; color: var(--pine); }
+.rank-report li > span:not(.portrait) { text-align: right; font-size: 12px; color: var(--wine); font-weight: bold; }
+.rank-report li > span > span { display: flex; gap: 2px; margin-top: 4px; }
+.rank-report i { width: 11px; height: 7px; box-shadow: inset 0 0 0 1px #4c302d55; background: #60433417; }
+.rank-report i.kept { background: #419888; }
+.rank-report i.temporary { background: #a883bf; }

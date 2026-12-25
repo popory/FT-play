@@ -140,12 +140,31 @@
     }
 
     drawRipples(ctx) {
-      ctx.fillStyle = '#9fd0e8';
+      if (!this.terrain.ripples.length) return;
+      const map = this.b.map, t = map.tile, time = this.clock * 1.6;
+      ctx.save();
       for (const r of this.terrain.ripples) {
-        const s = Math.sin(this.clock * 1.6 + r.p);
-        if (s > 0.2) { ctx.globalAlpha = (s - 0.2) * 0.7; ctx.fillRect(Math.round(r.x), Math.round(r.y), 6, 1); }
+        const phase = time + r.p, shine = Math.sin(phase);
+        if (shine <= 0.2) continue;
+        const c = Math.floor(r.x / t), row = Math.floor(r.y / t);
+        const base = Math.round(r.y), offset = base - row * t;
+        // 다리 위쪽 난간은 물 쪽으로 12픽셀, 아래쪽 그림자는 6픽셀 나온다. 물결의 이동 폭도 비운다.
+        if (offset >= t - 16 && map.at(c, row + 1) === FT.TILE.BRIDGE) continue;
+        if (offset < 10 && map.at(c, row - 1) === FT.TILE.BRIDGE) continue;
+
+        // 희미할 때 나타난 물결이 아래로 흐른다. 밝아질수록 양옆으로 한 칸씩 펼친다.
+        const x = Math.round(r.x) + 2, y = base - Math.round(2 * Math.cos(phase));
+        const half = 2 + Math.round(shine * 3);
+        ctx.globalAlpha = (shine - 0.2) * 0.76;
+        ctx.fillStyle = '#8de2d9';
+        ctx.fillRect(x - half, y, half * 2, 1);
+        ctx.fillRect(x - half + 2, y + 2, half, 1);
+        ctx.fillStyle = '#ddf7e5';
+        ctx.fillRect(x, y - 1, half, 1);
+        // 드문드문 수면의 반사광 끝에 작은 빛점을 남긴다.
+        if (x % 4 === 0) ctx.fillRect(x + 1, y - 2, 1, 4);
       }
-      ctx.globalAlpha = 1;
+      ctx.restore();
     }
 
     // 지켜야 할 곳이나 도착해야 할 곳의 범위

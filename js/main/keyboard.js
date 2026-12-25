@@ -16,17 +16,46 @@
     Tab: e => G.cycleControl(e.shiftKey ? -1 : 1)
   };
   for (const [name, o] of Object.entries(FT.ORDERS)) COMMANDS['Digit' + o.key] = COMMANDS['Numpad' + o.key] = () => G.giveOrder(name);
-  // 전투가 진행되는 동안만 통하는 키
-  const ACTIONS = { KeyE: () => G.journal.skill(), KeyC: () => G.journal.roll() };
-
-  G.releaseKeys = () => held.clear();
-  G.readKeys = function () {
+  // 타격 정지나 감속 중에는 화면이 여러 번 그려져도 전투가 한 틱도 진행되지 않을 수 있다.
+  let pending = null;
+  function currentTap() {
+    if (pending && (pending.tick !== G.journal.tick || pending.unit !== G.battle.controlled)) pending = null;
+    return pending;
+  }
+  function remember() {
+    return currentTap() || (pending = { tick: G.journal.tick, unit: G.battle.controlled });
+  }
+  function readDirection(out) {
     let mx = 0, my = 0;
     for (const code of held) if (MOVE[code]) { mx += MOVE[code][0]; my += MOVE[code][1]; }
-    const { input } = G.battle;
-    input.mx = Math.sign(mx);
-    input.my = Math.sign(my);
-    input.attack = held.has('Space');
+    out.mx = Math.sign(mx);
+    out.my = Math.sign(my);
+  }
+
+  // 전투가 진행되는 동안만 통하는 키
+  const ACTIONS = {
+    KeyE: () => G.journal.skill(),
+    KeyC() {
+      readDirection(remember());
+      G.journal.roll();
+    },
+    Space() {
+      held.add('Space');
+      remember().attack = true;
+    }
+  };
+
+  G.releaseKeys = () => { held.clear(); pending = null; };
+  G.readKeys = function () {
+    const { input, controlled } = G.battle, tap = currentTap();
+    readDirection(input);
+    // 방향키를 먼저 뗀 경우에만 C를 누른 순간의 방향을 쓴다. 재사용 대기 중에는 이동을 만들지 않는다.
+    if (tap && input.roll && !input.mx && !input.my && (tap.mx || tap.my) &&
+        controlled.type.roll && !controlled.roll && controlled.rollCd <= FT.CONFIG.step) {
+      input.mx = tap.mx;
+      input.my = tap.my;
+    }
+    input.attack = held.has('Space') || !!tap?.attack;
   };
 
   // 창에서는 버튼의 기본 동작(Enter)을 쓰고, 카드는 숫자 키로도 고른다.
@@ -67,6 +96,6 @@
       if (G.mode === 'playing' || G.mode === 'paused') battleKey(e); else menuKey(e);
     });
     window.addEventListener('keyup', e => held.delete(e.code));
-    window.addEventListener('blur', () => held.clear());
+    window.addEventListener('blur', G.releaseKeys);
   };
 })();

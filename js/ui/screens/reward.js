@@ -35,9 +35,17 @@
   function previewParty(run, indices) {
     const preview = Object.assign(Object.create(FT.Run.prototype), { party: run.party.slice(), gold: 0 });
     for (const j of indices) for (const m of run.reward.cards[j].members || []) preview.join(m);
-    preview.gold = 0;
     return preview;
   }
+
+  // 카드를 고른 순서대로 합류시키고 자리가 없어 바뀐 금화까지 정비 직전의 합계에 넣는다.
+  function partyBudget(run, picked) {
+    const { party, gold } = previewParty(run, picked);
+    const when = picked.length ? '선택 후' : '현재';
+    const bonus = gold ? ` (+${gold})` : '';
+    return `${when} ${party.length}/${FT.CONFIG.run.maxParty}명 · 금화 ${run.gold + gold}${bonus}`;
+  }
+
 
   // 영입이 끝난 정규 부대와 원정에 남는 강화만 센다. 다음 전투의 지원병과 임시 강화는 미정이다.
   function relicHint(run, id, keep) {
@@ -76,6 +84,12 @@
         const other = cards.findIndex((_, i) => !picked.includes(i));
         sub.textContent = `${other + 1}번을 고르면 ${picked[0] + 1}번이 빠집니다.`;
       } else sub.textContent = `${chosen} 선택 · 다시 누르면 취소됩니다.`;
+      if (cards.some(c => c.kind === 'recruit')) {
+        const summary = document.createElement('span');
+        summary.className = 'skill-link';
+        summary.textContent = partyBudget(run, picked);
+        sub.append(summary);
+      }
       take.disabled = left > 0;
       take.textContent = left ? `받기 (${picked.length}/${picks})` : `${chosen} 받기`;
       redraw($('reward-cards'), cards.map((c, i) => {
@@ -96,6 +110,7 @@
           return `${open}${Icons.img('skill')}${head('스킬 강화 · 회전베기')}<b>${s.name}</b><span class="desc">${s.desc}${hint}</span></button>`;
         }
         const preview = previewParty(run, keep.slice(0, keep.indexOf(i)));
+        preview.gold = 0; // 카드에는 이 카드에서만 받는 금화를 표시한다.
         const start = preview.party.length;
         const lines = c.members.map(m => {
           const gold = preview.gold;

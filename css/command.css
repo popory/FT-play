@@ -97,14 +97,17 @@
   #targets button, .order { font-size: 11px; padding: 2px; }
   .squad header { margin-bottom: 2px; font-size: 10px; }
   .squad header b { font-size: 11px; }
-  .cards.many { grid-template-columns: repeat(5, minmax(30px, 1fr)); }
+  /* 세 글자 이름이 있는 열에 먼저 자리를 주고 남은 너비를 나눈다. */
+  .cards.many { grid-template-columns: repeat(5, minmax(max-content, 1fr)); column-gap: 1px; }
+  .cards.many .card { min-width: 24px; padding-inline: 0; }
   .cards.many .who b { font-size: 10px; }
-  .card { flex-basis: 36px; }
+  .card { flex-basis: max-content; min-width: 36px; }
 }
 @media (max-height: 520px) {
   .squad header { line-height: 13px; margin-bottom: 2px; }
   #bottom .cards { display: flex; }
-  #bottom .cards.many .card { flex: 1 0 25px; }
+  /* 가로 한 줄에서는 긴 이름만큼만 카드를 넓힌다. */
+  #bottom .cards.many .card { flex: 1 0 max-content; min-width: 24px; padding-inline: 0; }
   #bottom .cards.many { gap: 1px; }
   #bottom .card { flex: 1 0 34px; padding: 1px; gap: 1px; }
   #bottom .who b { font-size: 10px; line-height: 13px; }
@@ -172,6 +175,10 @@
     .cards.many .card .portrait { display: block; width: 21px; height: 21px; grid-row: 1 / span 3; align-self: center; }
     .cards.many .who b { font-size: 11px; }
     .cards.many .foot { grid-column: 1 / -1; }
+  }
+  @container (min-width: 290px) and (max-width: 351px) {
+    .cards.many .card { grid-template-columns: minmax(0, 21px) minmax(33px, 1fr); column-gap: 2px; padding-inline: 1px; }
+    .cards.many .card .portrait { width: 100%; height: auto; aspect-ratio: 1; }
   }
 }
 

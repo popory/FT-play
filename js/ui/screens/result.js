@@ -114,6 +114,34 @@
       <ul class="rank-report">${list}</ul>`);
   }
 
+  // 승리 회복이 끝난 정규 부대에서 체력 비율이 가장 낮은 병사와 공격이 느려진 인원을 찾는다.
+  function restPreview(run, rough) {
+    // 실제 정비를 열지 않고 험로 여부만 전달해 같은 야영 효과를 읽는다.
+    const { night } = Object.assign(Object.create(run), { camp: { rough } });
+    const limit = FT.CONFIG.fatigue.tired;
+    let lowest = 1, weakest, tired = 0, remaining = 0;
+    for (const m of run.party) {
+      // 정비와 같은 회복 계산을 복사본에만 적용한다. 전리품 영입과 추가 강화는 아직 미정이다.
+      const rested = { ...m };
+      run.rest(rested, night.heal, night.rest);
+      const max = run.typeOf(m).hp, ratio = m.hp / max;
+      if (ratio < lowest) {
+        lowest = ratio;
+        weakest = { name: m.name, after: rested.hp / max };
+      }
+      if (m.fatigue >= limit) tired++;
+      if (rested.fatigue >= limit) remaining++;
+    }
+    const details = [];
+    if (weakest && pct(lowest) !== pct(weakest.after)) {
+      const hp = pct(lowest) === '0%' ? '1% 미만' : pct(lowest);
+      details.push(`최저 체력 ${weakest.name} ${hp} → ${pct(weakest.after)}`);
+    }
+    if (tired) details.push(`피로 ${limit} 이상 ${tired}명 → ${remaining}명`);
+    // 작은 화면에서 화살표 양쪽 수치와 단위를 함께 줄바꿈한다.
+    return details.map(text => text.replaceAll(' ', '\u00a0'));
+  }
+
   // 새 해금이 없는 판에서는 도감의 달성률이 가장 높은 목표 하나만 보여 준다.
   function showUnlocks(fresh) {
     const box = $('over-unlocks');
@@ -159,8 +187,11 @@
         ...(record.called ? [['지원병', `${record.called}명을 부름 <span>부대에는 남지 않습니다</span>`]] : []),
         ['얻은 금화', `${record.gold} (모두 ${run.gold})`]
       ]);
-      $('result-note').textContent = run.peril('wounds') ? '험로를 지나느라 살아남은 병사가 회복하지 못했습니다.' : `승리 후 회복 한도 · 체력 +${pct(R.heal)}p · 피로 −${R.rest}`;
-      $('result-note').classList.toggle('toll', run.peril('wounds'));
+      const note = $('result-note'), rough = run.peril('wounds');
+      note.textContent = rough ? '험로 · 승리 후 회복 없음 · 정비 휴식 효과 절반' : `승리 후 회복 한도 · 체력 +${pct(R.heal)}p · 피로 −${R.rest}`;
+      note.classList.toggle('toll', rough);
+      const details = restPreview(run, rough);
+      if (details.length) note.append(document.createElement('br'), '정비 휴식 시　' + details.join('　'));
       this.honors('result-honors', run, record);
       reportUpgrades('result-honors', run, b);
       this.show('result');

@@ -35,6 +35,49 @@
       this.panels = this.panelElements.map(el => el.getBoundingClientRect());
     }
 
+    // 전장 끝에서만 시야를 더 열어 조작 병사의 머리 표식과 발밑을 지휘판 밖에 둔다.
+    followEdge(x, y) {
+      const h = this.viewH, scale = h / window.innerHeight;
+      let top = 58, bottom = h - 18;
+      for (let i = 0; i < this.panels.length; i++) {
+        const box = this.panels[i];
+        if (!box.width || !box.height) continue;
+        // 정보창 옆으로 걸을 때 카메라 높이가 한 번에 튀지 않게 여유를 서서히 줄인다.
+        const gap = Math.max(box.left * scale - x, x - box.right * scale, 0);
+        const weight = FT.clamp((144 - gap) / 110, 0, 1);
+        if (this.panelElements[i].id === 'bottom') {
+          bottom = Math.min(bottom, h - 18 - ((window.innerHeight - box.top) * scale + 16) * weight);
+        } else {
+          top = Math.max(top, 58 + (box.bottom * scale + 16) * weight);
+        }
+      }
+      // 가로로 눕힌 작은 창에서는 남은 공간 중앙에 병사와 표식을 함께 맞춘다.
+      return top > bottom ? (top + bottom) / 2 : FT.clamp(y, top, bottom);
+    }
+
+    // 길과 강의 색만 남긴 성긴 도트로 전장 밖을 어둡게 구분한다.
+    drawBorder(ctx, y) {
+      const { width, height } = this.b.map;
+      const upper = y < 0, edge = upper ? 0 : height;
+      const depth = upper ? -y : y + this.viewH - height;
+      if (depth <= 0) return;
+      ctx.save();
+      ctx.translate(0, 2 * edge);
+      ctx.scale(1, -1);
+      ctx.drawImage(this.miniBase, 0, 0, width, height);
+      if (!upper) {
+        ctx.translate(0, height);
+        ctx.scale(1, -1);
+      }
+      ctx.fillStyle = '#14273bbd';
+      ctx.fillRect(0, 0, width, depth);
+      ctx.fillStyle = '#16212ceb';
+      ctx.fillRect(0, 0, width, 4);
+      ctx.fillStyle = '#e4cd887d';
+      ctx.fillRect(0, 0, width, 1);
+      ctx.restore();
+    }
+
     // deaths: 이어하기로 되살린 전투에서 이미 쓰러진 병사들
     setBattle(b, deaths = []) {
       this.b = b;
@@ -63,6 +106,12 @@
       const maxX = b.map.width - this.viewW, maxY = b.map.height - this.viewH;
       let x0 = maxX > 0 ? FT.clamp(this.cam.x - this.viewW / 2, 0, maxX) : maxX / 2;
       let y0 = maxY > 0 ? FT.clamp(this.cam.y - this.viewH / 2, 0, maxY) : maxY / 2;
+      // 구르는 동안에는 카메라보다 앞선 병사를 기준으로 삼고 먼 병사로 교대할 때는 천천히 따라간다.
+      const dx = cx - this.cam.x, dy = cy - this.cam.y;
+      const follow = FT.clamp(2 - Math.hypot(dx, dy) / 60, 0, 1);
+      const x = this.cam.x + dx * follow, y = this.cam.y + dy * follow;
+      x0 = x - FT.clamp(x - x0, 24, this.viewW - 24);
+      y0 = y - this.followEdge(x - x0, y - y0);
       this.shake = Math.max(0, this.shake - dt * 18);
       this.dustT -= dt;
       if (dt && this.dustT <= 0 && Math.hypot(c.vx, c.vy) > 40) { this.dustT = c.roll ? 0.03 : 0.16; this.dust(c.x, c.y + 2); }
@@ -75,6 +124,7 @@
       ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
       ctx.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
       ctx.imageSmoothingEnabled = false;
+      this.drawBorder(ctx, y0);
       ctx.drawImage(this.terrain.ground, 0, 0);
       this.drawRipples(ctx);
       this.drawZone(ctx);

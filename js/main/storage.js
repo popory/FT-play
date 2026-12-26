@@ -7,6 +7,11 @@
     if (G.testing || ['title', 'over', 'loading'].includes(G.mode)) return;
     // 받기 전에는 먼저 고른 카드부터 교체되므로 순서도 함께 남긴다.
     if (G.mode === 'reward') G.run.reward.picked = G.picked.slice();
+    // 훈련 대상이 아직 없을 때도 휴식과 구분한다. 휴식은 예전 저장처럼 필드를 생략한다.
+    if (G.mode === 'camp') {
+      if (G.plan.act === 'train') G.run.camp.trainee = G.plan.trainee?.name ?? null;
+      else delete G.run.camp.trainee;
+    }
     const fighting = ['playing', 'paused', 'ending'].includes(G.mode);
     if (!FT.Save.write(G.run, fighting ? G.journal : null)) FT.Meta.saved = false;
   };
@@ -33,8 +38,17 @@
       }
       G.mode = 'reward';
       FT.Screens.reward(G.run, G.picked);
-    } else if (G.run.phase === 'camp') { G.mode = 'camp'; G.showCamp(); }
-    else G.enterNext();
+    } else if (G.run.phase === 'camp') {
+      const { camp, party } = G.run;
+      if (Object.hasOwn(camp, 'trainee')) {
+        G.plan.act = 'train';
+        // 명단의 병사를 다시 연결한다. 동명이인이 있거나 훈련할 수 없으면 직접 다시 고른다.
+        const matches = camp.trainee && party.filter(m => m.name === camp.trainee);
+        if (matches?.length === 1 && G.run.canTrain(matches[0])) G.plan.trainee = matches[0];
+      }
+      G.mode = 'camp';
+      G.showCamp();
+    } else G.enterNext();
   };
 
   // 저장한 시점까지 전투를 다시 계산한다. 화면이 굳지 않게 프레임마다 조금씩 한다.

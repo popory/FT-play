@@ -5,8 +5,23 @@
   // 받침이 있으면 앞, 없으면 뒤의 조사를 붙인다. 예: 로웬이, 미라가
   const josa = (word, [a, b]) => word + ((word.charCodeAt(word.length - 1) - 0xac00) % 28 ? a : b);
 
+  // 영웅이 쓰러질 때 실제로 맞은 상대를 기준으로 한다. 뒤늦게 닿은 화살도 쏜 병사를 가리킨다.
+  function lastHit(b) {
+    const foe = b.hero.hitBy;
+    if (!b.hero.dead || foe?.team !== 'enemy' || !Object.hasOwn(FT.UNIT_TYPES, foe.typeId)) return null;
+    return foe.typeId;
+  }
+
+  const counterTips = {
+    raider: '적이 휘두르기 전에 회전베기(E)로 공격을 끊으세요.',
+    raiderArcher: '화살이 닿기 직전에 옆으로 구르세요(C).',
+    raiderSpear: '창은 검보다 멀리 닿습니다. 옆으로 굴러 거리를 좁히세요.',
+    raiderShield: '방패병의 옆이나 뒤를 노리면 더 큰 피해를 줍니다.',
+    captain: '도끼를 구르기(C)로 피한 뒤 바로 베어 반격하세요.'
+  };
+
   // 패배 순간의 목표 진행도와 다음에 시도할 행동을 함께 보여 준다.
-  function lossHint(b) {
+  function lossHint(b, foe) {
     const goal = FT.GOALS[b.goal.kind];
     if (b.goal.kind === 'defend') {
       const time = goal.progress(b).text;
@@ -21,11 +36,11 @@
       const target = b.targets[0];
       if (target.dead) return ['적장 처치', '적장을 쓰러뜨린 순간에도 영웅이 살아 있어야 합니다.'];
       return [`적장 체력 ${Math.ceil(goal.progress(b).value * 100)}%`,
-        target.type.tip?.match(/^[^.]+\./)?.[0] || '부하를 건너뛰고 적장만 쓰러뜨려도 승리합니다.'];
+        counterTips[foe] || target.type.tip?.match(/^[^.]+\./)?.[0] || '부하를 건너뛰고 적장만 쓰러뜨려도 승리합니다.'];
     }
     const left = b.enemiesLeft();
     if (!left) return ['적 전멸', '마지막 적을 쓰러뜨릴 때까지 영웅을 지켜야 합니다.'];
-    return [`남은 적 ${left}명`, '포위되면 회전베기로 틈을 만들고 굴러서 빠져나오세요.'];
+    return [`남은 적 ${left}명`, counterTips[foe] || '포위되면 회전베기로 틈을 만들고 굴러서 빠져나오세요.'];
   }
 
   // 지금 부대에서 떠난 병사도 당시 명부로 찾는다. 옛 기록에 없는 수훈병은 다시 뽑지 않는다.
@@ -158,12 +173,15 @@
       for (const u of b.allies) if (!u.summoned) count[u.typeId] = (count[u.typeId] || 0) + 1;
       $('over').classList.toggle('lost', !won);
       $('over-track').innerHTML = track(run.stage, won);
-      $('over-emblem').innerHTML = Icons.mark(won ? 'crown' : 'charge');
+      const foe = won ? null : lastHit(b);
+      $('over-emblem').innerHTML = foe
+        ? `${Icons.portrait(foe)}<span><small>마지막 일격</small><b>${typeName(foe)}</b></span>`
+        : Icons.mark(won ? 'crown' : 'charge');
       $('over-title').textContent = won ? '모든 전장을 돌파했습니다' : `스테이지 ${run.stage}에서 패배`;
       const sub = $('over-sub');
       if (won) sub.textContent = `${josa(b.targets[0].name, ['을', '를'])} 쓰러뜨리고 약탈단을 무너뜨렸습니다.`;
       else {
-        const [progress, hint] = lossHint(b);
+        const [progress, hint] = lossHint(b, foe);
         const cause = b.hero.dead ? `영웅 ${b.hero.name} 전사` : '군기 함락';
         const summary = document.createElement('strong');
         summary.textContent = `${cause} · ${progress}`;

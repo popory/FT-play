@@ -26,8 +26,25 @@
     }
   }
 
+  // 돌진은 다음 발을 디딜 수 있을 때만 피해를 준다. 보스가 밀리면 현재 위치부터 다시 짚는다.
+  // sim/boss.js의 돌진과 같은 간격으로 이동해 마지막 짧은 걸음과 지형 모서리도 확인한다.
+  function chargeReach(map, t, step) {
+    const { owner: u, angle, len } = t;
+    const dx = Math.cos(angle), dy = Math.sin(angle);
+    let x = u.x, y = u.y, left = len;
+    while (left > 0 && step > 0) {
+      const go = Math.min(left, step);
+      x += dx * go;
+      y += dy * go;
+      if (x < u.r || y < u.r || x > map.width - u.r || y > map.height - u.r ||
+          !map.isClear(x, y, u.r - 1)) break;
+      left -= go;
+    }
+    return len - left;
+  }
+
   // 공격 방향을 따라 띠 양쪽의 화살표가 차례로 밝아진다. 중앙은 발밑 표식을 위해 비운다.
-  function lineWarning(ctx, x, length, r, rounded, p) {
+  function lineWarning(ctx, x, length, r, rounded, p, blocked = false) {
     ctx.beginPath();
     if (rounded) ctx.roundRect(x, -r, length, 2 * r, r);
     else ctx.rect(x, -r, length, 2 * r);
@@ -52,6 +69,18 @@
             ctx.fillRect(at + 1 - 2 * Math.abs(d) - pad, y + d * 2 - 1 - pad, 5 + 2 * pad, 2 + 2 * pad);
           }
         }
+      }
+      // 막히는 쪽은 양옆 눈금 끝에 짧은 두 줄과 부딪히는 불꽃을 찍는다.
+      if (blocked) {
+        const stop = x + length - inset;
+        ctx.fillStyle = '#743934';
+        ctx.fillRect(stop - 6, y - 6, 9, 12);
+        ctx.fillStyle = '#ffb377';
+        ctx.fillRect(stop - 5, y - 4, 2, 8);
+        ctx.fillStyle = '#ffeabd';
+        ctx.fillRect(stop - 1, y - 5, 3, 10);
+        ctx.fillRect(stop + 5, y - side * 4, 3, 3);
+        ctx.fillRect(stop + 9, y - side * 8, 2, 2);
       }
     }
   }
@@ -284,10 +313,13 @@
         } else if (move === 'charge') {
           // 첫 이동부터 끝 지점까지의 원형 충돌 범위를 잇는다. 장애물에 부딪히면 도중에 멈춘다.
           const r = t.width / 2 + this.b.controlled.r;
-          const first = Math.min(t.len, t.owner.type.moves.charge.speed * FT.CONFIG.step);
-          const length = t.len - first + 2 * r;
-          ctx.rotate(t.angle);
-          lineWarning(ctx, first - r, length, r, true, p);
+          const step = t.owner.type.moves.charge.speed * FT.CONFIG.step;
+          const reach = chargeReach(this.b.map, t, step);
+          if (reach > 0) {
+            const first = Math.min(reach, step);
+            ctx.rotate(t.angle);
+            lineWarning(ctx, first - r, reach - first + 2 * r, r, true, p, reach < t.len);
+          }
         } else {
           ctx.rotate(t.angle);
           lineWarning(ctx, 0, t.len, t.width / 2, false, p);

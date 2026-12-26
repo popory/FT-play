@@ -95,6 +95,29 @@
     return `${skill.desc}<span class="skill-link">1명&nbsp;최대&nbsp;+${heal(1)} · 3명&nbsp;최대&nbsp;+${heal(3)}</span>`;
   }
 
+  // 명령 유물이 대체하는 효과와 교대 때 기세를 받는 대상을 안내한다.
+  function orderRelicText(id) {
+    const r = FT.RELICS[id];
+    const effect = (text, note) => `${text}<span class="skill-link">${note}</span>`;
+    if (id === 'horn') {
+      return effect(`돌격 전환 시 ${r.time}초간 이동 속도 ${r.speed}배<br>병사별 첫 적중 피해 ${r.opening}배`,
+        `돌격의 기본 공격력 보너스 대체<br>부대별 재사용 ${r.cooldown}초`);
+    }
+    if (id === 'drum') {
+      const { attackMult, speedMult } = FT.CONFIG.rally;
+      return effect(`교대 시 전투 부대에 기세 ${r.time}초<br>공격력 ${attackMult}배 · 공격 속도 ${speedMult}배`,
+        `직접 조작 병사 제외 · 재사용 ${r.cooldown}초`);
+    }
+    if (id !== 'boots' && id !== 'stakes') return '';
+    const reduction = Math.round((1 - r.taken) * 100);
+    if (id === 'boots') {
+      return effect(`후퇴 전환 시 ${r.time}초간<br>이동 속도 ${r.speed}배 · 받는 피해 ${reduction}% 감소`,
+        '후퇴의 기본 피해 감소 대체<br>후퇴 재지시로 연장 불가');
+    }
+    return effect(`사수 중 정면 피해 ${reduction}% 감소<br>직접 조작·도주 중에는 효과 없음`,
+      '사수의 기본 피해 감소 대체');
+  }
+
   // 영입이 끝난 정규 부대와 원정에 남는 강화만 센다. 다음 전투의 지원병과 임시 강화는 미정이다.
   function relicHint(run, id, keep) {
     const type = FT.RELICS[id].needs;
@@ -148,7 +171,7 @@
         if (c.kind === 'relic') {
           const r = FT.RELICS[c.id], text = relicHint(run, c.id, keep);
           const hint = text ? `<span class="skill-link">${text}</span>` : '';
-          return `${open}${Icons.img(c.id)}${head(`유물 · ${r.style}`)}<b>${r.name}</b><span class="desc">${recoveryText(run, c.id) || r.desc}${hint}</span></button>`;
+          return `${open}${Icons.img(c.id)}${head(`유물 · ${r.style}`)}<b>${r.name}</b><span class="desc">${orderRelicText(c.id) || recoveryText(run, c.id) || r.desc}${hint}</span></button>`;
         }
         if (c.kind === 'skill') {
           const s = FT.SKILLS[c.id];

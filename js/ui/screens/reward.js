@@ -47,6 +47,34 @@
   }
 
 
+  // 새 카드를 고르면 밀려나는 선택은 빼고, 남는 강화와 유물만 함께 계산한다.
+  function skillText(run, id, keep) {
+    const skill = FT.SKILLS[id];
+    if (id === 'daze') {
+      const { stun, bossStun } = skill.change;
+      return `일반 적&nbsp;${stun}초 · 보스&nbsp;${bossStun}초 기절<br>기절 중 방어력 0<span class="skill-link">보스는 큰 기술 준비 중 기절 면역</span>`;
+    }
+    if (id !== 'quick' && id !== 'cheer') return recoveryText(run, id) || skill.desc;
+
+    const has = key => run.skills.includes(key) || run.relics.includes(key) || keep.some(i => run.reward.cards[i].id === key);
+    const hero = FT.UNIT_TYPES.hero, base = hero.skill, quick = FT.SKILLS.quick.change;
+    const rate = (hero.stamina || 1) * (has('banner') ? FT.RELICS.banner.tire : 1);
+    const wolf = has('wolf');
+    if (id === 'quick') {
+      const cost = `사용 피로 +${base.fatigue * rate} → +${quick.fatigue * rate}`;
+      return `기본 대기 시간 ${base.cooldown}초 → ${quick.cooldown}초<span class="skill-link">${cost}${wolf ? '<br>늑대 발동 시 +0' : ''}</span>`;
+    }
+
+    // 영웅은 사용 피로가 먼저 쌓이고, 그 뒤에 주변 아군과 함께 함성 효과를 받는다.
+    const { fatigue, time } = skill.change.cheer;
+    const start = FT.CONFIG.fatigue.tired;
+    const cost = (has('quick') ? quick : base).fatigue * rate;
+    const used = FT.clamp(start + cost, 0, 100);
+    const after = v => Math.max(0, v - fatigue);
+    const example = `영웅 피로 예시 ${start} → ${used} → ${after(used)}${wolf ? `<br>늑대 발동 시 ${start} → ${after(start)}` : ''}`;
+    return `영웅과 주변 아군<br>피로 −${fatigue} · 기세 ${time}초<span class="skill-link">${example}</span>`;
+  }
+
   // 회복 효과는 현재 원정의 영웅 최대 체력으로 비교한다. 실제 회복은 잃은 체력까지만 가능하다.
   function recoveryText(run, id) {
     if (id !== 'charm' && id !== 'chalice' && id !== 'leech') return '';
@@ -127,7 +155,7 @@
           const others = keep.filter(j => j !== i && cards[j].kind === 'skill').map(j => cards[j].id);
           const link = skillLink(c.id, run.skills, others, on);
           const hint = link ? `<span class="skill-link">두 번째 베기 · ${link}</span>` : '';
-          return `${open}${Icons.img('skill')}${head('스킬 강화 · 회전베기')}<b>${s.name}</b><span class="desc">${recoveryText(run, c.id) || s.desc}${hint}</span></button>`;
+          return `${open}${Icons.img('skill')}${head('스킬 강화 · 회전베기')}<b>${s.name}</b><span class="desc">${skillText(run, c.id, keep)}${hint}</span></button>`;
         }
         const preview = previewParty(run, keep.slice(0, keep.indexOf(i)));
         preview.gold = 0; // 카드에는 이 카드에서만 받는 금화를 표시한다.

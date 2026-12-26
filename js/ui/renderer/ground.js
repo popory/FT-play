@@ -2,6 +2,19 @@
 (function () {
   const { SQUAD_COLOR, ENEMY_COLOR } = FT;
 
+  // 예고 목록은 시전을 시작한 틱부터 시간을 더하지만 실제 기술은 다음 틱부터 센다.
+  // 목록이 먼저 비면 아직 발동하지 않은 기술의 판정 범위로 마지막 예고를 그린다.
+  function visibleWarnings(b) {
+    if (b.telegraphs.length) return b.telegraphs;
+    const owner = b.targets.find(u => !u.dead && u.cast?.wait > 0);
+    if (!owner) return b.telegraphs;
+    const cast = owner.cast, move = owner.type.moves[cast.name];
+    const zones = cast.zones || (cast.name === 'charge'
+      ? [{ kind: 'line', angle: cast.angle, len: cast.left, width: move.width }]
+      : [{ kind: 'circle', r: move.radius }]);
+    return zones.map(z => ({ ...z, owner, t: move.windup - cast.wait, dur: move.windup }));
+  }
+
   // 붉은 원의 안쪽에서 밝은 선이 한 바퀴 돌면 준비가 끝난다.
   function circleWarning(ctx, r, p) {
     ctx.beginPath(); ctx.arc(0, 0, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
@@ -296,7 +309,8 @@
     // 보스 기술 예고. 안쪽이 다 차면 맞는다.
     drawTelegraphs(ctx) {
       if (this.b.status !== 'playing') return;
-      for (const t of this.b.telegraphs) {
+      for (const t of visibleWarnings(this.b)) {
+        if (t.owner.dead || !t.owner.cast || t.owner.cast.wait <= 0) continue;
         const p = Math.min(1, t.t / t.dur);
         ctx.save();
         // 돌진과 내려찍기는 시전 중 밀려난 보스의 실제 위치와 조작 병사의 반경으로 판정한다.

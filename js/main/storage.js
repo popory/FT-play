@@ -5,6 +5,8 @@
   G.persist = function () {
     G.saveT = 2;
     if (G.testing || ['title', 'over', 'loading'].includes(G.mode)) return;
+    // 받기 전에는 먼저 고른 카드부터 교체되므로 순서도 함께 남긴다.
+    if (G.mode === 'reward') G.run.reward.picked = G.picked.slice();
     const fighting = ['playing', 'paused', 'ending'].includes(G.mode);
     if (!FT.Save.write(G.run, fighting ? G.journal : null)) FT.Meta.saved = false;
   };
@@ -22,8 +24,16 @@
     }
     G.loadStage(s.battle);
     if (s.battle) { G.mode = 'loading'; FT.Screens.show('loading'); }
-    else if (G.run.phase === 'reward') G.enterReward();
-    else if (G.run.phase === 'camp') { G.mode = 'camp'; G.showCamp(); }
+    else if (G.run.phase === 'reward') {
+      const { picked, cards, picks } = G.run.reward;
+      // 예전 저장이나 잘못된 선택은 카드 목록을 그대로 두고 다시 고르게 한다.
+      if (Array.isArray(picked) && picked.length <= picks && new Set(picked).size === picked.length &&
+          picked.every(i => Number.isInteger(i) && i >= 0 && i < cards.length)) {
+        G.picked = picked.slice();
+      }
+      G.mode = 'reward';
+      FT.Screens.reward(G.run, G.picked);
+    } else if (G.run.phase === 'camp') { G.mode = 'camp'; G.showCamp(); }
     else G.enterNext();
   };
 

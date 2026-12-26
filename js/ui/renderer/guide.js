@@ -4,8 +4,22 @@
 
   // 전장 깃발과 같은 방패와 꺾쇠를 쓴다. 축소한 미니맵에서도 윤곽이 남도록 굵은 도트로 만든다.
   const badges = {};
+  const TARGET_RADIUS = 7;
   function goalBadge(kind) {
     if (badges[kind]) return badges[kind];
+    if (kind === 'slay') {
+      // 병력이 모인 곳에서도 붉은 위치 표식과 구분되는 적장의 금관.
+      return makeBadge(kind, ['#211c30', '#ba553d', '#ffbf60', '#fff0ba'], [
+        '    000    ',
+        '00  030  00',
+        '03003230030',
+        '03203230230',
+        ' 032222230 ',
+        ' 021111120 ',
+        ' 022232220 ',
+        ' 000000000 '
+      ]);
+    }
     const defend = kind === 'defend';
     const colors = ['#211c30', defend ? '#34649b' : '#ae5728', defend ? '#8ddaff' : '#ffcd59', '#fff6dd'];
     const rows = defend ? [
@@ -33,7 +47,11 @@
       '01111111110',
       '00000000000'
     ];
-    const img = FT.Sprites.canvas(33, 33), g = img.getContext('2d');
+    return makeBadge(kind, colors, rows);
+  }
+
+  function makeBadge(kind, colors, rows) {
+    const img = FT.Sprites.canvas(rows[0].length * 3, rows.length * 3), g = img.getContext('2d');
     rows.forEach((row, y) => {
       for (let x = 0; x < row.length; x++) {
         if (row[x] === ' ') continue;
@@ -145,6 +163,22 @@
       g.drawImage(this.miniBase, 0, 0);
       g.fillStyle = 'rgba(15,12,20,.25)';
       g.fillRect(0, 0, this.mini.width, this.mini.height);
+      // 금관보다 주변 병력과 거점의 점령 상태를 앞에 그린다.
+      const target = b.units.find(u => u.isTarget && !u.dead && !u.hidden);
+      if (target) {
+        const img = goalBadge('slay');
+        const x = Math.round(target.x * s), y = Math.round(target.y * s);
+        const left = FT.clamp(x - Math.floor(img.width / 2), 0, this.mini.width - img.width);
+        // 호위병과 겹치지 않게 한 칸 띄우고, 위가 좁으면 아래에 붙인다.
+        const gap = TARGET_RADIUS + 9;
+        const above = y >= gap + img.height;
+        const stem = above ? y - gap : y + TARGET_RADIUS;
+        g.fillStyle = '#211c30';
+        g.fillRect(x - 4, stem, 8, 9);
+        g.fillStyle = '#ffbf60';
+        g.fillRect(x - 2, stem, 4, 9);
+        g.drawImage(img, left, above ? y - gap - img.height : y + gap);
+      }
       for (const p of b.points) {
         const x = Math.round(p.x * s), y = Math.round(p.y * s), r = Math.round(p.radius * s);
         const ring = (radius, width, color, amount = 1) => {
@@ -166,7 +200,7 @@
       const drawMarker = u => {
         if (u.hidden && u.team === 'enemy') return;
         const mine = u === b.controlled;
-        const r = u.isTarget ? 7 : mine ? 4 : u.type.scale ? 4 : 3;
+        const r = u.isTarget ? TARGET_RADIUS : mine ? 4 : u.type.scale ? 4 : 3;
         const x = Math.round(u.x * s), y = Math.round(u.y * s);
         g.fillStyle = '#17131c';
         g.fillRect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 + 2);

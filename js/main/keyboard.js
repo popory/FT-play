@@ -95,7 +95,10 @@
   G.bindKeys = function () {
     // 창이 바뀌어도 누르고 있던 Enter로 새 버튼이나 시드 입력란을 다시 확인하지 않는다.
     window.addEventListener('keydown', e => {
-      if (!e.repeat || e.key !== 'Enter') return;
+      if (!e.repeat) return;
+      // 연속 공격 중 결과 창이 열리면 반복 입력이 새 버튼을 누른 상태로 만들지 않게 한다.
+      if (e.code === 'Space' && e.target.tagName === 'BUTTON') e.preventDefault();
+      if (e.key !== 'Enter') return;
       if (e.target.id === 'seed') e.stopPropagation();
       if (e.target.id === 'seed' || e.target.tagName === 'BUTTON') e.preventDefault();
     }, true);

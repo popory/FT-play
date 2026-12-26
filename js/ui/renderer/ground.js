@@ -98,6 +98,40 @@
     }
   }
 
+  // 지나갈 수 있는 잔해는 높이 솟은 바위 대신 낮은 돌조각과 작은 그림자로 남긴다.
+  function drawRubble(ctx) {
+    for (const [x, y, w, h] of [[-13, -6, 8, 5], [-2, -10, 4, 2], [5, -6, 7, 4], [-6, 1, 4, 3],
+      [1, 4, 6, 4], [-12, 10, 7, 3], [1, 12, 4, 2], [11, 7, 3, 2]]) {
+      const cut = Math.floor(w / 3);
+      ctx.fillStyle = '#49313866';
+      ctx.fillRect(x - 1, y, w + 3, 2);
+      ctx.fillStyle = '#6e4640';
+      ctx.fillRect(x, y - h + 2, w, h - 1);
+      ctx.fillRect(x + cut, y - h, w - cut, h);
+      ctx.fillStyle = '#bc805e';
+      ctx.fillRect(x, y - h + 2, w - 2, h - 2);
+      ctx.fillRect(x + cut, y - h + 1, w - cut - 1, h - 1);
+      ctx.fillStyle = '#f0c395';
+      ctx.fillRect(x + cut, y - h, w - cut - 1, 1);
+    }
+  }
+
+  // 봉쇄된 한 칸 안에만 모서리를 찍는다. 충돌 전 주황색 원은 피해 범위라 크기가 다르다.
+  function markBlockedTile(ctx, tile) {
+    const edge = -tile / 2;
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = '#543237';
+      ctx.fillRect(edge, edge, 10, 4);
+      ctx.fillRect(edge, edge, 4, 10);
+      ctx.fillStyle = '#ffa962';
+      ctx.fillRect(edge + 1, edge + 1, 8, 2);
+      ctx.fillRect(edge + 1, edge + 1, 2, 8);
+      ctx.fillStyle = '#ffe2a4';
+      ctx.fillRect(edge + 1, edge + 1, 3, 3);
+      ctx.rotate(Math.PI / 2);
+    }
+  }
+
   FT.extend(FT.Renderer, class {
     drawField(ctx) {
       ctx.save();
@@ -130,10 +164,20 @@
         ctx.beginPath(); ctx.arc(f.x, f.y, f.radius, -Math.PI / 2, Math.PI * (2 * progress - 0.5)); ctx.stroke();
         ctx.beginPath(); ctx.arc(f.x, f.y, f.radius * progress, 0, 7); ctx.fill();
       } else if (f) {
-        const img = this.terrain.sprites.rock[1];
-        ctx.globalAlpha = f.block ? 1 : 0.4;
-        ctx.drawImage(img, f.x - 22, f.y - 27);
-        if (f.block) this.label(ctx, '봉쇄 ' + Math.ceil(f.life), f.x, f.y - 32, 10, '#ffcf96');
+        ctx.translate(f.x, f.y);
+        if (f.block) {
+          ctx.drawImage(this.terrain.sprites.rock[1], -22, -27);
+          markBlockedTile(ctx, this.b.map.tile);
+          // 전투 틱을 뺄 때 남는 오차로 정수 초에서 한 초 더 표시하지 않는다.
+          const seconds = Math.max(1, Math.ceil(f.life - 1e-8));
+          ctx.fillStyle = '#382932e6';
+          ctx.fillRect(-23, -41, 46, 17);
+          ctx.fillRect(-25, -39, 50, 13);
+          this.label(ctx, '봉쇄 ' + seconds + '초', 0, -33, 10, '#ffda96');
+        } else {
+          ctx.globalAlpha = Math.min(1, f.life * 2);
+          drawRubble(ctx);
+        }
       }
       ctx.restore();
     }

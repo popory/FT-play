@@ -203,3 +203,34 @@
   .squad header, .squad header:has(.chip:not([hidden])) { column-gap: 3px; }
   .squad header b { padding-inline: 2px; }
 }
+
+/* 목표판 안쪽 폭에 맞춰 단계와 목표가 일시정지 버튼 앞에서 갈라지지 않게 한다. */
+#goal { container-type: inline-size; }
+.goal-top { white-space: nowrap; }
+.goal-top #pause { flex: none; }
+
+@container (max-width: 228px) {
+  .goal-top { gap: 4px; }
+  #goal-stage { padding-inline: 2px; }
+}
+@container (max-width: 201px) {
+  .goal-top, #goal-name { font-size: 12px; }
+  #goal-stage { font-size: 10px; }
+}
+@container (max-width: 179px) {
+  .goal-top, #goal-name { font-size: 11px; }
+  .goal-top { gap: 3px; }
+  #goal-stage { padding-inline: 1px; word-spacing: -2px; }
+}
+@container (max-width: 162px) {
+  .goal-top {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0 4px;
+    text-align: center;
+  }
+  #clock { grid-area: 2 / 1; margin-inline: auto; }
+  #goal-name, #pause { grid-row: 1 / 3; }
+  #goal-name { grid-column: 2; }
+  #pause { grid-column: 3; }
+}

@@ -36,12 +36,11 @@
   const ACTIONS = {
     KeyE: () => G.journal.skill(),
     KeyC() {
-      const tap = remember(), { controlled: u } = G.battle;
-      readDirection(tap);
-      // 즉시 구르기는 아래의 짧은 입력 처리를 쓰고, 미리 눌러 둔 방향만 대기 시간 동안 보관한다.
-      const roll = u.type.roll;
-      G.journal.rollAim = roll && u.rollCd > FT.CONFIG.step && u.rollCd <= roll.buffer + FT.CONFIG.step &&
-        (tap.mx || tap.my) ? { unit: u, mx: tap.mx, my: tap.my } : null;
+      const { controlled: u } = G.battle;
+      // 낙석으로 입력 직후 기절할 수도 있다. 실제로 구를 때까지 C를 누른 방향을 남긴다.
+      const aim = { unit: u };
+      readDirection(aim);
+      G.journal.rollAim = u.type.roll && (aim.mx || aim.my) ? aim : null;
       G.journal.roll();
     },
     Space() {
@@ -57,14 +56,8 @@
     if (G.mode === 'playing') G.journal.cancelActions();
   };
   G.readKeys = function () {
-    const { input, controlled } = G.battle, tap = currentTap();
+    const { input } = G.battle, tap = currentTap();
     readDirection(input);
-    // 방향키를 먼저 뗀 경우에만 C를 누른 순간의 방향을 쓴다. 재사용 대기 중에는 이동을 만들지 않는다.
-    if (tap && input.roll && !input.mx && !input.my && (tap.mx || tap.my) &&
-        controlled.type.roll && !controlled.roll && controlled.rollCd <= FT.CONFIG.step) {
-      input.mx = tap.mx;
-      input.my = tap.my;
-    }
     input.attack = held.has('Space') || !!tap?.attack;
   };
 

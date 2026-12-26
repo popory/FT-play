@@ -89,6 +89,41 @@
       <tbody>${stages}</tbody></table><h3>마지막 전투 · 개인 전적</h3>`);
   }
 
+  // 복귀하거나 쓰러진 지원병도 전투 합계에 포함된다. 명부에는 이번 전투의 병과별 합계만 덧붙인다.
+  function reportSummons(id, b) {
+    const groups = new Map();
+    const total = { count: 0, damage: 0, healed: 0, kills: 0 };
+    for (const u of b.allies) {
+      if (!u.summoned) continue;
+      if (!groups.has(u.typeId)) groups.set(u.typeId, { count: 0, damage: 0, healed: 0, kills: 0 });
+      for (const row of [groups.get(u.typeId), total]) {
+        row.count++;
+        row.damage += u.damage;
+        row.healed += u.healed;
+        row.kills += u.kills;
+      }
+    }
+    if (!total.count) return;
+    const ledger = $(id).querySelector('.ledger');
+    const personal = ledger?.querySelector('table:not(.stage-log)');
+    if (!personal) return;
+    const stages = ledger.querySelector('.stage-log');
+    const sections = [stages && '원정 기록', ledger.querySelector('.rank-report') && '병과 강화', '지원병', '전적과 명부'];
+    ledger.querySelector('summary').textContent = sections.filter(Boolean).join(' · ');
+    if (!stages) personal.insertAdjacentHTML('beforebegin', '<h3>정규 부대 · 개인 전적</h3>');
+    // 병사마다 반올림하면 누적 오차가 생겨 각 행을 모두 더한 뒤 표시한다.
+    const cells = a => `<td>${a.count}</td><td>${Math.round(a.damage)}</td><td>${Math.round(a.healed)}</td><td>${a.kills}</td>`;
+    const rows = Array.from(groups, ([type, group]) =>
+      `<tr><th scope="row"><span class="stage-mvp">${Icons.portrait(type)}${typeName(type)}</span></th>${cells(group)}</tr>`).join('');
+    const foot = groups.size > 1 ? `<tfoot><tr><th scope="row">합계</th>${cells(total)}</tr></tfoot>` : '';
+    const title = id === 'over-honors' ? '마지막 전투 · 지원병' : '이번 전투 · 지원병';
+    personal.insertAdjacentHTML('afterend', `<h3>${title}</h3>
+      <table class="summon-report" aria-label="${title}">
+        <thead><tr><th>병과</th><th>인원</th><th>피해</th><th>지원</th><th>처치</th></tr></thead>
+        <tbody>${rows}</tbody>${foot}
+      </table>`);
+  }
+
   // 정비에서 올린 단계와 이번 전투에서 실제로 더해진 단계만 구분한다.
   function reportUpgrades(id, run, b) {
     const summary = $(id).querySelector('.ledger summary');
@@ -194,6 +229,7 @@
       if (details.length) note.append(document.createElement('br'), '정비 휴식 시　' + details.join('　'));
       this.honors('result-honors', run, record);
       reportUpgrades('result-honors', run, b);
+      reportSummons('result-honors', b);
       this.show('result');
     },
 
@@ -235,6 +271,7 @@
       this.honors('over-honors', run, H[H.length - 1]);
       expedition(H);
       reportUpgrades('over-honors', run, b);
+      reportSummons('over-honors', b);
       this.show('over');
     }
   });

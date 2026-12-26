@@ -99,7 +99,37 @@
         ctx.fillRect(x + 12, top + 6 - p * 12, 5, 1); ctx.fillRect(x + 14, top + 4 - p * 12, 1, 5);
         ctx.globalAlpha = 1;
       }
-      if (mine) {
+      if (mine && this.leadWarning) {
+        // 금빛 양 날개는 남기고 가운데를 고정된 도트 느낌표로 바꾼다. 체력과 매복 글자 사이에 맞춘다.
+        const cx = Math.round(x), cy = Math.round(top) - 9;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = '#291d32';
+        ctx.fillRect(-6, -7, 12, 13);
+        ctx.fillRect(-7, -5, 14, 9);
+        ctx.fillRect(-3, 6, 6, 1);
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.scale(side, 1);
+          ctx.fillStyle = '#291d32';
+          ctx.fillRect(6, -4, 6, 5);
+          ctx.fillRect(6, 1, 4, 2);
+          ctx.fillStyle = '#ffd56e';
+          ctx.fillRect(6, -2, 4, 2);
+          ctx.fillRect(6, 0, 2, 2);
+          ctx.restore();
+        }
+        ctx.fillStyle = this.leadWarning === 'rock' ? '#ed9b47' : '#e86d62';
+        ctx.fillRect(-4, -6, 8, 11);
+        ctx.fillRect(-5, -4, 10, 7);
+        ctx.fillRect(-2, 5, 4, 1);
+        ctx.fillStyle = '#592639';
+        ctx.fillRect(-3, -5, 6, 9);
+        ctx.fillStyle = '#fff5cf';
+        ctx.fillRect(-1, -4, 2, 4);
+        ctx.fillRect(-1, 1, 2, 2);
+        ctx.restore();
+      } else if (mine) {
         // 금빛 쌍날 표식은 피해 숫자보다 나중에 그려 난전에서도 보이게 한다.
         const y0 = top - 9 + Math.sin(this.clock * 5) * 1.25;
         ctx.save();

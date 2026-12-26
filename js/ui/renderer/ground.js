@@ -41,19 +41,21 @@
 
   // 돌진은 다음 발을 디딜 수 있을 때만 피해를 준다. 보스가 밀리면 현재 위치부터 다시 짚는다.
   // sim/boss.js의 돌진과 같은 간격으로 이동해 마지막 짧은 걸음과 지형 모서리도 확인한다.
-  function chargeReach(map, t, step) {
+  function chargeReach(map, t, step, lead, radius) {
     const { owner: u, angle, len } = t;
     const dx = Math.cos(angle), dy = Math.sin(angle);
-    let x = u.x, y = u.y, left = len;
+    let x = u.x, y = u.y, left = len, inside = false;
     while (left > 0 && step > 0) {
       const go = Math.min(left, step);
       x += dx * go;
       y += dy * go;
       if (x < u.r || y < u.r || x > map.width - u.r || y > map.height - u.r ||
           !map.isClear(x, y, u.r - 1)) break;
+      // 현재 칸에서 움직이지 않았을 때 돌진에 닿는지, 통과할 수 있는 걸음만 확인한다.
+      if (!inside && Math.hypot(x - lead.x, y - lead.y) <= radius) inside = true;
       left -= go;
     }
-    return len - left;
+    return { reach: len - left, inside };
   }
 
   // 공격 방향을 따라 띠 양쪽의 화살표가 차례로 밝아진다. 중앙은 발밑 표식을 위해 비운다.
@@ -352,7 +354,11 @@
 
     // 보스 기술 예고. 안쪽이 다 차면 맞는다.
     drawTelegraphs(ctx) {
+      // 바닥 예고와 같은 시점에 조작 표식도 갱신한다. 병사 교체와 예고 종료 뒤에는 남기지 않는다.
+      this.leadWarning = null;
       if (this.b.status !== 'playing') return;
+      const { controlled: lead, rockfall } = this.b;
+      if (rockfall?.wait > 0 && FT.dist(lead, rockfall) <= rockfall.radius) this.leadWarning = 'rock';
       for (const t of visibleWarnings(this.b)) {
         if (t.owner.dead || !t.owner.cast || t.owner.cast.wait <= 0) continue;
         const p = Math.min(1, t.t / t.dur);
@@ -367,18 +373,23 @@
         ctx.lineWidth = 2;
         if (t.kind === 'circle') {
           const r = move === 'slam' ? t.r + this.b.controlled.r / 2 : t.r;
+          if (FT.dist(lead, origin) <= r) this.leadWarning = 'boss';
           circleWarning(ctx, r, p);
         } else if (move === 'charge') {
           // 첫 이동부터 끝 지점까지의 원형 충돌 범위를 잇는다. 장애물에 부딪히면 도중에 멈춘다.
           const r = t.width / 2 + this.b.controlled.r;
           const step = t.owner.type.moves.charge.speed * FT.CONFIG.step;
-          const reach = chargeReach(this.b.map, t, step);
+          const { reach, inside } = chargeReach(this.b.map, t, step, lead, r);
+          if (inside) this.leadWarning = 'boss';
           if (reach > 0) {
             const first = Math.min(reach, step);
             ctx.rotate(t.angle);
             lineWarning(ctx, first - r, reach - first + 2 * r, r, true, p, reach < t.len);
           }
         } else {
+          const dx = lead.x - t.x, dy = lead.y - t.y, c = Math.cos(t.angle), s = Math.sin(t.angle);
+          const along = dx * c + dy * s;
+          if (along >= 0 && along <= t.len && Math.abs(dy * c - dx * s) <= t.width / 2) this.leadWarning = 'boss';
           ctx.rotate(t.angle);
           lineWarning(ctx, 0, t.len, t.width / 2, false, p);
         }

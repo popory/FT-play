@@ -3,40 +3,68 @@
   const G = FT.Game;
   const active = () => G.mode === 'playing' || G.mode === 'paused';
 
+  // 정지 창이 전장 알림을 가리므로 기존 안내 줄에서 마지막 지시를 확인한다.
+  const hint = document.querySelector('#paused > span');
+  const help = hint.textContent;
+  hint.setAttribute('role', 'status');
+  G.resetCommandHint = () => {
+    hint.style.minHeight = '';
+    hint.textContent = help;
+  };
+
+  function report(text) {
+    if (G.mode !== 'paused') return G.hud.toast(text);
+    // 좁은 화면에서 두 줄 안내가 한 줄로 줄어도 계속 버튼이 움직이지 않게 한다.
+    if (!hint.style.minHeight) hint.style.minHeight = hint.getBoundingClientRect().height + 'px';
+    hint.textContent = text;
+  }
+
+  const targetName = () => G.battle.orderTarget ? `${G.battle.orderTarget}군` : '전군';
+
   // 일시정지 중에는 주기 저장도 멈추므로 새 지시를 반영한 시점에 저장한다.
-  function updateCommand() {
+  function updateCommand(message) {
     G.hud.update();
-    if (G.mode === 'paused') G.persist();
+    if (G.mode === 'paused') {
+      if (message) report(message);
+      G.persist();
+    }
   }
 
   G.giveOrder = function (name) {
     if (!active()) return;
     G.journal.order(name);
-    const who = G.battle.orderTarget === 0 ? '전군' : `${G.battle.orderTarget}군`;
-    G.hud.toast(`${who} ${FT.ORDERS[name].name}!`);
+    report(`${targetName()} ${FT.ORDERS[name].name}!`);
     updateCommand();
   };
 
-  G.aimOrder = function (target) { G.battle.orderTarget = target; updateCommand(); };
-  G.cycleTarget = function () { G.battle.cycleOrderTarget(); updateCommand(); };
+  G.aimOrder = function (target) { G.battle.orderTarget = target; updateCommand(`명령 대상 · ${targetName()}`); };
+  G.cycleTarget = function () { G.battle.cycleOrderTarget(); updateCommand(`명령 대상 · ${targetName()}`); };
 
   G.rotate = function () {
     if (!active()) return;
     const r = G.journal.rotate();
-    G.hud.toast(!r ? '교대할 부대가 없습니다' : r.swapped ? `${r.out}군 후퇴, ${r.next}군 투입!` : `${r.out}군 후퇴, ${r.next}군이 막는다!`);
+    report(!r ? '교대할 부대가 없습니다' : r.swapped ? `${r.out}군 후퇴, ${r.next}군 투입!` : `${r.out}군 후퇴, ${r.next}군이 막는다!`);
     updateCommand();
   };
 
   G.summon = function () {
     if (!active()) return;
     const { battle, hud } = G, s = battle.slot;
-    if (G.journal.summon()) G.persist(); // 바로 저장해, 창을 닫았다가 다시 돌리는 일이 없게 한다
-    else if (battle.def.cutoff) hud.toast('고립된 전장이라 지원병을 부를 수 없습니다');
-    else if (!s.faces.length) hud.toast('부를 병사가 없습니다');
-    else if (!s.spin || s.spin.done) hud.toast(`${battle.summonCost - s.charge}명을 더 쓰러뜨리면 부를 수 있습니다`);
+    if (G.journal.summon()) {
+      G.persist(); // 바로 저장해, 창을 닫았다가 다시 돌리는 일이 없게 한다
+      if (G.mode === 'paused') report('소환 시작 · 재개하면 슬롯이 돌아갑니다');
+    } else if (battle.def.cutoff) report('고립된 전장이라 지원병을 부를 수 없습니다');
+    else if (!s.faces.length) report('부를 병사가 없습니다');
+    else if (!s.spin || s.spin.done) report(`${battle.summonCost - s.charge}명을 더 쓰러뜨리면 부를 수 있습니다`);
+    else if (G.mode === 'paused') report('재개하면 소환이 계속됩니다');
     hud.update();
   };
 
-  G.controlUnit = function (u) { if (active()) { G.journal.control(u); updateCommand(); } };
-  G.cycleControl = function (dir) { G.journal.cycleControl(dir); updateCommand(); };
+  function updateControl() {
+    const u = G.battle.controlled;
+    updateCommand(`조작 중 · ${u.squad}군 ${u.name}`);
+  }
+
+  G.controlUnit = function (u) { if (active()) { G.journal.control(u); updateControl(); } };
+  G.cycleControl = function (dir) { G.journal.cycleControl(dir); updateControl(); };
 })();

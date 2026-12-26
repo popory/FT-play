@@ -31,6 +31,7 @@
 
   G.setMode = function (mode) {
     G.mode = mode;
+    if (mode === 'paused') G.resetCommandHint();
     FT.Screens.show(mode === 'paused' ? mode : null);
   };
 

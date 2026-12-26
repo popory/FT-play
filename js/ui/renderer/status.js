@@ -52,14 +52,27 @@
       }
       if (mine && u.hidden) this.label(ctx, '매복', x, top - 22, 11, '#cbffad');
       if (hp < 1 || mine || u.isHero || u.type.boss || (ally && u.fatigue > 45)) {
-        const w = Math.round(20 * scale);
+        const w = Math.round(20 * scale), left = Math.round(x - w / 2), row = Math.round(top);
+        // 움직일 때도 살아 있는 병사의 마지막 한 칸과 다친 병사의 빈칸을 남긴다.
+        const life = hp <= 0 ? 0 : hp >= 1 ? w : FT.clamp(Math.round(w * hp), 1, w - 1);
+        const critical = hp > 0 && hp <= 0.2;
         ctx.fillStyle = '#17131c';
-        ctx.fillRect(x - w / 2 - 1, top - 1, w + 2, ally ? 6 : 4);
-        ctx.fillStyle = !ally ? ENEMY_COLOR : hp > 0.4 ? '#7fd957' : hp > 0.2 ? '#f2b441' : '#ff5b4d';
-        ctx.fillRect(x - w / 2, top, w * hp, 2);
+        ctx.fillRect(left - 1, row - 1, w + 2, ally ? 6 : 4);
+        ctx.fillStyle = !ally ? ENEMY_COLOR : hp > 0.4 ? '#7fd957' : critical ? '#ff7365' : '#f2b441';
+        ctx.fillRect(left, row, life, 2);
         if (ally) {
           ctx.fillStyle = u.fatigue >= FT.CONFIG.fatigue.exhausted ? '#c77dff' : u.fatigue >= FT.CONFIG.fatigue.tired ? '#e0a3ff' : '#7a6a8c';
-          ctx.fillRect(x - w / 2, top + 3, w * u.fatigue / 100, 1);
+          ctx.fillRect(left, row + 3, w * u.fatigue / 100, 1);
+          // 아군의 붉은 체력과 적군을 구분한다. 빈 쪽에만 그려 피로 막대는 가리지 않는다.
+          if (critical) {
+            const cx = left + w - 4;
+            ctx.fillStyle = '#17131c';
+            ctx.fillRect(cx - 2, row - 2, 5, 1);
+            ctx.fillRect(cx - 1, row - 3, 3, 1);
+            ctx.fillStyle = '#ffefbf';
+            ctx.fillRect(cx - 2, row, 5, 1);
+            ctx.fillRect(cx, row - 2, 1, 5);
+          }
         }
       }
       const exhausted = u.fatigue >= FT.CONFIG.fatigue.exhausted;

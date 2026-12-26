@@ -20,6 +20,22 @@
         ' 000000000 '
       ]);
     }
+    // 돌파 지점은 어느 방향에 있든 깃발 자체가 다른 쪽을 가리키지 않도록 한다.
+    if (kind === 'flag') {
+      return makeBadge(kind, ['#211c30', '#ab593b', '#ffcd59', '#fff6dd'], [
+        ' 0         ',
+        '0300000    ',
+        '02033300000',
+        '01022201220',
+        '01022221220',
+        '01011101110',
+        '01000000000',
+        '010        ',
+        '010        ',
+        '010        ',
+        ' 0         '
+      ]);
+    }
     const defend = kind === 'defend';
     const colors = ['#211c30', defend ? '#34649b' : '#ae5728', defend ? '#8ddaff' : '#ffcd59', '#fff6dd'];
     const rows = defend ? [
@@ -50,17 +66,39 @@
     return makeBadge(kind, colors, rows);
   }
 
-  function makeBadge(kind, colors, rows) {
-    const img = FT.Sprites.canvas(rows[0].length * 3, rows.length * 3), g = img.getContext('2d');
+  function makeBadge(kind, colors, rows, unit = 3) {
+    const img = FT.Sprites.canvas(rows[0].length * unit, rows.length * unit), g = img.getContext('2d');
     rows.forEach((row, y) => {
       for (let x = 0; x < row.length; x++) {
         if (row[x] === ' ') continue;
         g.fillStyle = colors[row[x]];
-        g.fillRect(x * 3, y * 3, 3, 3);
+        g.fillRect(x * unit, y * unit, unit, unit);
       }
     });
     badges[kind] = img;
     return img;
+  }
+
+  const pointers = {
+    slay: { text: '적장', color: ENEMY_COLOR, light: '#ffaf8a' },
+    defend: { text: '군기', color: '#66bcea', light: '#d5f5ff' },
+    breakthrough: { text: '목표', color: '#ffd95a', light: '#fff2b1' }
+  };
+
+  function pointerHead(kind) {
+    const key = kind + 'Arrow', style = pointers[kind];
+    return badges[key] || makeBadge(key, ['#211c30', style.color, style.light], [
+      '000     ',
+      '0220    ',
+      ' 0220   ',
+      ' 022220 ',
+      '  022220',
+      '  011110',
+      ' 011110 ',
+      ' 0110   ',
+      '0110    ',
+      '000     '
+    ], 2);
   }
 
   FT.extend(FT.Renderer, class {
@@ -83,13 +121,15 @@
       const clear = (x, y, m) => x >= m && x <= w - m && y >= m && y <= h - m &&
         !panel(x, y, m) && (Math.abs(x - cx) > 18 + m || y < cy - 55 - m || y > cy + 7 + m);
 
+      // 대각선에서도 글자가 문양의 가로 또는 세로 경계 밖에 오도록 거리를 정한다.
+      const gap = Math.min(27 / Math.abs(ux), 22 / Math.abs(uy));
       // 병사와 목표를 잇는 선에서 가장 바깥 자리를 찾고, 좁으면 방향을 유지한 채 옆으로 비킨다.
       const locate = (ox, oy, limit, min) => {
-        const edgeX = ux ? ((ux > 0 ? w - 22 : 22) - ox) / ux : Infinity;
-        const edgeY = uy ? ((uy > 0 ? h - 22 : 22) - oy) / uy : Infinity;
+        const edgeX = ux ? ((ux > 0 ? w - 28 : 28) - ox) / ux : Infinity;
+        const edgeY = uy ? ((uy > 0 ? h - 28 : 28) - oy) / uy : Infinity;
         for (let d = Math.min(limit, edgeX, edgeY); d >= min; d -= 8) {
           const x = ox + ux * d, y = oy + uy * d;
-          if (clear(x, y, 19) && clear(x - ux * 24, y - uy * 18, 14)) return { x, y, d };
+          if (clear(x, y, 23) && clear(x - ux * gap, y - uy * gap, 15)) return { x, y, d };
         }
       };
       let spot;
@@ -113,17 +153,17 @@
       }
       if (!spot) return;
       const x = v.x + spot.x, y = v.y + spot.y;
+      const kind = b.goal.kind, style = pointers[kind];
+      // 문양과 글자는 세워 두고 화살촉만 조작 병사에서 목표로 향하게 한다.
+      const img = goalBadge(kind === 'breakthrough' ? 'flag' : kind);
+      const bw = img.width * 2 / 3, bh = img.height * 2 / 3;
+      ctx.drawImage(img, Math.round(x - ux * 2 - bw / 2), Math.round(y - uy * 2 - bh / 2), bw, bh);
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(a);
-      ctx.fillStyle = '#1c1622';
-      ctx.beginPath(); ctx.moveTo(17, 0); ctx.lineTo(-9, -12); ctx.lineTo(-4, 0); ctx.lineTo(-9, 12); ctx.fill();
-      ctx.fillStyle = b.goal.kind === 'slay' ? ENEMY_COLOR : '#ffd95a';
-      ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.lineTo(-6, 8); ctx.fill();
-      ctx.fillStyle = b.goal.kind === 'slay' ? '#ffaf8a' : '#fff2b1';
-      ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.fill();
+      ctx.drawImage(pointerHead(kind), 7, -10);
       ctx.restore();
-      this.label(ctx, b.goal.kind === 'slay' ? '적장' : b.goal.kind === 'defend' ? '군기' : '목표', x - ux * 24, y - uy * 18, 10, '#fff3c4');
+      this.label(ctx, style.text, x - ux * gap, y - uy * gap, 11, '#fff3c4');
     }
 
     drawMiniGoal(g, s) {

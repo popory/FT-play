@@ -4,7 +4,8 @@
 
   // 전장 깃발과 같은 방패와 꺾쇠를 쓴다. 축소한 미니맵에서도 윤곽이 남도록 굵은 도트로 만든다.
   const badges = {};
-  const TARGET_RADIUS = 7;
+  const TARGET_RADIUS = 7, CROWN_GAP = TARGET_RADIUS + 9;
+  const LEAD_COLORS = ['#211c30', '#d88537', '#ffd35a', '#fff8bf'];
   function goalBadge(kind) {
     if (badges[kind]) return badges[kind];
     if (kind === 'slay') {
@@ -172,6 +173,49 @@
     g.restore();
   }
 
+  // 전장의 금빛 쌍날을 조작 병사의 점에 맞춘다. 지도 가장자리에서는 안쪽에서 점을 가리킨다.
+  function drawMiniLead(g, u, scale, target) {
+    const img = badges.lead || makeBadge('lead', LEAD_COLORS, [
+      '000  00  000',
+      '032003300230',
+      ' 0322332230 ',
+      '  01222210  ',
+      '   012210   ',
+      '    0110    ',
+      '     00     '
+    ]);
+    const x = Math.round(u.x * scale), y = Math.round(u.y * scale);
+    const half = img.width / 2, gap = 8, { width, height } = g.canvas;
+    g.save();
+    g.translate(x, y);
+    if (x >= half && x <= width - half) {
+      // 적장과 맞붙으면 금관이 있는 위쪽을 비워 둔다.
+      const near = target && Math.abs(target.x * scale - x) < half && Math.abs(target.y * scale - y) < half;
+      const crownAbove = near && Math.round(target.y * scale) >= CROWN_GAP + goalBadge('slay').height;
+      if (y < img.height + gap || (crownAbove && y + img.height + gap <= height)) g.scale(1, -1);
+      g.drawImage(img, -half, -img.height - gap);
+    } else if (y >= half && y <= height - half) {
+      g.rotate(x < half ? Math.PI / 2 : -Math.PI / 2);
+      g.drawImage(img, -half, -img.height - gap);
+    } else {
+      // 모서리에서는 대각선 도트를 뒤집어 네 방향에 쓴다.
+      const corner = badges.corner || makeBadge('corner', LEAD_COLORS, [
+        '000000000',
+        '012222230',
+        '02222300 ',
+        '022230   ',
+        '022330   ',
+        '02300    ',
+        '020      ',
+        '030      ',
+        '00       '
+      ]);
+      g.scale(x < half ? 1 : -1, y < half ? 1 : -1);
+      g.drawImage(corner, 6, 6);
+    }
+    g.restore();
+  }
+
   FT.extend(FT.Renderer, class {
     // 목표가 화면 밖에 있으면 가장자리에 방향을 표시한다.
     drawPointer(ctx) {
@@ -274,16 +318,18 @@
       g.drawImage(this.miniBase, 0, 0);
       g.fillStyle = 'rgba(15,12,20,.25)';
       g.fillRect(0, 0, this.mini.width, this.mini.height);
-      // 병사와 거점, 목표를 덮지 않도록 증원 알림부터 그린다.
+      // 주변 병력과 목표는 날개 앞에, 정확한 위치를 나타내는 금색 점은 맨 위에 그린다.
+      const lead = b.units.includes(b.controlled) ? b.controlled : null;
+      const target = b.units.find(u => u.isTarget && !u.dead && !u.hidden);
+      if (lead) drawMiniLead(g, lead, s, target);
       for (const p of this.pings) drawArrival(g, b, p, s);
       // 금관보다 주변 병력과 거점의 점령 상태를 앞에 그린다.
-      const target = b.units.find(u => u.isTarget && !u.dead && !u.hidden);
       if (target) {
         const img = goalBadge('slay');
         const x = Math.round(target.x * s), y = Math.round(target.y * s);
         const left = FT.clamp(x - Math.floor(img.width / 2), 0, this.mini.width - img.width);
         // 호위병과 겹치지 않게 한 칸 띄우고, 위가 좁으면 아래에 붙인다.
-        const gap = TARGET_RADIUS + 9;
+        const gap = CROWN_GAP;
         const above = y >= gap + img.height;
         const stem = above ? y - gap : y + TARGET_RADIUS;
         g.fillStyle = '#211c30';
@@ -329,7 +375,7 @@
       g.strokeStyle = 'rgba(255,255,255,.8)';
       g.lineWidth = 2;
       g.strokeRect(this.view.x * s, this.view.y * s, this.viewW * s, this.viewH * s);
-      if (b.units.includes(b.controlled)) drawMarker(b.controlled);
+      if (lead) drawMarker(lead);
     }
   });
 })();

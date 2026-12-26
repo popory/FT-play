@@ -169,11 +169,7 @@
       ctx.fill();
     },
     slash,
-    spin(ctx, f, p) {
-      ctx.strokeStyle = '#fff3c4';
-      ctx.lineWidth = 7 * (1 - p) + 1;
-      ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.45 + p * 0.55), p * 9, p * 9 + 4.6); ctx.stroke();
-    },
+    spin,
     blast,
     wave(ctx, f, p) {
       const r = f.r * (0.1 + p * 0.9);
@@ -253,6 +249,69 @@
     ally: ['#476c96', '#79cced', '#eefbff'],
     enemy: ['#994e53', '#f38d67', '#fff0bf']
   };
+
+  // 회전베기와 보스의 원형 타격은 가운데를 비우고 가장자리만 그린다.
+  const sweeps = new Map();
+  function sweepFrame(r, slam, frame) {
+    const img = FT.Sprites.canvas(2 * r + 1, 2 * r + 1), g = img.getContext('2d');
+    const [shade, body, light] = slam ? blades.enemy : blades.ally;
+    // 회전할 때 바깥 도트가 반경을 넘지 않도록 칼날 쪽에 두 칸 여백을 둔다.
+    const p = frame / 11, size = Math.round(r * (1 - 0.34 * (1 - p) ** 2)) - (slam ? 0 : 2);
+    g.translate(r, r);
+    // 두께가 다른 호를 겹쳐 칼등과 날을 나누고 충격파에는 갈라진 틈을 둔다.
+    function arc(start, length, radius, width, color) {
+      g.fillStyle = color;
+      const steps = Math.ceil(radius * length * 1.5);
+      for (let i = 0; i <= steps; i++) {
+        const a = start + length * i / steps, t = i / steps;
+        const d = Math.sin(Math.PI * t) * width * (slam ? 1 : 0.25 + t);
+        const x = Math.cos(a), y = Math.sin(a);
+        for (let j = 0; j < d; j++) {
+          g.fillRect(Math.round(x * (radius - j)), Math.round(y * (radius - j)), 1, 1);
+        }
+      }
+    }
+    if (!slam) {
+      const width = 9 - 6 * p;
+      arc(0, 4.7, size, width + 2, shade);
+      arc(0.2, 4.45, size - 1, width, body);
+      arc(1.5, 3.1, size - 1, width * 0.42, light);
+      arc(1.35, 2.35, size - 12, 2, body);
+      arc(3.98, 0.58, size - 8, 1, light);
+    } else {
+      // 타격 지점은 고정하고 충격으로 솟은 돌조각만 포물선을 따라 바깥으로 퍼진다.
+      const count = r > 80 ? 12 : 8, step = Math.PI * 2 / count;
+      for (let i = 0; i < count; i++) {
+        const a = step * i, len = step * (0.9 - p * 0.5);
+        const edge = size - (i % 3) * 2;
+        arc(a, len, edge, 9 - p * 6, shade);
+        arc(a, len, edge - 1, 6 - p * 4, body);
+        arc(a + len * 0.2, len * 0.6, edge - 1, 2, light);
+        const spread = size - 8 - (i % 3) * 3;
+        const x = Math.round(Math.cos(a) * spread);
+        const y = Math.round(Math.sin(a) * spread - 4 * p * (1 - p) * (6 + i % 4));
+        const w = 2 + i % 2;
+        g.fillStyle = '#734546'; g.fillRect(x - w, y - 1, 2 * w + 1, w + 1);
+        g.fillRect(x - w + 1, y - 2, 2 * w - 1, w + 3);
+        g.fillStyle = '#de885a'; g.fillRect(x - w + 1, y - 2, 2 * w - 1, w + 1);
+        g.fillStyle = light; g.fillRect(x - w + 1, y - 2, w, 1);
+        g.fillStyle = body; g.fillRect(x + w + 1, y + (i % 2 ? -3 : 3), 2, 2);
+      }
+    }
+    return img;
+  }
+
+  function spin(ctx, f, p) {
+    // events.js는 짧은 회전베기와 긴 지면 타격을 같은 효과로 보내며 재생 길이가 다르다.
+    const slam = f.dur === 0.45, r = Math.round(f.r), frame = Math.min(11, Math.floor(p * 12));
+    const key = [slam, r, frame].join('/');
+    if (!sweeps.has(key)) sweeps.set(key, sweepFrame(r, slam, frame));
+    ctx.save();
+    ctx.translate(Math.round(f.x), Math.round(f.y));
+    if (!slam) ctx.rotate(p * 9);
+    ctx.drawImage(sweeps.get(key), -r, -r);
+    ctx.restore();
+  }
 
   function spearTrail(g, r, p, [shade, body, light]) {
     const tip = Math.round(r * (0.8 + p * 0.3)), start = Math.round(r * 0.5);

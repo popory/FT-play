@@ -95,6 +95,24 @@
     return `${skill.desc}<span class="skill-link">1명&nbsp;최대&nbsp;+${heal(1)} · 3명&nbsp;최대&nbsp;+${heal(3)}</span>`;
   }
 
+  // 두 유물의 공격력은 곱한다. 교체로 빠질 카드와 실제로 받는 카드를 구분한다.
+  function formationRelicText(run, id, keep, on) {
+    if (id !== 'wolf' && id !== 'laststand') return '';
+    const { wolf, laststand } = FT.RELICS;
+    const { surroundCount, surroundArmorMult } = FT.CONFIG.combat;
+    const partner = id === 'wolf' ? 'laststand' : 'wolf';
+    // 두 장을 모두 골랐을 때는 배수의 진에만 조합을 표시한다.
+    const pair = run.relics.includes(partner) || ((!on || id === 'laststand') &&
+      keep.some(i => run.reward.cards[i].id === partner));
+    const combo = pair ? `<br>${FT.RELICS[partner].name} 동시 발동 · 영웅&nbsp;공격력&nbsp;${wolf.attack * laststand.attack}배` : '';
+    if (id === 'wolf') {
+      return `모든 아군과 ${wolf.radius}px 이상 떨어지면<br>영웅 공격력&nbsp;${wolf.attack}배 · 피로&nbsp;누적&nbsp;없음<br>받는 피해&nbsp;${wolf.taken}배` +
+        `<span class="skill-link">지원병이 다가와도 해제${combo}</span>`;
+    }
+    return `적 ${surroundCount}명 이상이 근접하면<br>포위된 아군의 공격력 ${laststand.attack}배` +
+      `<span class="skill-link">포위 중 방어력은 그대로 ${surroundArmorMult}배${combo}</span>`;
+  }
+
   // 명령 유물이 대체하는 효과와 교대 때 기세를 받는 대상을 안내한다.
   function orderRelicText(id) {
     const r = FT.RELICS[id];
@@ -171,7 +189,7 @@
         if (c.kind === 'relic') {
           const r = FT.RELICS[c.id], text = relicHint(run, c.id, keep);
           const hint = text ? `<span class="skill-link">${text}</span>` : '';
-          return `${open}${Icons.img(c.id)}${head(`유물 · ${r.style}`)}<b>${r.name}</b><span class="desc">${orderRelicText(c.id) || recoveryText(run, c.id) || r.desc}${hint}</span></button>`;
+          return `${open}${Icons.img(c.id)}${head(`유물 · ${r.style}`)}<b>${r.name}</b><span class="desc">${formationRelicText(run, c.id, keep, on) || orderRelicText(c.id) || recoveryText(run, c.id) || r.desc}${hint}</span></button>`;
         }
         if (c.kind === 'skill') {
           const s = FT.SKILLS[c.id];

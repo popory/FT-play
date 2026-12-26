@@ -101,6 +101,77 @@
     ], 2);
   }
 
+  // 도착 순간에만 빈 곳을 고른다. 이후 병력이 움직이더라도 표식이 자리를 옮기지 않는다.
+  const arrivalSpots = new WeakMap();
+  function arrivalSpot(b, p, x, y, scale, img, map) {
+    if (arrivalSpots.has(p)) return arrivalSpots.get(p);
+    const w = map.width, h = map.height;
+    const horizontal = Math.min(y, h - y) <= Math.min(x, w - x);
+    const sx = x < w / 2 ? 1 : -1, sy = y < h / 2 ? 1 : -1;
+    const across = [[sx, 0], [-sx, 0]], along = [[0, sy], [0, -sy]];
+    const options = horizontal ? across.concat(along) : along.concat(across);
+    // 모서리에서는 가로와 세로 후보가 겹친다. 가까운 자리가 모두 차면 한 칸 더 떨어진다.
+    options.push([sx, 0, 43], [0, sy, 43]);
+    let best, fewest = Infinity;
+    for (const [dx, dy, gap = 17] of options) {
+      const wantedX = Math.round(x + dx * (img.width / 2 + gap) - img.width / 2);
+      const wantedY = Math.round(y + dy * (img.height / 2 + gap) - img.height / 2);
+      const left = FT.clamp(wantedX, 6, w - img.width - 6);
+      const top = FT.clamp(wantedY, 6, h - img.height - 6);
+      if ((dx && wantedX !== left) || (dy && wantedY !== top)) continue;
+      let count = 0;
+      for (const u of b.units) {
+        if (u.hidden && u.team === 'enemy') continue;
+        const margin = u.isTarget ? 10 : 6;
+        if (u.x * scale > left - margin && u.x * scale < left + img.width + margin &&
+            u.y * scale > top - margin && u.y * scale < top + img.height + margin) count++;
+      }
+      if (count < fewest) {
+        best = { left, top, dx, dy };
+        fewest = count;
+      }
+      if (!count) break;
+    }
+    arrivalSpots.set(p, best);
+    return best;
+  }
+
+  // 붉은 고리가 옅어져도 증원 지점을 찾도록 도트 느낌표를 함께 남긴다.
+  function drawArrival(g, b, p, scale) {
+    const img = badges.arrival || makeBadge('arrival', ['#241c30', '#a13c43', '#ff9462', '#fff3c4'], [
+      '  0000000  ',
+      ' 022222220 ',
+      '02111111120',
+      '02113331120',
+      '02113331120',
+      '02113331120',
+      '02113331120',
+      '02113331120',
+      '02111111120',
+      '02113331120',
+      '02113331120',
+      ' 022222220 ',
+      '  0000000  '
+    ]);
+    const x = Math.round(p.x * scale), y = Math.round(p.y * scale);
+    const { left, top, dx, dy } = arrivalSpot(b, p, x, y, scale, img, g.canvas);
+    const k = p.t % 1;
+    g.save();
+    g.globalAlpha = 1 - k;
+    g.beginPath();
+    g.arc(x, y, 8 + k * 32, 0, Math.PI * 2);
+    g.lineWidth = 8; g.strokeStyle = '#402439'; g.stroke();
+    g.lineWidth = 4; g.strokeStyle = '#ff8064'; g.stroke();
+    g.globalAlpha = 1;
+    g.beginPath();
+    g.moveTo(x + dx * 7, y + dy * 7);
+    g.lineTo(left + img.width / 2, top + img.height / 2);
+    g.lineWidth = 9; g.strokeStyle = '#241c30'; g.stroke();
+    g.lineWidth = 5; g.strokeStyle = '#ff9462'; g.stroke();
+    g.drawImage(img, left, top);
+    g.restore();
+  }
+
   FT.extend(FT.Renderer, class {
     // 목표가 화면 밖에 있으면 가장자리에 방향을 표시한다.
     drawPointer(ctx) {
@@ -203,6 +274,8 @@
       g.drawImage(this.miniBase, 0, 0);
       g.fillStyle = 'rgba(15,12,20,.25)';
       g.fillRect(0, 0, this.mini.width, this.mini.height);
+      // 병사와 거점, 목표를 덮지 않도록 증원 알림부터 그린다.
+      for (const p of this.pings) drawArrival(g, b, p, s);
       // 금관보다 주변 병력과 거점의 점령 상태를 앞에 그린다.
       const target = b.units.find(u => u.isTarget && !u.dead && !u.hidden);
       if (target) {
@@ -253,13 +326,6 @@
       for (const u of b.units) {
         if (u.isTarget && u !== b.controlled) drawMarker(u);
       }
-      for (const p of this.pings) { // 증원이 나타난 곳
-        const k = p.t % 1;
-        g.globalAlpha = 1 - k;
-        g.strokeStyle = '#ff5b4d'; g.lineWidth = 4;
-        g.beginPath(); g.arc(p.x * s, p.y * s, 6 + k * 34, 0, 7); g.stroke();
-      }
-      g.globalAlpha = 1;
       g.strokeStyle = 'rgba(255,255,255,.8)';
       g.lineWidth = 2;
       g.strokeRect(this.view.x * s, this.view.y * s, this.viewW * s, this.viewH * s);

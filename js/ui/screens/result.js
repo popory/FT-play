@@ -113,13 +113,13 @@
         <td>${Number(r.kills)}</td><td>${r.fallen.length}</td><td>${FT.clockText(r.time)}</td><td>${stageMvp(r.honors)}</td></tr>`;
     }).join('');
     const summary = ledger.querySelector('summary');
-    summary.textContent = '원정 기록 · 개인 전적 · 전사자 명부';
+    summary.textContent = '원정 기록 · 부대별 전적 · 개인 명부';
     summary.insertAdjacentHTML('afterend', `<h3>원정 합계</h3>
       <div class="career-stats">${stats}</div>
       ${missing ? '<p>이전 전투에 기록이 없는 항목은 —로 표시합니다.</p>' : ''}
       <table class="stage-log" aria-label="전장별 기록"><thead><tr><th>전장</th><th>목표</th><th>처치</th><th>전사</th><th>시간</th><th>수훈병</th></tr></thead>
       <tbody>${stages}</tbody></table>
-      ${expeditionLeaders(history)}<h3>마지막 전투 · 개인 전적</h3>`);
+      ${expeditionLeaders(history)}`);
   }
 
   // 다음 승리까지 살아남으면 승급하는 정규 병사를 같은 효과끼리 모은다.
@@ -153,6 +153,37 @@
     }
   }
 
+  // 원정 기록을 끼워 넣기 전에 이번 전투의 개인 전적 표를 찾아 둔다.
+  function reportSquads(id, b) {
+    const ledger = $(id).querySelector('.ledger');
+    const personal = ledger?.querySelector('table');
+    if (!personal) return;
+    personal.classList.add('personal-report');
+    ledger.querySelector('summary').textContent = '부대별 전적 · 개인 전적 · 전사자 명부';
+    const regulars = b.allies.filter(u => !u.summoned);
+    const people = personal.tBodies[0].rows;
+    // 개인 전적은 전사자를 포함한 출전 순서다. 회복 뒤의 원정 명단에는 전사자가 없다.
+    if (!regulars.length || regulars.length !== people.length || regulars.some(u => u.squad !== 1 && u.squad !== 2)) return;
+    const badge = n => `<span class="report-tag company-${n}">${n}군</span>`;
+    regulars.forEach((u, i) => people[i].cells[0].insertAdjacentHTML('afterbegin', badge(u.squad)));
+    const rows = [1, 2].map(n => {
+      const members = regulars.filter(u => u.squad === n);
+      if (!members.length) return '';
+      const alive = members.filter(u => !u.dead).length;
+      // 지원병 표와 마찬가지로 각 부대의 실제 수치를 더한 뒤 한 번만 반올림한다.
+      const total = key => Math.round(members.reduce((sum, u) => sum + u[key], 0));
+      return `<tr><th scope="row">${badge(n)}</th><td>${alive} / ${members.length}</td>
+        <td>${total('damage')}</td><td>${total('healed')}</td><td>${total('kills')}</td></tr>`;
+    }).join('');
+    ledger.querySelector('p').append(' 부대별 피해와 지원은 합산 후 반올림합니다.');
+    const title = id === 'over-honors' ? '마지막 전투 · 정규 부대' : '이번 전투 · 정규 부대';
+    personal.insertAdjacentHTML('beforebegin', `<h3>${title}</h3>
+      <table class="squad-report" aria-label="${title}">
+        <thead><tr><th>부대</th><th>생존/출전</th><th>피해</th><th>지원</th><th>처치</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table><h3>개인 전적</h3>`);
+  }
+
   // 복귀하거나 쓰러진 지원병도 전투 합계에 포함된다. 명부에는 이번 전투의 병과별 합계만 덧붙인다.
   function reportSummons(id, b) {
     const groups = new Map();
@@ -169,12 +200,11 @@
     }
     if (!total.count) return;
     const ledger = $(id).querySelector('.ledger');
-    const personal = ledger?.querySelector('table:not(.stage-log)');
+    const personal = ledger?.querySelector('.personal-report');
     if (!personal) return;
     const stages = ledger.querySelector('.stage-log');
-    const sections = [stages && '원정 기록', ledger.querySelector('.rank-report') && '병과 강화', '지원병', '전적과 명부'];
+    const sections = [stages && '원정 기록', ledger.querySelector('.rank-report') && '병과 강화', '부대별 전적', '지원병', '명부'];
     ledger.querySelector('summary').textContent = sections.filter(Boolean).join(' · ');
-    if (!stages) personal.insertAdjacentHTML('beforebegin', '<h3>정규 부대 · 개인 전적</h3>');
     // 병사마다 반올림하면 누적 오차가 생겨 각 행을 모두 더한 뒤 표시한다.
     const cells = a => `<td>${a.count}</td><td>${Math.round(a.damage)}</td><td>${Math.round(a.healed)}</td><td>${a.kills}</td>`;
     const rows = Array.from(groups, ([type, group]) =>
@@ -208,7 +238,7 @@
     }).join('');
     if (!list) return;
     const last = id === 'over-honors';
-    summary.textContent = last && run.history.length > 1 ? '원정 기록 · 병과 강화 · 전적과 명부' : '병과 강화 · 개인 전적과 전사자 명부';
+    summary.textContent = last && run.history.length > 1 ? '원정 기록 · 병과 강화 · 부대별 전적과 명부' : '병과 강화 · 부대별 전적과 명부';
     summary.insertAdjacentHTML('afterend', `<h3>${last ? '마지막 전투' : '이번 전투'} · 병과 강화</h3>
       <ul class="rank-report">${list}</ul>`);
   }
@@ -292,6 +322,7 @@
       const details = restPreview(run, rough);
       if (details.length) note.append(document.createElement('br'), '정비 휴식 시　' + details.join('　'));
       this.honors('result-honors', run, record);
+      reportSquads('result-honors', b);
       reportUpgrades('result-honors', run, b);
       reportSummons('result-honors', b);
       reportPromotions(run);
@@ -334,6 +365,7 @@
       ]);
       showUnlocks(fresh);
       this.honors('over-honors', run, H[H.length - 1]);
+      reportSquads('over-honors', b);
       expedition(H);
       reportUpgrades('over-honors', run, b);
       reportSummons('over-honors', b);

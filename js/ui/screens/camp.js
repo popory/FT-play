@@ -3,27 +3,53 @@
   const { $, Icons, pct, redraw, typeName, levelText } = FT.ScreenParts;
   const personality = m => FT.CONFIG.personality[m.personality].name;
 
-  // came: 방금 뽑기로 온 병사들의 이름
-  function manRow(run, plan, came, m) {
-    const training = plan.act === 'train', night = run.night;
-    const t = run.typeOf(m), i = run.party.indexOf(m), hp = m.hp / t.hp;
-    const after = training ? hp : Math.min(1, hp + night.heal), tired = training ? m.fatigue : Math.max(0, m.fatigue - night.rest);
-    const chosen = plan.trainee === m;
-    return `<div class="man ${chosen ? 'chosen' : came.includes(m.name) ? 'joined' : ''}">${Icons.portrait(m.type)}
-          <span class="man-who"><b>${m.name}${FT.Screens.badge(m)}</b><i>${t.name}${chosen ? ` 레벨 ${m.level} → ${m.level + 1}` : levelText(m)} · ${personality(m)}</i>
-            <span class="bar hp"><em class="${hp > 0.4 ? '' : hp > 0.2 ? 'warn' : 'bad'}" style="width:${pct(hp)}"></em><u style="left:${pct(hp)};width:${pct(after - hp)}"></u></span>
-            <span class="bar ft"><em class="${tired >= 50 ? 'warn' : ''}" style="width:${pct(tired / 100)}"></em></span></span>
-          ${training && run.canTrain(m) ? `<button class="small" data-act="train" data-arg="${i}" data-focus="t${m.name}" aria-pressed="${chosen}">훈련</button>` : ''}
-          <button class="small" data-act="move" data-arg="${i}" data-focus="m${m.name}" title="${3 - m.squad}군으로 옮기기">${3 - m.squad}군으로</button></div>`;
+  // 다음 레벨도 실제 병과 계산을 쓴다. 훈련으로 최대 체력이 늘 때 잃은 체력은 그대로다.
+  function trainingStats(m, t, next, hp) {
+    const power = { heal: '치유', song: '노래', ward: '보호막' }[t.support] || '공격';
+    const unit = t.support === 'song' ? '%' : '';
+    return `<span class="training-stats" role="group" aria-label="훈련 후 예상 능력">
+      <span>레벨 ${m.level}→<strong>${m.level + 1}</strong></span><span>체력 <strong>${Math.ceil(hp)}/${next.hp}</strong></span>
+      <span>${power} ${t.atk}→<strong>${next.atk}${unit}</strong></span><span>방어 ${t.armor}→<strong>${next.armor}</strong></span>
+    </span>`;
   }
 
-  function squads(run, plan, came, hidden) {
+  // came: 방금 뽑기로 온 병사들의 이름
+  function manRow(run, plan, came, m, ranks) {
+    const training = plan.act === 'train', night = run.night;
+    const chosen = training && plan.trainee === m, i = run.party.indexOf(m);
+    const actual = run.typeOf(m);
+    const t = ranks === run.upgrades ? actual : FT.typeOf(m, run.skills, ranks);
+    const next = chosen ? FT.typeOf({ ...m, level: m.level + 1 }, run.skills, ranks) : t;
+    const current = m.hp + (t.hp - actual.hp), hp = current / t.hp;
+    const trained = current + (next.hp - t.hp);
+    const after = training ? trained / next.hp : Math.min(1, hp + night.heal);
+    const tired = training ? m.fatigue : Math.max(0, m.fatigue - night.rest);
+    return `<div class="man ${chosen ? 'chosen' : came.includes(m.name) ? 'joined' : ''}">${Icons.portrait(m.type)}
+          <span class="man-who"><b>${m.name}${FT.Screens.badge(m)}</b><i>${t.name}${chosen ? '' : levelText(m)} · ${personality(m)}</i>
+            <span class="bar hp"><em class="${hp > 0.4 ? '' : hp > 0.2 ? 'warn' : 'bad'}" style="width:${pct(hp)}"></em><u style="left:${pct(hp)};right:${100 - Math.round(after * 100)}%"></u></span>
+            <span class="bar ft"><em class="${tired >= 50 ? 'warn' : ''}" style="width:${pct(tired / 100)}"></em></span></span>
+          ${training && run.canTrain(m) ? `<button class="small" data-act="train" data-arg="${i}" data-focus="t${m.name}" aria-pressed="${chosen}">훈련</button>` : ''}
+          <button class="small" data-act="move" data-arg="${i}" data-focus="m${m.name}" title="${3 - m.squad}군으로 옮기기">${3 - m.squad}군으로</button>
+          ${chosen ? trainingStats(m, t, next, trained) : ''}</div>`;
+  }
+
+  function squads(run, plan, came, hidden, rolling) {
+    // 릴이 멈추기 전에는 체력 막대와 훈련 미리보기에도 당첨 전 단계를 쓴다.
+    const ranks = rolling?.upgrade ? { ...run.upgrades, [rolling.type]: run.rankOf(rolling.type) - rolling.gained } : run.upgrades;
+    const previous = $('camp').querySelector('.chosen [data-act="train"]')?.dataset.arg;
     const box = [$('camp-1').scrollTop, $('camp-2').scrollTop];
     for (const s of [1, 2]) {
       const list = run.party.filter(m => m.squad === s && !hidden(m));
       $(`camp-n${s}`).textContent = `${list.length}명`;
-      redraw($(`camp-${s}`), list.map(m => manRow(run, plan, came, m)).join('') || '<p class="none">병사가 없습니다.</p>');
-      $(`camp-${s}`).scrollTop = box[s - 1];
+      redraw($(`camp-${s}`), list.map(m => manRow(run, plan, came, m, ranks)).join('') || '<p class="none">병사가 없습니다.</p>');
+      const troop = $(`camp-${s}`);
+      troop.scrollTop = box[s - 1];
+      // 아래쪽 병사를 고르면 펼친 수치까지만 명단 안에서 보이게 한다.
+      const row = troop.querySelector('.chosen');
+      if (row && previous !== row.querySelector('[data-act="train"]').dataset.arg && troop.scrollHeight > troop.clientHeight) {
+        const rect = row.getBoundingClientRect(), view = troop.getBoundingClientRect();
+        troop.scrollTop += Math.min(rect.top - view.top, Math.max(0, rect.bottom - view.bottom));
+      }
     }
   }
 
@@ -90,7 +116,7 @@
       if (reels.spin !== last) { reels.set(last, [...run.pool.units, ...run.pool.units.map(FT.slotSymbol.upgrade)]); if (last && !rolling) reels.draw(99); }
       pullPanel(run, last, rolling);
       this.service(run, hidden);
-      squads(run, plan, came, hidden);
+      squads(run, plan, came, hidden, rolling);
       market(run);
       upgrades(run, last, rolling, hidden);
       nightPlan(run, plan);

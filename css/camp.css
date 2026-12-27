@@ -106,3 +106,12 @@ h2.s2 { color: var(--squad2); }
 #upgrades .man .face { width: 30px; height: 30px; }
 #upgrades .man i { white-space: normal; }
 @media (max-height: 800px) and (min-width: 861px) { .troop { max-height: 31vh; } }
+.man.chosen { flex-wrap: wrap; row-gap: 4px; }
+.training-stats {
+  flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px 8px;
+  border-top: 1px solid #90572555; padding-top: 4px; font-size: 12px; line-height: 1.4;
+  color: #543729; font-variant-numeric: tabular-nums;
+}
+.training-stats span { white-space: nowrap; }
+.training-stats span:nth-child(odd) { flex-basis: 55%; }
+.training-stats strong { color: #18544b; }

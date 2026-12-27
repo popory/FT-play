@@ -9,7 +9,7 @@
   hint.setAttribute('role', 'status');
   G.resetCommandHint = () => {
     hint.style.minHeight = '';
-    hint.textContent = help;
+    hint.textContent = pendingSummon() ? summonReport() : help;
   };
 
   function report(text) {
@@ -82,8 +82,31 @@
     updateCommand();
   };
 
-  G.aimOrder = function (target) { G.battle.orderTarget = target; updateCommand(`명령 대상 · ${targetName()}`); };
-  G.cycleTarget = function () { G.battle.cycleOrderTarget(); updateCommand(`명령 대상 · ${targetName()}`); };
+  // 소환 중에는 시작할 때 정한 부대를 읽고, 당첨 종류는 릴이 멈출 때까지 밝히지 않는다.
+  function pendingSummon() {
+    const spin = G.battle.slot.spin;
+    return spin && !spin.done ? spin.squad : 0;
+  }
+
+  function summonReport() {
+    const phase = G.mode === 'paused' ? '재개 시 진행' : '소환 중';
+    return `${phase} · 병사가 나오면 ${pendingSummon()}군`;
+  }
+
+  function updateTarget() {
+    const b = G.battle, squad = pendingSummon();
+    if (squad) report(`명령 ${targetName()} · 병사 당첨 시 ${squad}군`);
+    else if (b.canSummon) {
+      // 전군으로 지금 소환하면 생존자가 적은 부대로 간다. 지원병도 세고 동수면 1군이다.
+      const allies = b.livingAllies();
+      const smaller = allies.filter(u => u.squad === 1).length * 2 <= allies.length ? 1 : 2;
+      report(`명령 ${targetName()} · 지금 소환 시 지원병 ${b.orderTarget || smaller}군`);
+    } else if (G.mode === 'paused') report(`명령 대상 · ${targetName()}`);
+    updateCommand();
+  }
+
+  G.aimOrder = function (target) { G.battle.orderTarget = target; updateTarget(); };
+  G.cycleTarget = function () { G.battle.cycleOrderTarget(); updateTarget(); };
 
   // 직접 조작 중인 병사와 지원병은 교대 인원에서 빠진다. 조작을 옮겨 해결될 때만 안내한다.
   function rotationHint(b) {
@@ -111,11 +134,11 @@
     const { battle, hud } = G, s = battle.slot;
     if (G.journal.summon()) {
       G.persist(); // 바로 저장해, 창을 닫았다가 다시 돌리는 일이 없게 한다
-      if (G.mode === 'paused') report('소환 시작 · 재개하면 슬롯이 돌아갑니다');
+      report(summonReport());
     } else if (battle.def.cutoff) report('고립된 전장이라 지원병을 부를 수 없습니다');
     else if (!s.faces.length) report('부를 병사가 없습니다');
     else if (!s.spin || s.spin.done) report(`${battle.summonCost - s.charge}명을 더 쓰러뜨리면 부를 수 있습니다`);
-    else if (G.mode === 'paused') report('재개하면 소환이 계속됩니다');
+    else report(summonReport());
     hud.update();
   };
 

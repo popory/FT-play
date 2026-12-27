@@ -173,6 +173,38 @@
     g.restore();
   }
 
+  // 지형 원본은 그대로 두고 실제 낙석 판정만 덧그린다. 통과 가능한 잔해는 생략한다.
+  function drawMiniFall(g, f, scale) {
+    const x = Math.round(f.x * scale), y = Math.round(f.y * scale);
+    if (f.wait > 0) {
+      const radius = f.radius * scale, start = -Math.PI / 2;
+      const progress = FT.clamp(1 - f.wait / 2.1, 0, 1);
+      g.beginPath();
+      g.arc(x, y, radius, 0, Math.PI * 2);
+      g.strokeStyle = '#482739';
+      g.lineWidth = 7;
+      g.stroke();
+      g.strokeStyle = '#f28a49';
+      g.lineWidth = 4;
+      g.stroke();
+      g.beginPath();
+      g.arc(x, y, radius, start, start + Math.PI * 2 * progress);
+      g.strokeStyle = '#ffe4a3';
+      g.stroke();
+    } else if (f.block) {
+      const img = badges.block || makeBadge('block', ['#302438', '#ef9250', '#ffe4a3'], [
+        '000 000',
+        '0220220',
+        '0022200',
+        ' 01210 ',
+        '0011100',
+        '0110110',
+        '000 000'
+      ]);
+      g.drawImage(img, x - Math.floor(img.width / 2), y - Math.floor(img.height / 2));
+    }
+  }
+
   // 전장의 금빛 쌍날을 조작 병사의 점에 맞춘다. 지도 가장자리에서는 안쪽에서 점을 가리킨다.
   function drawMiniLead(g, u, scale, target) {
     const img = badges.lead || makeBadge('lead', LEAD_COLORS, [
@@ -321,6 +353,7 @@
       // 주변 병력과 목표는 날개 앞에, 정확한 위치를 나타내는 금색 점은 맨 위에 그린다.
       const lead = b.units.includes(b.controlled) ? b.controlled : null;
       const target = b.units.find(u => u.isTarget && !u.dead && !u.hidden);
+      if (b.rockfall) drawMiniFall(g, b.rockfall, s);
       if (lead) drawMiniLead(g, lead, s, target);
       for (const p of this.pings) drawArrival(g, b, p, s);
       // 금관보다 주변 병력과 거점의 점령 상태를 앞에 그린다.

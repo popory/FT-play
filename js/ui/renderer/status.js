@@ -33,6 +33,35 @@
     return tile;
   }
 
+  // 발밑 고리가 짧아지는 마지막 다섯 초만 복귀 화살표와 남은 초를 함께 찍는다.
+  const seconds = [
+    null,
+    ['..##.', '.###.', '..##.', '..##.', '..##.', '..##.', '.####'],
+    ['.###.', '##.##', '...##', '..##.', '.##..', '##...', '#####'],
+    ['####.', '...##', '...##', '.###.', '...##', '...##', '####.'],
+    ['...##', '..###', '.####', '##.##', '#####', '...##', '...##'],
+    ['#####', '##...', '##...', '####.', '...##', '...##', '####.']
+  ];
+  function returnIcon(n) {
+    const key = '복귀' + n;
+    if (badges.has(key)) return badges.get(key);
+    const tile = FT.Sprites.canvas(19, 12), g = tile.getContext('2d');
+    g.fillStyle = '#172237';
+    g.fillRect(1, 0, 17, 11);
+    g.fillRect(0, 1, 19, 9);
+    g.fillRect(8, 11, 3, 1);
+    const arrow = ['......##', '..#...##', '.##...##', '########', '.######.', '..#.....'];
+    const ink = n === 1 ? '#ffbf77' : '#93e1d8';
+    for (const [rows, left, color] of [[arrow, 2, ink], [seconds[n], 12, '#fff4ce']]) {
+      g.fillStyle = color;
+      rows.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) if (row[x] === '#') g.fillRect(left + x, y + 2, 1, 1);
+      });
+    }
+    badges.set(key, tile);
+    return tile;
+  }
+
   FT.extend(FT.Renderer, class {
     // 머리 위 체력·피로 막대와 상태 표시
     drawStatus(ctx, u, x, y) {
@@ -51,7 +80,8 @@
         ctx.restore();
       }
       if (mine && u.hidden) this.label(ctx, '매복', x, top - 22, 11, '#cbffad');
-      if (hp < 1 || mine || u.isHero || u.type.boss || (ally && u.fatigue > 45)) {
+      const showBars = hp < 1 || mine || u.isHero || u.type.boss || (ally && u.fatigue > 45);
+      if (showBars) {
         const w = Math.round(20 * scale), left = Math.round(x - w / 2), row = Math.round(top);
         // 움직일 때도 살아 있는 병사의 마지막 한 칸과 다친 병사의 빈칸을 남긴다.
         const life = hp <= 0 ? 0 : hp >= 1 ? w : FT.clamp(Math.round(w * hp), 1, w - 1);
@@ -73,6 +103,20 @@
             ctx.fillRect(cx - 2, row, 5, 1);
             ctx.fillRect(cx, row - 2, 1, 5);
           }
+        }
+      }
+      if (u.summoned && ally && !u.dead && this.b.status === 'playing') {
+        const left = u.leaveAt - this.b.time;
+        // 틱 누적 오차로 숫자가 한 초 커지지 않게 하고, 실제 복귀 전에는 0을 표시하지 않는다.
+        const n = Math.max(1, Math.ceil(left - 1e-8));
+        if (left > 0 && n < seconds.length && x >= this.view.x && x < this.view.x + this.viewW) {
+          const icon = returnIcon(n), lead = this.b.controlled;
+          const row = Math.round(top) - (showBars ? 16 : 8);
+          // 위가 좁거나 조작 병사를 가릴 때만 발밑 고리 아래에 둔다.
+          const below = y > lead.y && Math.abs(x - lead.x) < 23 && row < lead.y + 6;
+          const py = below || row < this.view.y ? Math.round(y) + 10 : row;
+          const px = FT.clamp(x - icon.width / 2, this.view.x, this.view.x + this.viewW - icon.width);
+          ctx.drawImage(icon, Math.round(px), py);
         }
       }
       const exhausted = u.fatigue >= FT.CONFIG.fatigue.exhausted;

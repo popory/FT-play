@@ -4,6 +4,32 @@
 
   // 명령과 적장의 방어력 상태는 색과 반사광을 나눠 찍어 모양으로도 구분한다.
   const symbols = {
+    note: [
+      '      +      ',
+      '      ++     ',
+      '      +##    ',
+      '      +###   ',
+      '      ## ##  ',
+      '      ##  #  ',
+      '      ##     ',
+      '   +++##     ',
+      '  +#####     ',
+      '  #####      ',
+      '   ###       '
+    ],
+    pair: [
+      '          ++ ',
+      '       +++## ',
+      '    +++##### ',
+      '    ###   ## ',
+      '    ##    ## ',
+      '    ##    ## ',
+      '    ##  ++## ',
+      '    ## +#### ',
+      '  ++##  ###  ',
+      ' +####       ',
+      '  ###        '
+    ],
     broken: [
       '+++++++  ++++',
       '+####+  +####',
@@ -105,26 +131,29 @@
     return 0;
   }
 
-  // 반격 문구와 피해·치유 숫자는 처음 뜰 때만 빈 칸을 찾는다. 같은 속도로 떠올라 앞선 숫자를 따라잡지 않는다.
+  // 음표와 반격 문구, 피해·치유 숫자는 처음 뜰 때만 빈 칸을 찾는다. 같은 속도로 떠올라 앞선 숫자를 따라잡지 않는다.
   const slots = [[0, 0], [0, 1], [1, 0], [-1, 0], [1, 1], [-1, 1], [0, 2], [1, 2], [-1, 2]];
   const rise = f => Math.round(f.t * 20);
-  function numberSpot(r, f, text, counter) {
+  function numberSpot(r, f, text, counter, note) {
     const lead = r.b.controlled, side = f.x < lead.x ? -1 : 1;
-    const half = counter ? 19 : Math.ceil(text.length * (f.flank ? 4.5 : 4)) + 2;
+    const half = note ? (note === 'pair' ? 7 : 5)
+      : counter ? 19 : Math.ceil(text.length * (f.flank ? 4.5 : 4)) + 2;
     const step = Math.max(24, half * 2 + 2);
     // 위쪽 여백이 모자라면 발밑에서 시작한다. 화면 밖의 피격은 안으로 끌어오지 않는다.
     // 반격 문구는 피해 숫자보다 17픽셀 위에서 시작한다. 아래로 옮길 때는 같은 발밑을 기준으로 삼는다.
     const offset = counter ? 17 : 0;
-    const below = f.y - 15 < r.view.y + 26;
-    if (f.y + offset + 34 < r.view.y || f.x < r.view.x || f.x > r.view.x + r.viewW) return { x: f.x, y: f.y - 15, half };
+    // 음표는 체력 막대 위에서 시작하며 가장 긴 음표가 끝까지 떠오를 여백을 둔다.
+    const lift = note ? 32 : 15, margin = note ? 36 : 26;
+    const below = f.y - lift < r.view.y + margin;
+    if (f.y + offset + 34 < r.view.y || f.x < r.view.x || f.x > r.view.x + r.viewW) return { x: f.x, y: f.y - lift, half };
     const nearby = r.fx.filter(a => a.spot && a.t < a.dur && Math.abs(a.x - f.x) < 100 && Math.abs(a.y - f.y) < 150);
     let best, cost = Infinity;
     for (const [column, row] of slots) {
       const x = Math.round(f.x) + column * side * step;
-      const y = Math.round(f.y) + (below ? 68 + offset + row * 17 : -15 - row * 17);
+      const y = Math.round(f.y) + (below ? 68 + offset + row * 17 : -lift - row * 17);
       // 조작 캐릭터의 금색 표식을 피하고, 빈자리가 없으면 겹침이 가장 적은 곳을 택한다.
       let score = 0;
-      if (y < r.view.y + 26 || x - half < r.view.x || x + half > r.view.x + r.viewW) score += 10;
+      if (y < r.view.y + margin || x - half < r.view.x || x + half > r.view.x + r.viewW) score += 10;
       if (Math.abs(x - lead.x) < half + 12 && y > lead.y - 61 && y < lead.y - 6) score += 4;
       for (const a of nearby) {
         if (Math.abs(x - a.spot.x) < half + a.spot.half && Math.abs(y - rise(f) - a.spot.y + rise(a)) < 16) score++;
@@ -193,9 +222,12 @@
       const color = f.color || (f.team === 'ally' ? '#ff8a7a' : f.flank ? '#ffd95a' : '#ffffff');
       const text = f.text + (f.flank ? '!' : '');
       const counter = f.text === '반격!';
-      if (counter || f.team || f.text.startsWith('+')) {
-        const spot = f.spot ??= numberSpot(r, f, text, counter);
-        r.label(ctx, text, spot.x, spot.y - rise(f), f.flank ? 13 : 11, color);
+      const note = text === '♪' ? 'note' : text === '♫' ? 'pair' : null;
+      if (note || counter || f.team || f.text.startsWith('+')) {
+        const spot = f.spot ??= numberSpot(r, f, text, counter, note);
+        const y = spot.y - rise(f);
+        if (note) ctx.drawImage(emblem(note, color), Math.round(spot.x) - 7, Math.round(y) - 6);
+        else r.label(ctx, text, spot.x, y, f.flank ? 13 : 11, color);
       } else {
         r.label(ctx, text, f.x, f.y - 16 * (1 - (1 - p) ** 2), 10, color);
       }

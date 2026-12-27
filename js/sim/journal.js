@@ -76,7 +76,12 @@
     skill() { this.note(SKILL); this.b.input.skill = true; }
     roll() { this.note(ROLL); this.b.input.roll = true; }
     order(name) { this.note(ORDER, ORDERS.indexOf(name) * 3 + this.b.orderTarget); this.b.setOrder(name); }
-    rotate() { this.note(ROTATE); return this.b.rotate(); }
+    rotate() {
+      const result = this.b.rotate();
+      // 실패한 교대는 전투를 바꾸지 않는다. 이전 저장의 교대 기록은 그대로 재생한다.
+      if (result) this.note(ROTATE);
+      return result;
+    }
     summon() { if (!this.b.canSummon) return false; this.note(SUMMON, this.b.orderTarget); return this.b.summon(); }
     control(u) { this.switch(() => this.b.control(u)); }
     cycleControl(dir) { this.switch(() => this.b.cycleControl(dir)); }

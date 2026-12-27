@@ -40,10 +40,21 @@
   G.aimOrder = function (target) { G.battle.orderTarget = target; updateCommand(`명령 대상 · ${targetName()}`); };
   G.cycleTarget = function () { G.battle.cycleOrderTarget(); updateCommand(`명령 대상 · ${targetName()}`); };
 
+  // 직접 조작 중인 병사와 지원병은 교대 인원에서 빠진다. 조작을 옮겨 해결될 때만 안내한다.
+  function rotationHint(b) {
+    const other = 3 - b.controlled.squad;
+    const available = b.squadStatus(other);
+    if (!available) return `교대 불가 · ${other}군 정규병 없음`;
+    if (available.size >= 2) return `Tab으로 ${other}군 조작 후 다시 교대`;
+    return '교대 불가 · 조작자 외 각 군 1명 필요';
+  }
+
   G.rotate = function () {
     if (!active()) return;
     const r = G.journal.rotate();
-    report(!r ? '교대할 부대가 없습니다' : r.swapped ? `${r.out}군 후퇴, ${r.next}군 투입!` : `${r.out}군 후퇴, ${r.next}군이 막는다!`);
+    if (!r) return report(rotationHint(G.battle));
+    const order = FT.ORDERS[G.battle.orders[r.next].name].name;
+    report(`${r.out}군 후퇴 · ${r.next}군 ${order} ${r.swapped ? '시작' : '유지'}`);
     updateCommand();
   };
 

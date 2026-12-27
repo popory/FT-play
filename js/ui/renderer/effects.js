@@ -264,6 +264,73 @@
     return img;
   }
 
+  // 같은 푸른 계열이라도 회피는 세 갈래 물결로, 보호막은 여섯 모서리로 구분한다.
+  const dodgeBlue = '#9fe3ff', wardBlue = '#9fd0ff';
+  const blueWave = f => f.kind === 'wave' && (f.color === dodgeBlue || f.color === wardBlue);
+  const ripples = new Map();
+
+  function rippleFrame(f, frame) {
+    const ward = f.color === wardBlue;
+    const p = frame / 11, size = f.r + 5;
+    const tile = FT.Sprites.canvas(size * 2 + 1, size * 2 + 1), g = tile.getContext('2d');
+    g.translate(size, size);
+    const rx = f.r * (ward ? 0.5 + 0.5 * (1 - (1 - p) ** 3) : 0.24 + 0.76 * p);
+    const ry = rx * (ward ? 0.79 : 0.62);
+    const shade = ward ? '#496899' : '#39758e', light = '#efffff';
+    // 어두운 윤곽을 먼저 완성해 진행 방향과 관계없이 밝은 픽셀이 남게 한다.
+    const edge = [], face = [];
+    const dot = (x, y, color, n = 1) => {
+      (color === shade ? edge : face).push([x, y, color, n]);
+    };
+    const paint = ([x, y, color, n]) => {
+      g.fillStyle = color;
+      g.fillRect(Math.round(x), Math.round(y), n, n);
+    };
+
+    if (ward) {
+      // 모서리는 고정하고 가장자리를 따라 빛이 한 바퀴 돈다.
+      const corner = i => [rx * Math.cos(i * Math.PI / 3), ry * Math.sin(i * Math.PI / 3)];
+      for (let i = 0; i < 6; i++) {
+        const [x, y] = corner(i), [endX, endY] = corner(i + 1);
+        const steps = Math.ceil(Math.max(Math.abs(endX - x), Math.abs(endY - y)));
+        for (let j = 0; j < steps; j++) {
+          const t = j / steps, px = x + (endX - x) * t, py = y + (endY - y) * t;
+          const lit = (i + t + 6 - p * 6) % 3 < 0.7;
+          dot(px, py, shade, 3);
+          dot(px, py, lit ? light : f.color, 2);
+          if (t > 0.18 && t < 0.82) dot(px * 0.83, py * 0.83, '#c1e3ffab');
+        }
+        dot(x - 2, y - 2, shade, 5);
+        dot(x - 1, y - 1, light, 3);
+      }
+    } else {
+      // 바깥쪽 호의 앞머리만 반짝이고 꼬리는 가늘게 풀린다.
+      for (let i = 0; i < 3; i++) {
+        const start = i * Math.PI * 2 / 3 + p * 1.45;
+        const arc = 1.82 - 0.7 * p;
+        const steps = Math.ceil(rx * arc * 1.5);
+        for (let j = 0; j <= steps; j++) {
+          const t = j / steps, a = start + t * arc;
+          const x = rx * Math.cos(a), y = ry * Math.sin(a);
+          dot(x, y, shade, t < 0.28 ? 1 : 2);
+          if (t > 0.12) dot(x, y - 1, t > 0.68 ? light : f.color, t > 0.5 ? 2 : 1);
+          if (t > 0.34 && t < 0.72) dot(x * 0.81, y * 0.81, f.color);
+          if (j === steps) {
+            const ray = 2 + (frame + i) % 3;
+            for (let d = -ray; d <= ray; d++) {
+              dot(x, y + d, f.color);
+              dot(x + d, y, f.color);
+            }
+            dot(x - 1, y - 1, light, 3);
+          }
+        }
+      }
+    }
+    edge.forEach(paint);
+    face.forEach(paint);
+    return tile;
+  }
+
   // 효과 종류별 그리기. p는 0에서 1까지 지나간 정도, r은 렌더러다. 투명도는 1 - p²으로 맞춰진 채 넘어온다.
   const DRAW = {
     num(ctx, f, p, r) {
@@ -568,6 +635,22 @@
 
 
   FT.extend(FT.Renderer, class {
+    // 위험 예고와 병사, 반격 시간 다섯 칸은 이 효과보다 앞에 그린다.
+    // 시간 갱신과 만료 처리는 다른 효과와 함께 drawFx에서 한 번만 한다.
+    drawBlueWaves(ctx, dt) {
+      for (const f of this.fx) {
+        if (!blueWave(f)) continue;
+        const p = (f.t + dt) / f.dur;
+        if (p >= 1) continue;
+        const frame = Math.floor(p * 12), key = [f.color, f.r, frame].join('/');
+        if (!ripples.has(key)) ripples.set(key, rippleFrame(f, frame));
+        const img = ripples.get(key), half = (img.width - 1) / 2;
+        ctx.globalAlpha = 0.94 * (1 - p ** 3);
+        ctx.drawImage(img, Math.round(f.x) - half, Math.round(f.y) - half);
+      }
+      ctx.globalAlpha = 1;
+    }
+
     drawFx(ctx, dt, cx, cy) {
       // 일시정지 중 연달아 지시해도 각 병사에게는 마지막 명령 표식만 남긴다.
       let marks, latest;
@@ -586,6 +669,7 @@
       }
       for (const f of this.fx) {
         f.t += dt;
+        if (blueWave(f)) continue;
         const p = Math.min(1, f.t / f.dur);
         ctx.globalAlpha = 1 - p * p;
         DRAW[f.kind](ctx, f, p, this, dt, cx, cy);

@@ -131,6 +131,7 @@
       this.drawField(ctx);
       this.drawCorpses(ctx, dt);
       this.drawHoldSpots(ctx);
+      this.drawBlueWaves(ctx, dt);
       this.drawTelegraphs(ctx);
 
       const seen = (x, y) => x > x0 - 40 && x < x0 + this.viewW + 40 && y > y0 - 20 && y < y0 + this.viewH + 84;

@@ -107,9 +107,15 @@
       } else missing = true;
       return `<span>${label}<b>${total}</b></span>`;
     }).join('');
+    // 실제 받은 전투 보상만 센다. 옛 기록에 빠진 금화는 현재 보상표로 추정하지 않는다.
+    const hasGold = r => Number.isSafeInteger(r.gold) && r.gold >= 0;
+    const totalGold = history.every(hasGold) ? history.reduce((sum, r) => sum + r.gold, 0) : '—';
     const stages = history.map(r => {
       const goal = r.boss ? '보스전' : FT.GOALS[r.goal]?.name || '—';
-      return `<tr><th scope="row">${Number(r.stage)}전 ${r.won ? '승' : '패'}</th><td>${goal}</td>
+      const tier = typeof r.tier === 'string' && Object.hasOwn(FT.TIERS, r.tier) ? FT.TIERS[r.tier].name : '—';
+      const gold = hasGold(r) ? r.gold : '—';
+      return `<tr><th scope="row">${Number(r.stage)}전 ${r.won ? '승' : '패'}<small class="stage-tier">${tier}</small></th>
+        <td>${goal}<small class="stage-gold" aria-label="획득 금화 ${gold}">${gold}</small></td>
         <td>${Number(r.kills)}</td><td>${r.fallen.length}</td><td>${FT.clockText(r.time)}</td><td>${stageMvp(r.honors)}</td></tr>`;
     }).join('');
     const summary = ledger.querySelector('summary');
@@ -117,7 +123,7 @@
     summary.insertAdjacentHTML('afterend', `<h3>원정 합계</h3>
       <div class="career-stats">${stats}</div>
       ${missing ? '<p>이전 전투에 기록이 없는 항목은 —로 표시합니다.</p>' : ''}
-      <table class="stage-log" aria-label="전장별 기록"><thead><tr><th>전장</th><th>목표</th><th>처치</th><th>전사</th><th>시간</th><th>수훈병</th></tr></thead>
+      <table class="stage-log" aria-label="전장별 기록"><caption>전투 보상 · 금화 ${totalGold}</caption><thead><tr><th>전장</th><th>목표</th><th>처치</th><th>전사</th><th>시간</th><th>수훈병</th></tr></thead>
       <tbody>${stages}</tbody></table>
       ${expeditionLeaders(history)}`);
   }
@@ -361,7 +367,8 @@
         ['쓰러뜨린 적', `${H.reduce((n, r) => n + r.kills, 0)}명`],
         ['전사한 병사', fallen.length ? `${fallen.length}명 (${fallen.join(', ')})` : '없음'],
         ['전투 시간 합계', FT.clockText(H.reduce((n, r) => n + r.time, 0))],
-        ['시드', run.seed]
+        ['시작 편성', `${FT.PARTIES[run.partyId]?.name || '—'} · ${FT.PATHS[run.path]?.name || '—'}`],
+        ['시드', `<b class="run-seed">${Number(run.seed)}</b>`]
       ]);
       showUnlocks(fresh);
       this.honors('over-honors', run, H[H.length - 1]);

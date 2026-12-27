@@ -90,3 +90,18 @@
   .ledger :is(.personal-report, .squad-report) { font-size: 12px; }
   .personal-report .report-tag { margin-right: 3px; padding-inline: 2px; }
 }
+
+/* 전장 기록의 열 수를 유지하고 난도와 실제 보상을 둘째 줄에 넣는다. */
+.stage-log caption {
+  text-align: left; padding: 5px 10px; color: var(--pine); font-weight: bold;
+}
+.stage-log small { display: block; font-size: 11px; line-height: 1.5; white-space: nowrap; }
+.stage-tier { color: var(--wine); }
+.stage-gold { color: #70441e; }
+.stage-gold::before {
+  content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 3px;
+  background: linear-gradient(135deg, #fff6b3 30%, #f4c15a 30% 62%, #cf842e 62%);
+  box-shadow: inset 0 0 0 1px #865128, inset 0 0 0 2px #f8d473;
+  clip-path: polygon(20% 0, 80% 0, 80% 10%, 100% 10%, 100% 90%, 80% 90%, 80% 100%, 20% 100%, 20% 90%, 0 90%, 0 10%, 20% 10%);
+}
+.run-seed { -webkit-user-select: all; user-select: all; cursor: text; font-variant-numeric: tabular-nums; }

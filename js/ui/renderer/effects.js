@@ -216,6 +216,54 @@
     ctx.drawImage(impacts.get(key), Math.round(f.x) - f.r, Math.round(f.y) - f.r);
   }
 
+  // 조작 전환 때 얼굴을 가로지르지 않도록 고리 앞쪽만 남기고 양옆에 금빛 날개를 찍는다.
+  const wings = [];
+  const feather = [
+    '...........111',
+    '........111441',
+    '.....11144431.',
+    '...114443331..',
+    '..14433322111.',
+    '.14332234431..',
+    '14323433321...',
+    '.132322111....',
+    '..1334431.....',
+    '...12221......',
+    '....111.......'
+  ];
+  const gold = ['', '#50374a', '#c67c40', '#ffcf68', '#fff3bd'];
+
+  function wingFrame(frame) {
+    const d = 19 + Math.round(24 * (1 - frame / 13) ** 2);
+    const half = d + 13;
+    const img = FT.Sprites.canvas(half * 2 + 1, 26), g = img.getContext('2d');
+    g.translate(half, 6);
+    for (const side of [-1, 1]) {
+      g.save();
+      if (side < 0) g.translate(1, 0);
+      g.scale(side, 1);
+      // 앞쪽 호는 발밑의 상시 표시 바깥에서 끊고 날개 쪽으로 갈수록 밝게 한다.
+      for (let x = 5; x < d; x++) {
+        if (x === 9 || x === 10) continue;
+        const y = Math.round(4 + d * 0.32 * Math.sqrt(1 - (x / d) ** 2));
+        g.fillStyle = gold[2];
+        g.fillRect(x, y + 1, 1, 1);
+        g.fillStyle = gold[x < d - 6 ? 3 : 4];
+        g.fillRect(x, y, 1, 1);
+      }
+      feather.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          const color = gold[row[x]];
+          if (!color) continue;
+          g.fillStyle = color;
+          g.fillRect(d + x, y - 5, 1, 1);
+        }
+      });
+      g.restore();
+    }
+    return img;
+  }
+
   // 효과 종류별 그리기. p는 0에서 1까지 지나간 정도, r은 렌더러다. 투명도는 1 - p²으로 맞춰진 채 넘어온다.
   const DRAW = {
     num(ctx, f, p, r) {
@@ -256,9 +304,10 @@
       ctx.strokeStyle = f.color; ctx.lineWidth = 3 * (1 - p) + 0.5;
       ring(ctx, f.x, f.y, r, r * 0.62); ctx.stroke();
     },
-    ping(ctx, f, p) {
-      ctx.strokeStyle = '#ffd95a'; ctx.lineWidth = 2;
-      ring(ctx, f.unit.x, f.unit.y, 44 * (1 - p) + 12, 24 * (1 - p) + 7); ctx.stroke();
+    ping(ctx, f, p, r, dt, cx, cy) {
+      const frame = Math.min(13, Math.floor(p * 14));
+      const img = wings[frame] ??= wingFrame(frame);
+      ctx.drawImage(img, Math.round(cx) - (img.width - 1) / 2, Math.round(cy) - 6);
     },
     beam(ctx, f, p) {
       const frame = Math.min(11, Math.floor(p * 12));
@@ -519,7 +568,7 @@
 
 
   FT.extend(FT.Renderer, class {
-    drawFx(ctx, dt) {
+    drawFx(ctx, dt, cx, cy) {
       // 일시정지 중 연달아 지시해도 각 병사에게는 마지막 명령 표식만 남긴다.
       let marks, latest;
       for (const f of this.fx) {
@@ -539,7 +588,7 @@
         f.t += dt;
         const p = Math.min(1, f.t / f.dur);
         ctx.globalAlpha = 1 - p * p;
-        DRAW[f.kind](ctx, f, p, this, dt);
+        DRAW[f.kind](ctx, f, p, this, dt, cx, cy);
       }
       ctx.globalAlpha = 1;
       // 왕관과 기절 글자를 피해 체력 막대 왼쪽에 둔다. 아군 조작 표식이 가까우면 왕관 위를 쓴다.

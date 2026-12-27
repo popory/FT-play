@@ -160,7 +160,7 @@
         const overlap = Math.abs(o.x - cx) < 23 && top >= cy - 44 && top <= cy + 2;
         if (!overlap || o.u.type.boss || o.u.isHero) this.drawStatus(ctx, o.u, o.x, o.y);
       }
-      this.drawFx(ctx, dt);
+      this.drawFx(ctx, dt, cx, cy);
       if (!c.dead) this.drawStatus(ctx, c, cx, cy);
       this.drawPointer(ctx);
       if (this.debug) for (const o of list) if (o.u) this.drawDebug(ctx, o.u, o.x, o.y);

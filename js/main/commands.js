@@ -30,20 +30,37 @@
     }
   }
 
+  // 소수점 오차로 한 초 더 표시하지 않고, 끝나기 전에는 최소 1초로 표시한다.
+  const seconds = remaining => Math.max(1, Math.ceil(remaining - 1e-8));
+
   // 명령은 즉시 바뀌지만 돌격 강화와 후퇴 엄호는 부대마다 재사용 시점이 다르다.
   function orderReport(name) {
     const title = `${targetName()} ${FT.ORDERS[name].name}!`;
     if (name !== 'charge' && name !== 'retreat') return title;
     const b = G.battle, rush = name === 'charge';
     const effect = rush ? '강화' : '엄호';
+    const relic = b.has(rush ? 'horn' : 'boots');
+    const boost = rush ? '나팔 가속' : '장화 엄호';
     const status = squad => {
-      if (!b.allies.some(u => u.squad === squad && !u.dead && u !== b.controlled)) return '대상 없음';
+      // 유물의 가속은 직접 조작 중인 병사에게도 적용된다.
+      const followers = b.allies.some(u => u.squad === squad && !u.dead && u !== b.controlled);
+      if (!followers && !(relic && b.controlled.squad === squad && !b.controlled.dead)) return '대상 없음';
       const order = b.orders[squad];
+      if (relic) {
+        // 나팔의 첫 적중 강화는 가속이 끝나도 남을 수 있으므로 가속 시간만 표시한다.
+        const haste = order.hasteUntil - b.time;
+        if (haste > 0) return `${boost} ${seconds(haste)}초`;
+        if (!rush) return '다른 명령 후 장화';
+        const wait = b.hornReady[squad] - b.time;
+        if (wait <= 0) return '다른 명령 후 나팔';
+        // 나팔의 재사용을 기다리는 중에도 돌격의 기본 이동 가속은 가능하다.
+        const moving = followers && order.rushUntil > b.time;
+        return `${moving ? '가속 중 · ' : ''}나팔 대기 ${seconds(wait)}초`;
+      }
       const left = (rush ? order.rushUntil : order.coverUntil) - b.time;
       if (left > 0) return `${effect} 중`;
       const wait = (rush ? b.marchReady[squad] : order.coverReady) - b.time;
-      // 소수점 오차로 대기 시간을 한 초 더 표시하지 않는다.
-      if (wait > 0) return `${effect} 대기 ${Math.max(1, Math.ceil(wait - 1e-8))}초`;
+      if (wait > 0) return `${effect} 대기 ${seconds(wait)}초`;
       // 준비가 끝나도 같은 명령을 반복하면 새 효과가 생기지 않는다.
       return `다른 명령 후 ${effect}`;
     };
@@ -51,6 +68,10 @@
     const first = status(1), second = status(2);
     if (first === second) return `${title} · ${first}`;
     const group = (s, text) => `${s}군 ${text}`.replaceAll(' ', '\u00a0');
+    // 두 부대 모두 같은 유물을 쓰는 동안은 이름을 한 번만 읽어도 된다.
+    if (first.startsWith(boost) && second.startsWith(boost)) {
+      return `${title} · ${boost} ${group(1, first.slice(boost.length + 1))} / ${group(2, second.slice(boost.length + 1))}`;
+    }
     return `${title} · ${group(1, first)} / ${group(2, second)}`;
   }
 
@@ -75,10 +96,13 @@
 
   G.rotate = function () {
     if (!active()) return;
+    const b = G.battle, wait = b.drumReady - b.time;
     const r = G.journal.rotate();
     if (!r) return report(rotationHint(G.battle));
-    const order = FT.ORDERS[G.battle.orders[r.next].name].name;
-    report(`${r.out}군 후퇴 · ${r.next}군 ${order} ${r.swapped ? '시작' : '유지'}`);
+    const order = FT.ORDERS[b.orders[r.next].name].name;
+    // 지휘관이나 다른 효과의 기세와 구분해 이번 교대에서 북이 울렸는지만 알린다.
+    const drum = !b.has('drum') ? '' : wait > 0 ? ` · 북 대기 ${seconds(wait)}초` : ' · 교대의 북 발동';
+    report(`${r.out}군 후퇴 · ${r.next}군 ${order} ${r.swapped ? '시작' : '유지'}${drum}`);
     updateCommand();
   };
 

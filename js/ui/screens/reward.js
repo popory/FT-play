@@ -144,13 +144,39 @@
       `<span class="skill-link">포위 중 방어력은 그대로 ${surroundArmorMult}배${combo}</span>`;
   }
 
+  // 적이 바라보는 쪽을 위로 두고, 전투 판정과 같은 반각으로 정면을 그린다.
+  function facingPreview() {
+    const { frontArc } = FT.CONFIG.combat;
+    const angle = frontArc * Math.PI / 180;
+    const dx = 10 * Math.sin(angle), y = 11 - 10 * Math.cos(angle);
+    return `<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" shape-rendering="crispEdges" style="vertical-align:middle">
+      <circle cx="11" cy="11" r="10" fill="#294756" stroke="#91cdd2"/>
+      <path d="M11 11L${11 - dx} ${y}A10 10 0 ${frontArc > 90 ? 1 : 0} 1 ${11 + dx} ${y}Z" fill="#edbb7a"/>
+      <path d="M10 7h2v2h2v2h1v2h-3v3h-2v-3H7v-2h1V9h2Z" fill="#fff6df" stroke="#322435"/>
+    </svg> 적 정면 좌우 ${frontArc}°`;
+  }
+
+  // 교체 후에도 두 유물이 남으면 조합을 표시한다. 둘 다 선택한 경우 단검에만 붙인다.
+  function openingPreview(run, id, keep, on) {
+    const { dagger, horn } = FT.RELICS;
+    const partner = id === 'dagger' ? 'horn' : 'dagger';
+    const owned = run.relics.includes(partner);
+    if (!owned && ((on && id === 'horn') || !keep.some(i => run.reward.cards[i].id === partner))) return '';
+    const mult = n => Number((n * horn.opening).toFixed(2));
+    return `<br>단검 + 나팔 첫 적중<br>정면&nbsp;${mult(dagger.front)}배 · 측후면&nbsp;${mult(dagger.flank)}배`;
+  }
+
   // 명령 유물이 대체하는 효과와 교대 때 기세를 받는 대상을 안내한다.
-  function orderRelicText(id) {
+  function orderRelicText(run, id, keep, on) {
     const r = FT.RELICS[id];
     const effect = (text, note) => `${text}<span class="skill-link">${note}</span>`;
+    if (id === 'dagger') {
+      return effect(`정면 피해 1→${r.front}배<br>측후면 피해 ${FT.CONFIG.combat.flankMult}→${r.flank}배`,
+        facingPreview() + openingPreview(run, id, keep, on));
+    }
     if (id === 'horn') {
       return effect(`돌격 전환 시 ${r.time}초간 이동 속도 ${r.speed}배<br>병사별 첫 적중 피해 ${r.opening}배`,
-        `돌격의 기본 공격력 보너스 대체<br>부대별 재사용 ${r.cooldown}초`);
+        `돌격의 기본 공격력 보너스 대체<br>부대별 재사용 ${r.cooldown}초` + openingPreview(run, id, keep, on));
     }
     if (id === 'drum') {
       const { attackMult, speedMult } = FT.CONFIG.rally;
@@ -220,7 +246,7 @@
         if (c.kind === 'relic') {
           const r = FT.RELICS[c.id], text = relicHint(run, c.id, keep);
           const hint = text ? `<span class="skill-link">${text}</span>` : '';
-          return `${open}${Icons.img(c.id)}${head(`유물 · ${r.style}`)}<b>${r.name}</b><span class="desc">${formationRelicText(run, c.id, keep, on) || orderRelicText(c.id) || recoveryText(run, c.id) || r.desc}${hint}</span></button>`;
+          return `${open}${Icons.img(c.id)}${head(`유물 · ${r.style}`)}<b>${r.name}</b><span class="desc">${formationRelicText(run, c.id, keep, on) || orderRelicText(run, c.id, keep, on) || recoveryText(run, c.id) || r.desc}${hint}</span></button>`;
         }
         if (c.kind === 'skill') {
           const s = FT.SKILLS[c.id];

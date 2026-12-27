@@ -105,21 +105,23 @@
     return 0;
   }
 
-  // 피해와 치유 숫자는 처음 뜰 때만 빈 칸을 찾는다. 같은 속도로 떠올라 앞선 숫자를 따라잡지 않는다.
+  // 반격 문구와 피해·치유 숫자는 처음 뜰 때만 빈 칸을 찾는다. 같은 속도로 떠올라 앞선 숫자를 따라잡지 않는다.
   const slots = [[0, 0], [0, 1], [1, 0], [-1, 0], [1, 1], [-1, 1], [0, 2], [1, 2], [-1, 2]];
   const rise = f => Math.round(f.t * 20);
-  function numberSpot(r, f, text) {
+  function numberSpot(r, f, text, counter) {
     const lead = r.b.controlled, side = f.x < lead.x ? -1 : 1;
-    const half = Math.ceil(text.length * (f.flank ? 4.5 : 4)) + 2;
+    const half = counter ? 19 : Math.ceil(text.length * (f.flank ? 4.5 : 4)) + 2;
     const step = Math.max(24, half * 2 + 2);
     // 위쪽 여백이 모자라면 발밑에서 시작한다. 화면 밖의 피격은 안으로 끌어오지 않는다.
+    // 반격 문구는 피해 숫자보다 17픽셀 위에서 시작한다. 아래로 옮길 때는 같은 발밑을 기준으로 삼는다.
+    const offset = counter ? 17 : 0;
     const below = f.y - 15 < r.view.y + 26;
-    if (f.y + 34 < r.view.y || f.x < r.view.x || f.x > r.view.x + r.viewW) return { x: f.x, y: f.y - 15, half };
+    if (f.y + offset + 34 < r.view.y || f.x < r.view.x || f.x > r.view.x + r.viewW) return { x: f.x, y: f.y - 15, half };
     const nearby = r.fx.filter(a => a.spot && a.t < a.dur && Math.abs(a.x - f.x) < 100 && Math.abs(a.y - f.y) < 150);
     let best, cost = Infinity;
     for (const [column, row] of slots) {
       const x = Math.round(f.x) + column * side * step;
-      const y = Math.round(f.y) + (below ? 68 + row * 17 : -15 - row * 17);
+      const y = Math.round(f.y) + (below ? 68 + offset + row * 17 : -15 - row * 17);
       // 조작 캐릭터의 금색 표식을 피하고, 빈자리가 없으면 겹침이 가장 적은 곳을 택한다.
       let score = 0;
       if (y < r.view.y + 26 || x - half < r.view.x || x + half > r.view.x + r.viewW) score += 10;
@@ -133,13 +135,66 @@
     return best;
   }
 
+  // 직접 타격은 네 갈래, 측후면은 긴 두 갈래와 짧은 두 갈래, 반격은 금빛 여덟 갈래다.
+  const impacts = new Map();
+  function impactFrame(radius, angle, frame) {
+    const size = radius * 2 + 1, tile = FT.Sprites.canvas(size, size), g = tile.getContext('2d');
+    const counter = radius === 22, flank = radius === 13;
+    const edge = counter ? '#db854c' : flank ? '#d77756' : '#b87e60';
+    const body = counter ? '#ffcb63' : flank ? '#ffad73' : '#ffdb9c';
+    const light = '#fff4ce';
+    const progress = frame / 5;
+    // 첫 섬광 뒤에는 가운데를 비우고 불꽃 끝만 남겨 맞은 병사가 보이게 한다.
+    const outer = Math.round(radius * (frame === 0 ? 0.74 : 1));
+    const inner = Math.round(radius * progress * 0.8);
+    const rays = counter ? 8 : 4;
+    const core = [];
+    for (let i = 0; i < rays; i++) {
+      const a = angle + i * Math.PI * 2 / rays;
+      const dx = Math.cos(a), dy = Math.sin(a);
+      const short = (counter || flank) && i % 2;
+      const tip = Math.round(outer * (short ? 0.63 : 1));
+      const start = Math.round(inner * (short ? 0.63 : 1));
+      for (let d = start; d <= tip; d++) {
+        const x = radius + Math.round(dx * d), y = radius + Math.round(dy * d);
+        const thick = d < tip * 0.7 && frame < 4;
+        if (thick) {
+          g.fillStyle = edge;
+          g.fillRect(x - 1, y - 1, 3, 3);
+        }
+        core.push([x, y, d < tip * 0.7 ? light : body]);
+      }
+    }
+    // 이웃한 도트의 테두리가 반사광을 덮지 않게 밝은 선을 마지막에 잇는다.
+    for (const [x, y, color] of core) {
+      g.fillStyle = color;
+      g.fillRect(x, y, 1, 1);
+    }
+    if (frame < 2) {
+      g.fillStyle = light;
+      g.fillRect(radius - 2, radius - 1, 5, 3);
+      g.fillRect(radius - 1, radius - 2, 3, 5);
+    }
+    return tile;
+  }
+
+  function impact(ctx, f, p) {
+    const frame = Math.min(5, Math.floor(p * 6));
+    // 측후면만 두 축의 길이가 다르다. 돌려도 같은 모양은 한 장을 공유한다.
+    const turn = Math.round(f.spin * 8 / Math.PI) % (f.r === 13 ? 8 : 4);
+    const key = (f.r * 8 + turn) * 6 + frame;
+    if (!impacts.has(key)) impacts.set(key, impactFrame(f.r, turn * Math.PI / 8, frame));
+    ctx.drawImage(impacts.get(key), Math.round(f.x) - f.r, Math.round(f.y) - f.r);
+  }
+
   // 효과 종류별 그리기. p는 0에서 1까지 지나간 정도, r은 렌더러다. 투명도는 1 - p²으로 맞춰진 채 넘어온다.
   const DRAW = {
     num(ctx, f, p, r) {
       const color = f.color || (f.team === 'ally' ? '#ff8a7a' : f.flank ? '#ffd95a' : '#ffffff');
       const text = f.text + (f.flank ? '!' : '');
-      if (f.team || f.text.startsWith('+')) {
-        const spot = f.spot ??= numberSpot(r, f, text);
+      const counter = f.text === '반격!';
+      if (counter || f.team || f.text.startsWith('+')) {
+        const spot = f.spot ??= numberSpot(r, f, text, counter);
         r.label(ctx, text, spot.x, spot.y - rise(f), f.flank ? 13 : 11, color);
       } else {
         r.label(ctx, text, f.x, f.y - 16 * (1 - (1 - p) ** 2), 10, color);
@@ -159,15 +214,7 @@
       ctx.fillStyle = '#d8cfa8';
       ctx.beginPath(); ctx.arc(f.x, f.y - p * 5, f.r * (1 + p), 0, 7); ctx.fill();
     },
-    impact(ctx, f, p) { // 베인 자리에서 번쩍이는 네 갈래 빛
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      for (let i = 0; i < 8; i++) {
-        const a = f.spin + i * Math.PI / 4, r = i % 2 ? 2.5 : f.r * (1 - p * 0.4);
-        ctx.lineTo(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r);
-      }
-      ctx.fill();
-    },
+    impact,
     slash,
     spin,
     blast,

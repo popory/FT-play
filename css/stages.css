@@ -248,6 +248,10 @@
   color: #f6dca2; background: #1a2437; border: 1px solid #967b56; border-radius: 4px;
   padding: 1px 4px; font: 700 11px/1.35 var(--serif);
 }
+#reward .recruit-line { display: block; }
+#reward .recruit-line + .recruit-line { margin-top: 5px; }
+#reward .recruit-stats { display: block; color: #f4dca6; font-size: 12px; line-height: 1.4; }
+#reward .recruit-stats span { white-space: nowrap; }
 #reward .recruit-target { white-space: nowrap; color: #9cd2ff; }
 #reward .recruit-target[data-squad="2"] { color: #92e5be; }
 #reward .recruit-target[data-squad="0"] { color: #ffdb8c; }

@@ -38,6 +38,15 @@
     return preview;
   }
 
+  // 신병의 레벨과 원정에 남은 병과 강화를 반영한다. 돕는 병과의 공격 수치는 지원 효과다.
+  function recruitStats(t) {
+    let power = `공격 ${t.atk}`;
+    if (t.support === 'heal') power = `치유 ${t.atk}`;
+    if (t.support === 'song') power = `아군 공격 +${t.atk}%`;
+    if (t.support === 'ward') power = `보호막 ${t.atk}`;
+    return `<small class="recruit-stats">체력 ${t.hp} <span>· ${power}</span></small>`;
+  }
+
   // 카드를 고른 순서대로 합류시키고 자리가 없어 바뀐 금화까지 정비 직전의 합계에 넣는다.
   function partyBudget(run, picked) {
     const { party, gold } = previewParty(run, picked);
@@ -205,14 +214,15 @@
           const gold = preview.gold;
           const squad = preview.join(m) ? preview.party.at(-1).squad : 0;
           const target = squad ? `${squad}군` : `금화 ${preview.gold - gold}`;
-          return `${m.name} (${FT.CONFIG.personality[m.personality].name}) <span class="recruit-target" data-squad="${squad}">→ ${target}</span>`;
+          const stats = squad ? recruitStats(run.typeOf(m)) : '';
+          return `<span class="recruit-line">${m.name} (${FT.CONFIG.personality[m.personality].name}) <span class="recruit-target" data-squad="${squad}">→ ${target}</span>${stats}</span>`;
         });
         const kind = !preview.gold ? '신병 영입' : preview.party.length === start
           ? `자리 부족 · 금화 ${preview.gold}` : '자리 부족 · 일부 영입';
         const titles = c.members.map(m =>
           `<span>${typeName(m.type)} <small>레벨 ${m.level || 1}</small></span>`).join(' ');
         return `${open}<span class="faces">${c.members.map(m => Icons.portrait(m.type)).join('')}</span>${head(kind)}<b class="recruit-title">${titles}</b>
-          <span class="desc">${lines.join('<br>')}</span></button>`;
+          <span class="desc">${lines.join('')}</span></button>`;
       }).join(''));
       for (const card of $('reward-cards').querySelectorAll('[data-kind="skill"]')) {
         const id = cards[card.dataset.arg].id;

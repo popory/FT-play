@@ -88,6 +88,9 @@
         const tap = {};
         readDirection(tap);
         G.journal.moveTap = tap;
+        // 구르기 예약 중에 새로 누른 방향은 실행 전에 키를 떼도 남긴다.
+        const { controlled: u, input } = G.battle;
+        if (input.roll && u.type.roll && (tap.mx || tap.my)) G.journal.rollAim = { unit: u, ...tap };
       }
     }
   }

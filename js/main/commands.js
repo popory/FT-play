@@ -30,10 +30,34 @@
     }
   }
 
+  // 명령은 즉시 바뀌지만 돌격 강화와 후퇴 엄호는 부대마다 재사용 시점이 다르다.
+  function orderReport(name) {
+    const title = `${targetName()} ${FT.ORDERS[name].name}!`;
+    if (name !== 'charge' && name !== 'retreat') return title;
+    const b = G.battle, rush = name === 'charge';
+    const effect = rush ? '강화' : '엄호';
+    const status = squad => {
+      if (!b.allies.some(u => u.squad === squad && !u.dead && u !== b.controlled)) return '대상 없음';
+      const order = b.orders[squad];
+      const left = (rush ? order.rushUntil : order.coverUntil) - b.time;
+      if (left > 0) return `${effect} 중`;
+      const wait = (rush ? b.marchReady[squad] : order.coverReady) - b.time;
+      // 소수점 오차로 대기 시간을 한 초 더 표시하지 않는다.
+      if (wait > 0) return `${effect} 대기 ${Math.max(1, Math.ceil(wait - 1e-8))}초`;
+      // 준비가 끝나도 같은 명령을 반복하면 새 효과가 생기지 않는다.
+      return `다른 명령 후 ${effect}`;
+    };
+    if (b.orderTarget) return `${title} · ${status(b.orderTarget)}`;
+    const first = status(1), second = status(2);
+    if (first === second) return `${title} · ${first}`;
+    const group = (s, text) => `${s}군 ${text}`.replaceAll(' ', '\u00a0');
+    return `${title} · ${group(1, first)} / ${group(2, second)}`;
+  }
+
   G.giveOrder = function (name) {
     if (!active()) return;
     G.journal.order(name);
-    report(`${targetName()} ${FT.ORDERS[name].name}!`);
+    report(orderReport(name));
     updateCommand();
   };
 

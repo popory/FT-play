@@ -17,7 +17,7 @@
       }
       for (const p of tiles.sort((a, c) => a.d - c.d)) {
         if (b.points.some(q => FT.dist(p, q) < (river ? 110 : 320))) continue;
-        b.points.push({ ...p, radius: river ? 58 : 80, name: river ? '교두보' : '고지', owner: '', meter: 0 });
+        b.points.push({ ...p, radius: river ? 58 : 80, name: river ? '교두보' : '고지', owner: '', meter: 0, contested: false });
         if (!river && b.points.length === 2) break;
       }
     },
@@ -37,6 +37,7 @@
           if (u.dead || FT.dist(u, p) > p.radius) continue;
           if (u.team === 'ally') allies = true; else enemies = true;
         }
+        p.contested = allies && enemies;
         const sign = allies === enemies ? 0 : allies ? 1 : -1;
         p.meter = FT.clamp(p.meter + sign * dt / 2, -1, 1);
         const owner = p.meter >= 1 ? 'ally' : p.meter <= -1 ? 'enemy' :

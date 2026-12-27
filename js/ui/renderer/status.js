@@ -62,6 +62,39 @@
     return tile;
   }
 
+  // 점령이 멈춘 거점에서 양쪽 병력이 맞붙었을 때만 두 검을 교차한다.
+  function clashIcon() {
+    if (badges.has('경합')) return badges.get('경합');
+    const tile = FT.Sprites.canvas(15, 15), g = tile.getContext('2d');
+    const palette = { k: '#211e31', b: '#72bde4', r: '#ef9278', w: '#fff1d6', y: '#f5c368' };
+    const rows = [
+      'kkkk.......kkkk',
+      'kwwbk.....krwwk',
+      'kwwwbk...krwwwk',
+      'kbwwwbk.krwwwrk',
+      '.kbwwwwkrwwwrk.',
+      '..kbwwwkwwwrk..',
+      '...kbwkwwwrk...',
+      '....kkwwwkk....',
+      '.kkkkrwwkwbkkk.',
+      '.kykrwwkkwbkyk.',
+      '.kwykrk.kbkywk.',
+      '..kyywk.kwyyk..',
+      '.kykkyk.kykkyk.',
+      '.kwk.k...k.kwk.',
+      '..k.........k..'
+    ];
+    rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] === '.') continue;
+        g.fillStyle = palette[row[x]];
+        g.fillRect(x, y, 1, 1);
+      }
+    });
+    badges.set('경합', tile);
+    return tile;
+  }
+
   FT.extend(FT.Renderer, class {
     // 머리 위 체력·피로 막대와 상태 표시
     drawStatus(ctx, u, x, y) {
@@ -227,16 +260,28 @@
       const text = p.name + (p.owner === 'ally' ? ' · 아군' : p.owner ? ' · 적군' : '');
       const size = 11, scale = this.viewH / window.innerHeight;
       ctx.font = `bold ${size}px ${FONT}`;
-      const half = ctx.measureText(text).width / 2 + 5;
-      const left = FT.clamp(x, half, this.viewW - half);
-      for (const dy of [-p.radius - 9, -p.radius + 13, p.radius + 9, p.radius - 13]) {
-        const cy = y + dy;
-        if (cy < 10 || cy > this.viewH - 10) continue;
-        const blocked = this.panels.some(box => box.width && box.height &&
-          left + half > box.left * scale && left - half < box.right * scale &&
-          cy + 10 > box.top * scale && cy - 10 < box.bottom * scale);
-        if (!blocked) {
-          this.label(ctx, text, this.view.x + left, this.view.y + cy, size, color);
+      const width = ctx.measureText(text).width;
+      const icon = p.contested ? clashIcon() : null;
+      const gap = icon ? icon.width + 3 : 0;
+      const tag = icon ? ctx.measureText('경합').width : 0;
+      // 경합까지 놓을 자리가 없을 때도 거점 이름과 소유 진영은 남긴다.
+      for (const extra of icon ? [gap + 3 + tag, gap, 0] : [0]) {
+        const half = (width + extra) / 2 + 5;
+        const left = FT.clamp(x, half, this.viewW - half);
+        for (const dy of [-p.radius - 9, -p.radius + 13, p.radius + 9, p.radius - 13]) {
+          const cy = y + dy;
+          if (cy < 10 || cy > this.viewH - 10) continue;
+          const blocked = this.panels.some(box => box.width && box.height &&
+            left + half > box.left * scale && left - half < box.right * scale &&
+            cy + 10 > box.top * scale && cy - 10 < box.bottom * scale);
+          if (blocked) continue;
+          const tx = this.view.x + left - extra / 2, ty = this.view.y + cy;
+          this.label(ctx, text, tx, ty, size, color);
+          if (extra) {
+            const ix = tx + width / 2 + 3;
+            ctx.drawImage(icon, Math.round(ix), Math.round(ty) - 7);
+            if (extra > gap) this.label(ctx, '경합', ix + gap + tag / 2, ty, size, '#ffe5a3');
+          }
           return;
         }
       }

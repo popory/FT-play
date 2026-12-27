@@ -49,6 +49,10 @@
     if (!honors.mvp) return '없음';
     const m = honors.roster.find(u => u.name === honors.mvp);
     if (!m || m.type === 'hero' || !Object.hasOwn(FT.UNIT_TYPES, m.type)) return '—';
+    return soldierBadge(m).outerHTML;
+  }
+
+  function soldierBadge(m) {
     const badge = document.createElement('span');
     badge.className = 'stage-mvp';
     badge.setAttribute('role', 'img');
@@ -56,7 +60,7 @@
     badge.setAttribute('aria-label', `${badge.title} ${m.name}${m.dead ? ' 전사' : ''}`);
     badge.innerHTML = Icons.portrait(m.type);
     badge.append(m.name + (m.dead ? ' †' : ''));
-    return badge.outerHTML;
+    return badge;
   }
 
 
@@ -87,6 +91,37 @@
       ${missing ? '<p>이전 전투에 기록이 없는 항목은 —로 표시합니다.</p>' : ''}
       <table class="stage-log" aria-label="전장별 기록"><thead><tr><th>전장</th><th>목표</th><th>처치</th><th>전사</th><th>시간</th><th>수훈병</th></tr></thead>
       <tbody>${stages}</tbody></table><h3>마지막 전투 · 개인 전적</h3>`);
+  }
+
+  // 다음 승리까지 살아남으면 승급하는 정규 병사를 같은 효과끼리 모은다.
+  function reportPromotions(run) {
+    const ledger = $('result-honors').querySelector('.ledger');
+    if (!ledger) return;
+    const groups = new Map();
+    for (const m of run.party) {
+      const count = FT.service(m);
+      if (count !== 1 && count !== 3) continue;
+      const reward = count === 3 ? { name: '◆ 정예', desc: '공격 간격 −8%' } : FT.traits[m.personality];
+      if (!reward) continue;
+      const label = `${count + 1}회 생환 · ${reward.name}`;
+      if (!groups.has(label)) groups.set(label, { desc: reward.desc, members: [] });
+      groups.get(label).members.push(m);
+    }
+    if (!groups.size) return;
+    const title = '다음 전투에서 이기고 돌아오면';
+    ledger.querySelector('summary').textContent += ' · 다음 승급';
+    ledger.querySelector('p').insertAdjacentHTML('afterend', `<h3>${title}</h3>
+      <table class="promotion-preview" aria-label="${title}"><tbody></tbody></table>`);
+    const body = ledger.querySelector('.promotion-preview tbody');
+    for (const [label, { desc, members }] of groups) {
+      const row = body.insertRow();
+      const effect = document.createElement('th');
+      effect.scope = 'row';
+      effect.append(label.replaceAll(' ', '\u00a0'), document.createElement('br'), desc.replaceAll(' ', '\u00a0'));
+      row.append(effect);
+      const names = row.insertCell();
+      for (const m of members) names.append(soldierBadge(m), ' ');
+    }
   }
 
   // 복귀하거나 쓰러진 지원병도 전투 합계에 포함된다. 명부에는 이번 전투의 병과별 합계만 덧붙인다.
@@ -230,6 +265,7 @@
       this.honors('result-honors', run, record);
       reportUpgrades('result-honors', run, b);
       reportSummons('result-honors', b);
+      reportPromotions(run);
       this.show('result');
     },
 

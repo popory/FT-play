@@ -5,6 +5,32 @@
   FT.SQUAD_COLOR = { 1: '#63b3f5', 2: '#5fd6a2' };
   FT.ENEMY_COLOR = '#f0605a';
 
+  // 화살 뒤의 짧은 잔상에 적은 겹화살촉, 아군은 깃, 서리는 눈송이를 얹는다.
+  const trails = {};
+  function arrowTrail(kind) {
+    if (trails[kind]) return trails[kind];
+    const enemy = kind === 'enemy', frost = kind === 'frost';
+    const rows = enemy ? [
+      '.##....##...', '#++#..#++#..', '.#++#..#++#.', '..#**#..#**#',
+      '..#**#..#**#', '.#++#..#++#.', '#++#..#++#..', '.##....##...'
+    ] : frost ? [
+      '.....#......', '..#.#*#.#...', '.#*##*##*#..', '..#*****#...',
+      '.#++***++#..', '..#*****#...', '.#*##*##*#..', '..#.#*#.#...', '.....#......'
+    ] : [
+      '...#####....', '...#***+#...', '....#++++#..', '.....#****#.',
+      '....#++++#..', '...#***+#...', '...#####....'
+    ];
+    const img = FT.Sprites.canvas(12, rows.length), g = img.getContext('2d');
+    const ink = { '#': enemy ? '#572f3b' : '#203956', '+': enemy ? '#f6836d' : '#68b5dc',
+      '*': enemy ? '#ffdf9b' : frost ? '#ecffff' : '#b9e5f2' };
+    rows.forEach((row, y) => [...row].forEach((dot, x) => {
+      if (!ink[dot]) return;
+      g.fillStyle = ink[dot];
+      g.fillRect(x, y, 1, 1);
+    }));
+    return trails[kind] = img;
+  }
+
   FT.Renderer = class {
     constructor(canvas, minimap) {
       this.canvas = canvas;
@@ -153,6 +179,7 @@
         if (o.u === c) lead = i;
       }
       if (lead >= 0 && !c.dead) this.revealLead(ctx, list, lead);
+      this.drawArrowTrails(ctx, alpha);
       this.drawProjectiles(ctx, alpha);
       for (const o of list) {
         if (o.u?.isHero) this.drawCounter(ctx, o.u, o.x, o.y);
@@ -195,6 +222,20 @@
         }
       }
       ctx.restore();
+    }
+
+    // 본체와 같은 보간 위치에서 회전하되 화살과 상태 표시보다 먼저 그린다.
+    drawArrowTrails(ctx, alpha) {
+      for (const p of this.b.projectiles) {
+        if (p.blast) continue;
+        const x = p.px + (p.x - p.px) * alpha, y = p.py + (p.y - p.py) * alpha - 8;
+        const img = arrowTrail(p.team === 'enemy' ? 'enemy' : p.frost ? 'frost' : 'ally');
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(p.angle);
+        ctx.drawImage(img, -22, -Math.floor(img.height / 2));
+        ctx.restore();
+      }
     }
 
     drawObject(ctx, o) {

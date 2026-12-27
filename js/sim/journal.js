@@ -53,9 +53,14 @@
       this.moveTap = null;
       const useTap = tap && !input.mx && !input.my;
       if (useTap) { input.mx = tap.mx; input.my = tap.my; }
+      // 한 화면에서 여러 틱을 진행해도 눌렀다 뗀 공격은 첫 틱에만 적용한다.
+      const attackTap = this.attackTap && !input.attack;
+      this.attackTap = false;
+      if (attackTap) input.attack = true;
       const m = moveCode(input);
       if (m !== this.move) { this.move = m; this.note(MOVE, m); }
       this.b.step(dt);
+      if (attackTap) input.attack = false;
       if (useTap) { input.mx = 0; input.my = 0; }
       if (!input.roll) this.rollAim = null;
       this.tick++;
@@ -66,6 +71,7 @@
     // 새 조작자에게 이전 병사의 미사용 입력을 넘기지 않는다.
     // 취소가 기록되지 않은 예전 전투는 당시 입력 순서 그대로 복원한다.
     cancelActions() {
+      this.attackTap = false;
       this.moveTap = null;
       this.rollAim = null;
       const input = this.b.input;

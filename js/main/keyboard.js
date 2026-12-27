@@ -16,15 +16,7 @@
     Tab: e => G.cycleControl(e.shiftKey ? -1 : 1)
   };
   for (const [name, o] of Object.entries(FT.ORDERS)) COMMANDS['Digit' + o.key] = COMMANDS['Numpad' + o.key] = () => G.giveOrder(name);
-  // 타격 정지나 감속 중에는 화면이 여러 번 그려져도 전투가 한 틱도 진행되지 않을 수 있다.
-  let pending = null;
-  function currentTap() {
-    if (pending && (pending.tick !== G.journal.tick || pending.unit !== G.battle.controlled)) pending = null;
-    return pending;
-  }
-  function remember() {
-    return currentTap() || (pending = { tick: G.journal.tick, unit: G.battle.controlled });
-  }
+
   function readDirection(out) {
     let mx = 0, my = 0;
     for (const code of held) if (MOVE[code]) { mx += MOVE[code][0]; my += MOVE[code][1]; }
@@ -45,20 +37,20 @@
     },
     Space() {
       held.add('Space');
-      remember().attack = true;
+      G.journal.attackTap = true;
     }
   };
 
   G.releaseKeys = () => {
-    held.clear(); pending = null;
+    held.clear();
     // 정지하거나 창을 벗어나면 방향과 함께 아직 실행하지 않은 구르기와 스킬도 취소한다.
     // 이어하기 계산 중에는 창이 바뀌어도 과거의 입력 기록을 건드리지 않는다.
     if (G.mode === 'playing') G.journal.cancelActions();
   };
   G.readKeys = function () {
-    const { input } = G.battle, tap = currentTap();
+    const { input } = G.battle;
     readDirection(input);
-    input.attack = held.has('Space') || !!tap?.attack;
+    input.attack = held.has('Space');
   };
 
   // 창에서는 버튼의 기본 동작(Enter)을 쓰고, 카드는 숫자 키로도 고른다.

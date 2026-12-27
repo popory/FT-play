@@ -21,14 +21,31 @@
     </svg>`;
   }
 
+  // 같은 축척의 두 원으로 회전베기의 반경을 비교한다. 적의 몸집은 원의 면적에 넣지 않는다.
+  function radiusPreview() {
+    const base = FT.UNIT_TYPES.hero.skill.radius, wide = FT.SKILLS.wide.change.radius;
+    const area = Math.round(100 * ((wide / base) ** 2 - 1));
+    const disc = (radius, color) => {
+      const r = 10 * radius / wide;
+      return `<svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true" shape-rendering="crispEdges" style="vertical-align:middle">
+        <circle cx="11" cy="11" r="${r}" fill="${color}" fill-opacity=".22" stroke="${color}" stroke-width="1.5"/>
+        <path fill="#fff1bf" d="M10 8h2v2h2v2h-2v2h-2v-2H8v-2h2z"/>
+      </svg>`;
+    };
+    return `반경 ${disc(base, '#b6c9e1')}${base}→${disc(wide, '#81e2f9')}${wide}px` +
+      `<span class="skill-link">면적 약 ${area}% 증가</span>`;
+  }
+
   // 두 번째 베기도 같은 범위와 적중 효과를 쓴다. 재사용 대기와 함성은 처음 쓸 때만 처리한다.
   function skillLink(id, owned, others, on) {
     const effects = { wide: '범위 확대', daze: '기절', leech: '회복' };
     if (id === 'twice') {
-      const active = Object.keys(effects).filter(k => owned.includes(k) || others.includes(k));
-      return active.map(k => effects[k]).join('·');
+      const has = key => owned.includes(key) || others.includes(key);
+      const radius = has('wide') ? FT.SKILLS.wide.change.radius : FT.UNIT_TYPES.hero.skill.radius;
+      const active = ['daze', 'leech'].filter(has).map(k => effects[k]).join('·');
+      return [`반경&nbsp;${radius}px`, active].filter(Boolean).join(' · ');
     }
-    if (owned.includes('twice') || (!on && others.includes('twice'))) return effects[id];
+    if (owned.includes('twice') || (!on && others.includes('twice'))) return effects[id] && `두 번째 베기 · ${effects[id]}`;
   }
 
   // 받기를 눌렀을 때와 같은 순서로 빈자리를 채운다. 금화로 바뀐 신병은 인원에 포함하지 않는다.
@@ -59,6 +76,11 @@
   // 새 카드를 고르면 밀려나는 선택은 빼고, 남는 강화와 유물만 함께 계산한다.
   function skillText(run, id, keep) {
     const skill = FT.SKILLS[id];
+    if (id === 'wide') return radiusPreview();
+    if (id === 'twice') {
+      const power = Math.round(skill.change.twice * 100);
+      return `영웅 위치에서 한 번 더<br>위력은 첫 타의 ${power}%`;
+    }
     if (id === 'daze') {
       const { stun, bossStun } = skill.change;
       return `일반 적&nbsp;${stun}초 · 보스&nbsp;${bossStun}초 기절<br>기절 중 방어력 0<span class="skill-link">보스는 큰 기술 준비 중 기절 면역</span>`;
@@ -204,7 +226,7 @@
           const s = FT.SKILLS[c.id];
           const others = keep.filter(j => j !== i && cards[j].kind === 'skill').map(j => cards[j].id);
           const link = skillLink(c.id, run.skills, others, on);
-          const hint = link ? `<span class="skill-link">두 번째 베기 · ${link}</span>` : '';
+          const hint = link ? `<span class="skill-link">${link}</span>` : '';
           return `${open}${Icons.img('skill')}${head('스킬 강화 · 회전베기')}<b>${s.name}</b><span class="desc">${skillText(run, c.id, keep)}${hint}</span></button>`;
         }
         const preview = previewParty(run, keep.slice(0, keep.indexOf(i)));

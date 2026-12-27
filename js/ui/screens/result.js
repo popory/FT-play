@@ -64,6 +64,34 @@
   }
 
 
+  // 원정 내에서 이름은 전사 뒤에도 다시 쓰지 않는다. 누적 처치 대신 각 전투의 처치만 더한다.
+  function expeditionLeaders(history) {
+    const fields = [['피해', 'damage'], ['지원', 'healed'], ['처치', 'kills']];
+    const totals = new Map();
+    for (const r of history) {
+      const roster = r.honors?.roster;
+      if (!Array.isArray(roster) || !roster.length) return '';
+      for (const m of roster) {
+        if (m.type === 'hero') continue;
+        if (!m.name || !Object.hasOwn(FT.UNIT_TYPES, m.type)) return '';
+        const entry = totals.get(m.name) || { damage: 0, healed: 0, kills: 0 };
+        entry.member = m;
+        for (const [, key] of fields) entry[key] += Number.isFinite(m[key]) ? m[key] : NaN;
+        totals.set(m.name, entry);
+      }
+    }
+    const soldiers = [...totals.values()];
+    const rows = fields.map(([label, key]) => {
+      // 한 명이라도 기록이 빠진 항목과 전원이 0인 항목은 선정하지 않는다.
+      const best = Math.max(0, ...soldiers.map(s => s[key]));
+      if (!(best > 0)) return '';
+      const names = soldiers.filter(s => s[key] === best).map(s => soldierBadge(s.member).outerHTML);
+      return `<tr><th scope="row">${label}</th><td>${names.join(' ')}</td><td><b>${best}</b></td></tr>`;
+    }).join('');
+    return rows ? `<h3>원정 부문별 1위 · 정규 병사</h3>
+      <table class="expedition-leaders" aria-label="원정 부문별 1위 정규 병사"><tbody>${rows}</tbody></table>` : '';
+  }
+
   // 원정이 두 전투 이상이면 기존 명부 안에서 전장별 기록과 마지막 전투의 개인 전적을 구분한다.
   function expedition(history) {
     const ledger = $('over-honors').querySelector('.ledger');
@@ -90,7 +118,8 @@
       <div class="career-stats">${stats}</div>
       ${missing ? '<p>이전 전투에 기록이 없는 항목은 —로 표시합니다.</p>' : ''}
       <table class="stage-log" aria-label="전장별 기록"><thead><tr><th>전장</th><th>목표</th><th>처치</th><th>전사</th><th>시간</th><th>수훈병</th></tr></thead>
-      <tbody>${stages}</tbody></table><h3>마지막 전투 · 개인 전적</h3>`);
+      <tbody>${stages}</tbody></table>
+      ${expeditionLeaders(history)}<h3>마지막 전투 · 개인 전적</h3>`);
   }
 
   // 다음 승리까지 살아남으면 승급하는 정규 병사를 같은 효과끼리 모은다.

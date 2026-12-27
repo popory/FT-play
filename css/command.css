@@ -234,3 +234,46 @@
   #goal-name { grid-column: 2; }
   #pause { grid-column: 3; }
 }
+
+/* 명령과 위험 알림은 지휘판을 가리지 않도록 빈 공간 안에서 줄을 나눈다. */
+#toast {
+  width: max-content;
+  text-align: center;
+  word-break: keep-all;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  padding: 4px 10px;
+  background: #172336eb;
+  box-shadow: inset 0 0 0 1px #eac07b80, 0 2px 3px #10203340;
+}
+
+/* 목표판이 경고 한 줄만큼 높아져도 그 아래에 알림이 온다. */
+@media (min-width: 701px) {
+  #hud { display: grid; grid-template-rows: auto 1fr; }
+  #goal { position: relative; grid-area: 1 / 1; }
+  #toast { grid-row: 2; top: 16px; max-width: calc(100% - 496px); font-size: 14px; }
+}
+@media (min-width: 971px) and (min-height: 600px) {
+  #toast { top: 21px; max-width: calc(100% - 664px); font-size: 18px; }
+}
+
+/* 세로 화면은 미니맵과 슬롯 아래에서 시작하고, 높이가 충분하면 원래 위치를 쓴다. */
+@media (max-width: 700px) and (min-height: 521px) {
+  #toast { grid-area: 3 / 1 / 4 / -1; top: max(4px, calc(100% - 72vh + 4px)); }
+}
+
+/* 낮은 화면은 미니맵 왼쪽의 체력판 아래를 쓴다. */
+@media (max-width: 700px) and (max-height: 520px) {
+  #me { anchor-name: --fighter-panel; }
+  #toast {
+    grid-column: 1 / 2;
+    max-width: 100%;
+    top: 126px;
+    top: calc(anchor(--fighter-panel bottom, 120px) + 6px);
+    line-height: 1.3;
+    padding: 4px 6px;
+  }
+}
+@media (max-width: 700px) and (max-height: 340px) {
+  #toast { padding-block: 2px; line-height: 1.2; }
+}

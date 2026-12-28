@@ -188,7 +188,7 @@
     drawFallWarning(ctx, f) {
       const x = f.x - this.view.x, y = f.y - this.view.y, r = f.radius;
       if (x < -r || x > this.viewW + r || y < -r || y > this.viewH + r) return;
-      const scale = this.viewH / window.innerHeight, u = this.b.controlled;
+      const scale = this.viewH / this.screenH, u = this.b.controlled;
       const half = 43, gap = 13;
       // 머리 위 표식과 겹치기 쉬워 아래부터 살핀다. 네 방향이 막히면 모서리 쪽으로 옮긴다.
       const side = r + half + 4, edge = r + gap + 4;

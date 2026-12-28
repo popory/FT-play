@@ -28,8 +28,8 @@
         }
       }
       // 집결 대형은 다가오는 적을 향한다.
-      const c = this.controlled;
-      const want = c.nearD < 300 ? Math.atan2(c.near.y - c.y, c.near.x - c.x) : (this.input.mx || this.input.my) ? Math.atan2(this.input.my, this.input.mx) : this.formAngle;
+      const c = this.controlled, [mx, my] = this.walk ? [c.wantX, c.wantY] : [this.input.mx, this.input.my];
+      const want = c.nearD < 300 ? Math.atan2(c.near.y - c.y, c.near.x - c.x) : mx || my ? Math.atan2(my, mx) : this.formAngle;
       this.formAngle = FT.turnToward(this.formAngle, want, 2.5 * dt);
     }
 

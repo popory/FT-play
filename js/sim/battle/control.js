@@ -12,6 +12,7 @@
       u.target = null;
       u.path = null;
       this.idleTime = 0;
+      this.walk = null;
       this.emit({ type: 'control', unit: u });
     }
 
@@ -24,13 +25,15 @@
     playerControl(u, dt) {
       const inp = this.input;
       const len = Math.hypot(inp.mx, inp.my);
+      if (len || inp.attack) this.walk = null; // 누른 곳으로 걷던 중이라도 키보드가 먼저다
       u.wantX = len ? inp.mx / Math.max(1, len) : 0;
       u.wantY = len ? inp.my / Math.max(1, len) : 0;
       u.state = 'engage';
-      this.idleTime = len || inp.attack || inp.skill || inp.roll ? 0 : this.idleTime + dt;
+      this.idleTime = len || inp.attack || inp.skill || inp.roll || this.walk ? 0 : this.idleTime + dt;
       if (inp.roll && !u.roll && !(u.rollCd > 0 && u.rollCd <= u.type.roll.buffer)) {
         inp.roll = false;
         if (!u.type.roll) this.emit({ type: 'shout', unit: u, text: '구르기는 영웅만 할 수 있음' });
+        else if (this.walk) this.rollToWalk(u);
         else Combat.startRoll(this, u, u.wantX, u.wantY);
       }
       if (u.roll) return; // 구르는 동안 누른 스킬은 일어서면서 쓴다
@@ -41,6 +44,7 @@
         if (!u.type.skill) this.emit({ type: 'shout', unit: u, text: '고유 스킬 없음' });
         else Combat.useSkill(this, u);
       }
+      if (this.guided && !len && !inp.attack) return this.guide(u, dt); // battle/walk.js
       const auto = this.idleTime > C.ai.autoCounterDelay;
       if ((inp.attack || auto) && Combat.canAttack(u)) {
         const t = Combat.findInFront(this, u, u.facing, 2);

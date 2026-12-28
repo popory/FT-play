@@ -85,9 +85,10 @@
       const b = this.b, c = b.controlled, left = b.enemiesLeft();
       if (b.status !== 'playing') return;
       if (b.stats.rolls) this.knowsRoll = true;
+      this.touchHint();
       if (!this.knowsRoll && !this.warned && c.type.roll && c.nearD < 60 && (c.surrounded || c.hp < c.type.hp * 0.6)) {
         this.warned = true;
-        this.toast(`위험할 때는 ${this.touching ? '구르기 버튼을 누르세요' : 'C로 구르세요'}. 구르는 동안은 맞지 않습니다`);
+        this.toast(`위험할 때는 ${this.touching ? '피할 쪽을 빠르게 두 번 누르세요' : 'C로 구르세요'}. 구르는 동안은 맞지 않습니다`);
         return;
       }
       if (b.canSummon && !b.slot.used && !this.told) { this.told = true; this.toast(`슬롯 준비! ${this.touching ? '소환을' : 'F를'} 누르면 지원병이나 업그레이드가 나옵니다`); }
@@ -146,7 +147,6 @@
       $('clock').textContent = clock(b.time);
 
       this.updateSlot();
-      this.updateTouchpad();
       for (const s of [1, 2]) {
         const members = b.allies.filter(u => u.squad === s && !u.summoned), called = b.allies.filter(u => u.squad === s && u.summoned && !u.dead).length;
         $(`squad${s}-order`).textContent = FT.ORDERS[b.orders[s].name].name;

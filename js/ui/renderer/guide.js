@@ -282,7 +282,7 @@
     drawPointer(ctx) {
       const b = this.b, goal = FT.GOALS[b.goal.kind], t = goal.focus && goal.focus(b);
       if (!t) return;
-      const v = this.view, w = this.viewW, h = this.viewH, scale = h / window.innerHeight;
+      const v = this.view, w = this.viewW, h = this.viewH, scale = h / this.screenH;
       const panel = (x, y, m) => this.panels.some(p => p.width && p.height &&
         x >= p.left * scale - m && x <= p.right * scale + m &&
         y >= p.top * scale - m && y <= p.bottom * scale + m);

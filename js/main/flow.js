@@ -26,6 +26,7 @@
   G.startBattle = function () {
     const { run, battle } = G;
     G.setMode('playing');
+    G.applyTouch();
     G.freeze = G.slow = 0;
     const boss = battle.def.boss && battle.targets[0];
     const about = [boss ? boss.name : FT.GOALS[battle.goal.kind].name, FT.MAP_KINDS[battle.def.mapKind].name, ...run.option.perils.map(id => FT.PERILS[id].name)];
@@ -55,6 +56,6 @@
 
   G.togglePause = function () {
     if (G.mode === 'playing') { G.releaseKeys(); G.setMode('paused'); G.persist(); }
-    else if (G.mode === 'paused') { if (document.activeElement) document.activeElement.blur(); G.setMode('playing'); }
+    else if (G.mode === 'paused') { if (document.activeElement) document.activeElement.blur(); G.setMode('playing'); G.applyTouch(); }
   };
 })();

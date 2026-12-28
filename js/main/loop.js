@@ -29,6 +29,7 @@
   function fight(real, pace) {
     const { battle } = G, { speed } = FT.Settings;
     G.readKeys();
+    G.followTouch();
     G.acc += real * pace;
     const t0 = performance.now();
     while (G.acc >= STEP && battle.status === 'playing') {

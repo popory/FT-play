@@ -3,7 +3,8 @@
 (function () {
   const MOVE = 0, SKILL = 1, ORDER = 2, ROTATE = 3, CONTROL = 4, SUMMON = 5, ROLL = 6;
   const ORDERS = Object.keys(FT.ORDERS);
-  const CANCEL_ACTIONS = 8;
+  const CANCEL_ACTIONS = 8, GUIDE = 9, WALK = 10, CHASE = 11;
+  const WIDE = 8192; // 누른 곳은 y * WIDE + x로 남긴다. 전장의 폭보다 넉넉해야 한다
   const moveCode = i => (Math.sign(i.mx) + 1) * 6 + (Math.sign(i.my) + 1) * 2 + (i.attack ? 1 : 0);
 
   FT.Journal = class {
@@ -28,6 +29,7 @@
         [CANCEL_ACTIONS]: 0,
         [MOVE]: 17, [SKILL]: 0, [ORDER]: ORDERS.length * 3 - 1, [ROTATE]: 0,
         [CONTROL]: Number.MAX_SAFE_INTEGER, [SUMMON]: 2, [ROLL]: 0,
+        [GUIDE]: 1, [WALK]: WIDE * WIDE, [CHASE]: Number.MAX_SAFE_INTEGER,
       };
       let previous = 0;
       for (let i = 0; i < log.length; i += 3) {
@@ -90,6 +92,14 @@
     }
     summon() { if (!this.b.canSummon) return false; this.note(SUMMON, this.b.orderTarget); return this.b.summon(); }
     control(u) { this.switch(() => this.b.control(u)); }
+    // 터치 조작을 켜고 끄기, 누른 곳으로 가기, 누른 적과 싸우기
+    guide(on) { if (this.b.guided !== on) { this.note(GUIDE, on ? 1 : 0); this.b.setGuided(on); } }
+    walk(x, y) {
+      const { map } = this.b, v = Math.round(FT.clamp(y, 0, map.height)) * WIDE + Math.round(FT.clamp(x, 0, map.width));
+      this.note(WALK, v);
+      this.apply(WALK, v); // 되살릴 때와 똑같이 반올림한 자리로 보낸다
+    }
+    chase(u) { this.note(CHASE, u.id); this.b.chase(u); }
     cycleControl(dir) { this.switch(() => this.b.cycleControl(dir)); }
     switch(act) {
       const before = this.b.controlled;
@@ -110,6 +120,9 @@
       else if (kind === ROTATE) b.rotate();
       else if (kind === SUMMON) b.summon(v);
       else if (kind === CONTROL) b.control(b.allies.find(u => u.id === v));
+      else if (kind === GUIDE) b.setGuided(v === 1);
+      else if (kind === WALK) b.walkTo(v % WIDE, Math.floor(v / WIDE));
+      else if (kind === CHASE) b.chase(b.units.find(u => u.id === v));
     }
 
     // more()가 참인 동안 진행한다. 저장한 시점에 이르면 true.

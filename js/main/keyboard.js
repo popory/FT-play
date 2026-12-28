@@ -42,23 +42,6 @@
     }
   };
 
-  // 전투에서 누른 키와 뗀 키. 화면 터치(touch.js)도 이것을 쓰므로 이동과 연속 공격, 구르기 방향이 똑같이 처리된다.
-  G.pressKey = function (code) {
-    if (G.mode !== 'playing') return;
-    if (ACTIONS[code]) ACTIONS[code]();
-    else if (MOVE[code]) {
-      held.add(code);
-      // 두 입력 확인 사이에 키를 떼더라도 마지막으로 누른 방향 조합은 남긴다.
-      const tap = {};
-      readDirection(tap);
-      G.journal.moveTap = tap;
-      // 구르기 예약 중에 새로 누른 방향은 실행 전에 키를 떼도 남긴다.
-      const { controlled: u, input } = G.battle;
-      if (input.roll && u.type.roll && (tap.mx || tap.my)) G.journal.rollAim = { unit: u, ...tap };
-    }
-  };
-  G.releaseKey = code => { held.delete(code); };
-
   G.releaseKeys = () => {
     held.clear();
     G.releaseTouch();
@@ -98,7 +81,20 @@
     if (G.mode === 'paused' && code === 'Space' && e.target.closest('#paused')) return; // 창의 버튼과 체크 상자
     if (MOVE[code] || code === 'Space' || code === 'Tab') e.preventDefault();
     if (e.repeat) return;
-    if (COMMANDS[code]) COMMANDS[code](e); else G.pressKey(code);
+    if (COMMANDS[code]) COMMANDS[code](e);
+    else if (G.mode === 'playing') {
+      if (ACTIONS[code]) ACTIONS[code]();
+      else if (MOVE[code]) {
+        held.add(code);
+        // 두 입력 확인 사이에 키를 떼더라도 마지막으로 누른 방향 조합은 남긴다.
+        const tap = {};
+        readDirection(tap);
+        G.journal.moveTap = tap;
+        // 구르기 예약 중에 새로 누른 방향은 실행 전에 키를 떼도 남긴다.
+        const { controlled: u, input } = G.battle;
+        if (input.roll && u.type.roll && (tap.mx || tap.my)) G.journal.rollAim = { unit: u, ...tap };
+      }
+    }
   }
 
   G.bindKeys = function () {
@@ -119,7 +115,7 @@
       if (e.target.type === 'range' && /^(Arrow|Page|Home|End)/.test(e.code)) return;
       if (G.mode === 'playing' || G.mode === 'paused') battleKey(e); else menuKey(e);
     });
-    window.addEventListener('keyup', e => G.releaseKey(e.code));
+    window.addEventListener('keyup', e => held.delete(e.code));
     window.addEventListener('blur', G.releaseKeys);
   };
 })();

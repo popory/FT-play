@@ -258,7 +258,7 @@
       const x = p.x - this.view.x, y = p.y - this.view.y;
       if (x < -p.radius || x > this.viewW + p.radius || y < -p.radius || y > this.viewH + p.radius) return;
       const text = p.name + (p.owner === 'ally' ? ' · 아군' : p.owner ? ' · 적군' : '');
-      const size = 11, scale = this.viewH / window.innerHeight;
+      const size = 11, scale = this.viewH / this.screenH;
       ctx.font = `bold ${size}px ${FONT}`;
       const width = ctx.measureText(text).width;
       const icon = p.contested ? clashIcon() : null;

@@ -39,40 +39,50 @@
       this.miniCtx = minimap.getContext('2d');
       this.debug = false;
       this.shaky = true; // 화면 흔들림 설정
-      this.panelElements = [...document.querySelectorAll('#me, #goal, #map, #slot, #bottom, #touchpad button')];
+      this.panelElements = [...document.querySelectorAll('#me, #goal, #map, #slot, #bottom')];
       this.panelObserver = new ResizeObserver(() => this.measurePanels());
       for (const el of this.panelElements) this.panelObserver.observe(el);
       this.resize();
       window.addEventListener('resize', () => this.resize());
+      // 휴대폰의 주소창이 나타나고 사라질 때는 resize가 늦거나 오지 않기도 한다.
+      new ResizeObserver(() => { if (canvas.clientWidth && (canvas.clientWidth !== this.screenW || canvas.clientHeight !== this.screenH)) this.resize(); }).observe(canvas);
     }
 
     // 정수 배율로 그린 뒤 CSS로 화면에 맞춰 도트 크기를 고르게 유지한다.
     resize() {
-      const w = Math.max(320, window.innerWidth), h = Math.max(240, window.innerHeight);
+      // 창이 아니라 캔버스가 실제로 차지한 크기로 정한다. 둘이 다르면 그림이 늘어나 병사가 정보창 뒤로 밀린다.
+      this.measurePanels();
+      const w = Math.max(320, this.screenW), h = Math.max(240, this.screenH);
       this.k = FT.clamp(Math.ceil(h * (window.devicePixelRatio || 1) / VIEW_H), 1, 4);
       this.viewW = Math.round(VIEW_H * w / h);
       this.viewH = VIEW_H;
       this.canvas.width = this.viewW * this.k;
       this.canvas.height = this.viewH * this.k;
-      this.measurePanels();
+    }
+
+    // 화면의 한 점을 전장 좌표로 바꾼다. scale은 화면 1px에 해당하는 전장의 거리다.
+    toField(x, y) {
+      const box = this.canvas.getBoundingClientRect(), scale = this.viewH / box.height;
+      return { x: this.view.x + (x - box.left) * this.viewW / box.width, y: this.view.y + (y - box.top) * scale, scale };
     }
 
     measurePanels() {
+      this.screenW = this.canvas.clientWidth || window.innerWidth; this.screenH = this.canvas.clientHeight || window.innerHeight;
       this.panels = this.panelElements.map(el => el.getBoundingClientRect());
     }
 
     // 전장 끝에서만 시야를 더 열어 조작 병사의 머리 표식과 발밑을 지휘판 밖에 둔다.
     followEdge(x, y) {
-      const h = this.viewH, scale = h / window.innerHeight;
+      const h = this.viewH, scale = h / this.screenH;
       let top = 58, bottom = h - 18;
       for (let i = 0; i < this.panels.length; i++) {
         const box = this.panels[i];
-        if (!box.width || !box.height || this.panelElements[i].dataset.press) continue; // 터치 버튼은 카메라를 밀지 않는다
+        if (!box.width || !box.height) continue;
         // 정보창 옆으로 걸을 때 카메라 높이가 한 번에 튀지 않게 여유를 서서히 줄인다.
         const gap = Math.max(box.left * scale - x, x - box.right * scale, 0);
         const weight = FT.clamp((144 - gap) / 110, 0, 1);
         if (this.panelElements[i].id === 'bottom') {
-          bottom = Math.min(bottom, h - 18 - ((window.innerHeight - box.top) * scale + 16) * weight);
+          bottom = Math.min(bottom, h - 18 - ((this.screenH - box.top) * scale + 16) * weight);
         } else {
           top = Math.max(top, 58 + (box.bottom * scale + 16) * weight);
         }
@@ -132,12 +142,9 @@
       const maxX = b.map.width - this.viewW, maxY = b.map.height - this.viewH;
       let x0 = maxX > 0 ? FT.clamp(this.cam.x - this.viewW / 2, 0, maxX) : maxX / 2;
       let y0 = maxY > 0 ? FT.clamp(this.cam.y - this.viewH / 2, 0, maxY) : maxY / 2;
-      // 구르는 동안에는 카메라보다 앞선 병사를 기준으로 삼고 먼 병사로 교대할 때는 천천히 따라간다.
-      const dx = cx - this.cam.x, dy = cy - this.cam.y;
-      const follow = FT.clamp(2 - Math.hypot(dx, dy) / 60, 0, 1);
-      const x = this.cam.x + dx * follow, y = this.cam.y + dy * follow;
-      x0 = x - FT.clamp(x - x0, 24, this.viewW - 24);
-      y0 = y - this.followEdge(x - x0, y - y0);
+      // 카메라가 늦더라도 조작 병사는 언제나 화면 안, 정보창 밖에 둔다. 먼 병사로 바꾸면 그 병사가 보이는 곳까지는 바로 옮기고 나머지는 천천히 따라간다.
+      x0 = cx - FT.clamp(cx - x0, 24, this.viewW - 24);
+      y0 = cy - this.followEdge(cx - x0, cy - y0);
       this.shake = Math.max(0, this.shake - dt * 18);
       this.dustT -= dt;
       if (dt && this.dustT <= 0 && Math.hypot(c.vx, c.vy) > 40) { this.dustT = c.roll ? 0.03 : 0.16; this.dust(c.x, c.y + 2); }
@@ -159,6 +166,7 @@
       this.drawHoldSpots(ctx);
       this.drawBlueWaves(ctx, dt);
       this.drawTelegraphs(ctx);
+      this.drawWalk(ctx, alpha);
 
       const seen = (x, y) => x > x0 - 40 && x < x0 + this.viewW + 40 && y > y0 - 20 && y < y0 + this.viewH + 84;
       const list = [];

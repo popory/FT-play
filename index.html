@@ -68,12 +68,6 @@
         <header><b>2군</b><span id="squad2-count"></span><em id="squad2-chip" class="chip" hidden></em><strong id="squad2-order"></strong></header>
         <div id="squad2-list" class="cards"></div>
       </section>
-      <div id="touchpad">
-        <div id="stick" aria-hidden="true"><i>이동</i></div>
-        <button id="press-skill" data-press="KeyE"><span></span><b></b></button>
-        <button id="press-roll" data-press="KeyC"><span></span><b></b></button>
-        <button id="press-attack" data-press="Space">공격</button>
-      </div>
     </div>
   </div>
 
@@ -130,7 +124,7 @@
       <button class="close" aria-label="닫기" data-icon="close"></button>
       <h1 id="guide-heading">조작법과 전투 요령</h1>
         <p>전투에서 이기면 보상을 고르고 부대를 정비합니다. 쓰러진 병사는 돌아오지 않고, 로웬이 쓰러지면 처음부터 다시 시작합니다.</p>
-        <p class="touch-help"><b>휴대폰</b> 전장을 누른 채 끌면 그쪽으로 움직입니다. 공격(누르고 있으면 연속), 구르기, 회전베기는 오른쪽 아래의 둥근 버튼을, 조작할 아군 바꾸기는 아래의 병사 이름을 누릅니다.</p>
+        <p class="touch-help"><b>휴대폰</b> 가고 싶은 곳을 누르면 그곳으로 걸어가고, 적을 누르면 쫓아가 싸웁니다. 누르고 있으면 손가락을 따라갑니다. 피할 쪽을 빠르게 두 번 누르면 구릅니다. 공격과 회전베기는 스스로 씁니다. 조작할 아군은 아래의 병사 이름을 눌러 바꿉니다.</p>
         <dl class="keys">
           <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>이동 (방향키도 가능)</dd>
           <dt><kbd>Space</kbd></dt><dd>공격, 누르고 있으면 연속 공격</dd>
@@ -294,6 +288,7 @@
   <script src="js/sim/battle/groups.js"></script>
   <script src="js/sim/battle/orders.js"></script>
   <script src="js/sim/battle/control.js"></script>
+  <script src="js/sim/battle/walk.js"></script>
   <script src="js/sim/battle/summon.js"></script>
   <script src="js/sim/battle/movement.js"></script>
   <script src="js/sim/battle/condition.js"></script>
@@ -325,8 +320,9 @@
   <script src="js/ui/renderer/effects.js"></script>
   <script src="js/ui/renderer/events.js"></script>
   <script src="js/ui/renderer/guide.js"></script>
+  <script src="js/ui/renderer/walk.js"></script>
   <script src="js/ui/hud.js"></script>
-  <script src="js/ui/hud/touchpad.js"></script>
+  <script src="js/ui/hud/touch.js"></script>
   <script src="js/ui/screens.js"></script>
   <script src="js/ui/screens/career.js"></script>
   <script src="js/ui/screens/title.js"></script>

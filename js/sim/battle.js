@@ -38,6 +38,8 @@
       this.echoes = [];                 // 조금 뒤에 이어질 회전베기
       this.input = { mx: 0, my: 0, attack: false, skill: false, roll: false };
       this.idleTime = 0;
+      this.guided = false;              // 터치로 조작하는가(battle/walk.js)
+      this.walk = null;                 // 누른 곳으로 걸어가는 중이면 그 자리와 누른 적
       this.formAngle = def.facing;
       this.orderTarget = 1; // 1, 2, 0(전체)
       this.nextId = 0;

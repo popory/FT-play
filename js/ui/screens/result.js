@@ -20,30 +20,45 @@
     captain: '도끼를 구르기(C)로 피한 뒤 바로 베어 반격하세요.'
   };
 
+  // 키보드가 연결된 휴대폰에서도 전투를 끝낸 시점의 실제 조작 방식을 따른다.
+  const touchTips = {
+    raider: '회전베기는 자동으로 나갑니다. 포위되기 전에 빈 곳을 빠르게 두 번 눌러 빠져나오세요.',
+    raiderArcher: '화살이 닿기 직전에 옆의 빈 땅을 빠르게 두 번 눌러 구르세요.',
+    raiderSpear: '창끝을 피해 적의 옆을 빠르게 두 번 누른 뒤 창병을 눌러 공격하세요.',
+    raiderShield: '방패병 옆의 빈 땅을 눌러 돌아간 뒤 방패병을 눌러 공격하세요.',
+    captain: '도끼가 닿기 직전에 옆을 빠르게 두 번 누른 뒤 약탈대장을 눌러 반격하세요.'
+  };
+
   // 패배 화면에 실제로 맞은 기술의 위험 구역과 피할 자리를 작은 도트 그림으로 표시한다.
   const bossTips = {
     charge: {
       name: '직선 돌진', tip: '옆으로 구르세요. 바르그가 바위에 부딪히면 반격하세요.',
+      touch: '붉은 띠 밖을 빠르게 두 번 눌러 피하세요. 바위에 부딪힌 바르그를 눌러 공격하세요.',
       area: 'M2 6h13V4l5 4-5 4v-2H2z', x: 8, y: 3
     },
     hammer: {
       name: '추적 망치', tip: '붉은 원이 생기면 원 밖으로 이동하세요.',
+      touch: '망치가 떨어지기 전에 붉은 원 밖의 빈 땅을 눌러 이동하세요.',
       area: 'M4 4h6v2h2v5h-2v2H4v-2H2V6h2z', x: 17, y: 8
     },
     lanes: {
       name: '쌍갈래 충격파', tip: '두 붉은 띠 사이의 빈 길로 피하세요.',
+      touch: '두 붉은 띠 사이의 빈 길을 한 번 눌러 이동하세요.',
       area: 'M2 2h18v3H2zM2 11h18v3H2z', x: 11, y: 8
     },
     slam: {
       name: '원형 내려찍기', tip: '보스에게서 멀어지며 붉은 원 밖으로 구르세요.',
+      touch: '고르단에게서 멀어지는 쪽으로 원 밖을 빠르게 두 번 눌러 구르세요.',
       area: 'M7 2h8v2h2v2h2v5h-2v2h-2v1H7v-1H5v-2H3V6h2V4h2z', x: 3, y: 3
     },
     barrage: {
       name: '화염 포격', tip: '다른 아군에게 생긴 붉은 원도 피하세요.',
+      touch: '다른 아군의 발밑도 위험합니다. 붉은 원이 없는 땅을 눌러 이동하세요.',
       area: 'M4 2h4v1h1v4H8v1H4V7H3V3h1zM11 8h4v1h1v4h-1v1h-4v-1h-1V9h1zM16 2h3v1h1v3h-1v1h-3V6h-1V3h1z', x: 5, y: 12
     },
     cross: {
       name: '십자 파열', tip: '십자 모양의 붉은 선 사이로 비스듬히 피하세요.',
+      touch: '붉은 십자 사이의 빈 땅을 눌러 대각선으로 피하세요.',
       area: 'M9 2h4v4h7v4h-7v4H9v-4H2V6h7z', x: 16, y: 3
     }
   };
@@ -60,8 +75,10 @@
   // 패배 순간의 목표 진행도와 다음에 시도할 행동을 함께 보여 준다.
   function lossHint(b, foe, move) {
     const goal = FT.GOALS[b.goal.kind];
+    const counter = b.guided ? touchTips[foe] : counterTips[foe];
     if (b.goal.kind === 'defend') {
       const time = goal.progress(b).text;
+      if (b.hero.dead && b.guided) return [time, '군기 근처에서 싸우고, 포위되기 전에 빈 곳을 빠르게 두 번 눌러 구르세요.'];
       return [time, b.hero.dead ? '군기 근처에서 싸우고 포위되기 전에 구르세요.'
         : '군기 주변에 아군이 한 명이라도 있으면 적의 점령이 멈춥니다.'];
     }
@@ -73,11 +90,11 @@
       const target = b.targets[0];
       if (target.dead) return ['적장 처치', '적장을 쓰러뜨린 순간에도 영웅이 살아 있어야 합니다.'];
       return [`적장 체력 ${Math.ceil(goal.progress(b).value * 100)}%`,
-        move?.tip || counterTips[foe] || target.type.tip?.match(/^[^.]+\./)?.[0] || '부하를 건너뛰고 적장만 쓰러뜨려도 승리합니다.'];
+        (b.guided && move?.touch) || move?.tip || counter || target.type.tip?.match(/^[^.]+\./)?.[0] || '부하를 건너뛰고 적장만 쓰러뜨려도 승리합니다.'];
     }
     const left = b.enemiesLeft();
     if (!left) return ['적 전멸', '마지막 적을 쓰러뜨릴 때까지 영웅을 지켜야 합니다.'];
-    return [`남은 적 ${left}명`, counterTips[foe] || '포위되면 회전베기로 틈을 만들고 굴러서 빠져나오세요.'];
+    return [`남은 적 ${left}명`, counter || (b.guided ? touchTips.raider : '포위되면 회전베기로 틈을 만들고 굴러서 빠져나오세요.')];
   }
 
   // 지금 부대에서 떠난 병사도 당시 명부로 찾는다. 옛 기록에 없는 수훈병은 다시 뽑지 않는다.

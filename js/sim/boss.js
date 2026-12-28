@@ -131,7 +131,13 @@
     if (u.cast) {
       const c = u.cast;
       c.wait -= dt;
-      if (c.wait <= 0 && MOVES[c.name].act(b, u, type.moves[c.name], c, dt)) u.cast = null;
+      if (c.wait <= 0) {
+        // 끝난 기술은 바로 사라지므로 실제로 영웅이 쓰러진 순간에만 결과 화면용 이름을 남긴다.
+        const alive = !b.hero.dead;
+        const done = MOVES[c.name].act(b, u, type.moves[c.name], c, dt);
+        if (alive && b.hero.dead && b.hero.hitBy === u) b.fatalBossMove = c.name;
+        if (done) u.cast = null;
+      }
       return true;
     }
     if (!b.groups[u.group].active) return false;

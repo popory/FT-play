@@ -58,12 +58,20 @@
     if (e.repeat) return; // 숫자 키를 누르고 있어도 카드를 한 번만 고른다.
     if (G.mode === 'camp' && e.code === 'KeyF') { document.getElementById('pull').click(); return; }
     const n = /^(?:Digit|Numpad)([1-3])$/.exec(e.code);
-    const card = n && document.querySelector(`.dialog:not([hidden]) [data-key="${n[1]}"]`);
+    if (!n) return;
+    const selector = `.dialog:not([hidden]) [data-key="${n[1]}"]`;
+    const card = document.querySelector(selector);
     if (!card) return;
     card.click();
-    // 초점이 다른 카드에 남아 있으면 Enter가 선택을 바꿔 버린다. 다 골랐으면 확인 버튼으로 옮긴다.
+    // 고른 뒤 카드 목록을 다시 그리므로 새 카드에서 위치와 초점을 찾는다.
+    const shown = document.querySelector(selector);
+    if (!shown) return;
+    const body = shown.closest('.sheet-body');
+    const height = body?.clientHeight || window.innerHeight;
+    shown.scrollIntoView({ block: shown.offsetHeight > height ? 'start' : 'nearest', inline: 'nearest' });
+    // 더 골라야 하면 방금 누른 카드에, 다 골랐으면 확인 버튼에 초점을 둔다.
     const ok = document.getElementById(G.mode === 'brief' ? 'fight' : G.mode === 'reward' ? 'take' : 'go');
-    if (!ok.disabled) ok.focus({ preventScroll: true });
+    (ok.disabled ? shown : ok).focus({ preventScroll: true });
   }
 
   function battleKey(e) {

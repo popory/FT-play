@@ -42,6 +42,7 @@
     go() { if (G.mode === 'choose') G.startBattle(); },
     again() { if (G.mode === 'over') { G.newRun(null); G.enterTitle(); } },
     pause() { G.togglePause(); },
+    speed() { G.changeSpeed(); },
     resume() { G.togglePause(); },
     'leave-battle'() { if (G.mode === 'paused') { G.persist(); G.newRun(null); G.enterTitle(); } }
   };

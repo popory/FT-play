@@ -7,6 +7,10 @@ FT.CONFIG = {
   step: 1 / 60,        // 로직 고정 시간 간격(초)
   viewHeight: 540,     // 화면에 보이는 월드 높이(px)
 
+  // 배속(main/speed.js). max는 가장 빠른 배속, budget은 한 프레임에서 배속 계산에 쓸 시간(1/1000초)이다.
+  // 느린 기기에서는 budget을 넘긴 만큼을 버려, 화면이 끊기는 대신 배속이 낮아진다.
+  speed: { max: 5, budget: 12 },
+
   combat: {
     frontArc: 60,        // 정면으로 인정하는 좌우 각도(도). 벗어나면 측면·후면
     flankMult: 1.5,

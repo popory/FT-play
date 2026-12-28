@@ -31,6 +31,7 @@
   G.hud = new FT.Hud({ order: G.giveOrder, rotate: G.rotate, summon: G.summon, target: G.aimOrder, control: G.controlUnit });
 
   G.bindSettings();
+  G.showSpeed();
   FT.Screens.setupTitle();
   G.bindButtons();
   G.bindKeys();

@@ -27,16 +27,17 @@
 
   const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   FT.Settings = {
-    volume: 0.6, muted: false, shake: !calm, contrast: 0.8,
+    volume: 0.6, muted: false, shake: !calm, contrast: 0.8, speed: 1,
     load() {
       const d = read(SETTINGS) || {};
       if (Number.isFinite(d.contrast)) this.contrast = FT.clamp(d.contrast, 0.6, 1);
       if (Number.isFinite(d.volume)) this.volume = FT.clamp(d.volume, 0, 1);
+      if (Number.isInteger(d.speed)) this.speed = FT.clamp(d.speed, 1, FT.CONFIG.speed.max);
       for (const k of ['muted', 'shake']) if (typeof d[k] === 'boolean') this[k] = d[k];
     },
     set(change) {
       Object.assign(this, change);
-      write(SETTINGS, { volume: this.volume, muted: this.muted, shake: this.shake, contrast: this.contrast });
+      write(SETTINGS, { volume: this.volume, muted: this.muted, shake: this.shake, contrast: this.contrast, speed: this.speed });
     }
   };
 })();

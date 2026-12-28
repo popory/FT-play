@@ -120,13 +120,13 @@
       m.getContext('2d').drawImage(this.terrain.ground, 0, 0, m.width, m.height);
     }
 
-    // alpha: 고정 틱 사이 보간 비율, dt: 연출용 시간(일시정지면 0)
-    draw(alpha, dt, realDt) {
+    // alpha: 고정 틱 사이 보간 비율, dt: 연출용 시간(일시정지면 0), speed: 배속. 카메라도 그만큼 빨리 따라간다
+    draw(alpha, dt, realDt, speed = 1) {
       const b = this.b, ctx = this.ctx, k = this.k;
       this.clock += dt;
       const c = b.controlled;
       const cx = c.px + (c.x - c.px) * alpha, cy = c.py + (c.y - c.py) * alpha;
-      const ease = 1 - Math.exp(-7 * realDt);
+      const ease = 1 - Math.exp(-7 * realDt * speed);
       this.cam.x += (cx - this.cam.x) * ease;
       this.cam.y += (cy - this.cam.y) * ease;
       const maxX = b.map.width - this.viewW, maxY = b.map.height - this.viewH;

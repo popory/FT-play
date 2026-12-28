@@ -157,7 +157,7 @@
   #right-wing { display: flex; flex-direction: row-reverse; align-items: start; gap: 4px; }
   #hud #slot { width: 112px; }
   #hud #me { width: 210px; }
-  #hud #goal { width: 195px; }
+  #hud #goal { width: 246px; }
 }
 #me-relics { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
 #me-relics > span { border-radius: 3px; overflow: hidden; }
@@ -215,6 +215,13 @@
 #pause::before { content: ""; position: absolute; inset: -5px; }
 #pause:hover { background: #ffffff26; }
 #pause .mark { width: 14px; height: 14px; }
+#speed { position: absolute; right: 9px; bottom: 6px; min-width: 26px; padding: 0 3px; border: 1px solid #fed28166; background: #ffffff10; color: var(--gold); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+#speed::before { content: ""; position: absolute; inset: -5px -8px -8px; }
+#speed:hover { background: #ffffff26; }
+#speed.fast { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+#goal-name, #goal-stage { white-space: nowrap; }
+#goal-count, #goal-alert { padding-inline: 4px 30px; }
+@media (max-width: 700px) { #goal { position: relative; } }
 #boss-face, .card .portrait, .order .art { display: none; }
 @media (min-width: 971px) and (min-height: 600px) {
   #me { top: 13px; left: 13px; width: 311px; min-height: 106px; padding: 9px 12px 10px 97px; }
@@ -232,9 +239,10 @@
   #me .stat label { white-space: nowrap; }
   #me .stat > span { white-space: nowrap; }
   #me .bar.big { height: 8px; }
-  #goal { top: 13px; width: min(30vw, 316px); padding: 9px 14px; }
+  #goal { top: 13px; width: min(32vw, 316px); padding: 9px 14px; }
   #goal-name { font-size: 15px; }
   #goal-count { font-size: 13px; color: #f3e9cf; }
+  #speed { right: 14px; bottom: 9px; }
   #goal .bar { height: 6px; }
   #goal .bar em { background-image: linear-gradient(#ffffff42, transparent 38%, #89281427); }
   #goal:has(#boss-face:not([hidden])) { padding-left: 77px; }

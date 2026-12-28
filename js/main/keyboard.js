@@ -13,6 +13,7 @@
     KeyR: () => G.rotate(),
     KeyF: () => G.summon(),
     KeyQ: () => G.cycleTarget(),
+    KeyT: e => G.changeSpeed(e.shiftKey ? -1 : 1),
     Tab: e => G.cycleControl(e.shiftKey ? -1 : 1)
   };
   for (const [name, o] of Object.entries(FT.ORDERS)) COMMANDS['Digit' + o.key] = COMMANDS['Numpad' + o.key] = () => G.giveOrder(name);

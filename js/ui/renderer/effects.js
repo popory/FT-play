@@ -288,7 +288,7 @@
   // 약초와 노래는 발동 순간의 원 안에서 판정한다. 바닥의 경계를 고정하고 빛만 따라 돌린다.
   const herbs = '#a9ec72', song = '#ff9ac0';
   const supportWave = f => f.color === herbs || f.color === song;
-  const groundEffect = f => f.kind === 'blast' || (f.kind === 'wave' &&
+  const groundEffect = f => f.kind === 'dust' || f.kind === 'blast' || (f.kind === 'wave' &&
     (f.order || f.color === dodgeBlue || f.color === wardBlue || supportWave(f)));
   const ranges = new Map();
 
@@ -405,6 +405,29 @@
     return tile;
   }
 
+  // 땅에 닿아 납작해진 먼지가 두 갈래로 부풀었다가 작은 흙먼지로 흩어진다.
+  const dustFrames = [
+    ['.........', '.........', '...22....', '..21112..', '..00000..'],
+    ['.........', '...22....', '..2111.2.', '.2111111.', '.0011000.'],
+    ['..22.....', '.2111.22.', '.1111211.', '211111110', '00110000.'],
+    ['.22...2..', '211..211.', '1111.1102', '.011..10.', '0..0.....'],
+    ['.2.....2.', '11....21.', '.10.2..0.', '...1....0', '0........'],
+    ['2.......2', '..1......', '.....2...', '.......1.', '.........']
+  ];
+  const dustTiles = [];
+  function dustTile(frame) {
+    const tile = FT.Sprites.canvas(9, 5), g = tile.getContext('2d');
+    const colors = ['#98745c', '#d5b98a', '#ffebbc'];
+    dustFrames[frame].forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] === '.') continue;
+        g.fillStyle = colors[row[x]];
+        g.fillRect(x, y, 1, 1);
+      }
+    });
+    return tile;
+  }
+
   // 효과 종류별 그리기. p는 0에서 1까지 지나간 정도, r은 렌더러다. 투명도는 1 - p²으로 맞춰진 채 넘어온다.
   const DRAW = {
     num(ctx, f, p, r) {
@@ -432,9 +455,11 @@
       ctx.fillRect(Math.round(f.x), Math.round(f.y), 2, 2);
     },
     dust(ctx, f, p) {
-      ctx.globalAlpha = 0.35 * (1 - p);
-      ctx.fillStyle = '#d8cfa8';
-      ctx.beginPath(); ctx.arc(f.x, f.y - p * 5, f.r * (1 + p), 0, 7); ctx.fill();
+      const frame = Math.floor(p * dustFrames.length);
+      const tile = dustTiles[frame] ??= dustTile(frame);
+      const w = Math.round(f.r * 4), h = Math.round(w * tile.height / tile.width);
+      ctx.globalAlpha = 0.6 * (1 - p);
+      ctx.drawImage(tile, Math.round(f.x - w / 2), Math.round(f.y - p * 5 - h / 2), w, h);
     },
     impact,
     slash,
@@ -734,8 +759,8 @@
         if (!groundEffect(f)) continue;
         const p = (f.t + dt) / f.dur;
         if (p >= 1) continue;
-        // 폭발 고리와 명령 파동은 위험 경계와 병사 밑에 깐다. 튀는 불씨는 앞에 남긴다.
-        if (f.kind === 'blast' || f.order) {
+        // 발밑 먼지와 폭발 고리, 명령 파동은 위험 경계와 병사 밑에 깐다. 튀는 불씨는 앞에 남긴다.
+        if (f.kind === 'dust' || f.kind === 'blast' || f.order) {
           ctx.globalAlpha = 1 - p * p;
           DRAW[f.kind](ctx, f, p);
           ctx.globalAlpha = 1;

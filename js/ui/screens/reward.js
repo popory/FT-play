@@ -146,6 +146,21 @@
   }
 
 
+  // 불꽃 사이의 화살표는 폭발로 쓰러진 적에게서 다시 폭발이 일어나는 순서다.
+  function emberPreview() {
+    const { radius, damage } = FT.RELICS.ember;
+    const flame = x => `<g transform="translate(${x} 1)">
+      <path fill="#f08652" d="M5 0h2v2h2v4h1V4h2v8h-2v2H2v-2H0V6h2V4h1v4h2z"/>
+      <path fill="#ffdc85" d="M6 5h1v3h2v4H8v2H4v-2H3V9h2V8h1z"/>
+      <path fill="#fff4c4" d="M6 10h1v2h1v2H5v-3h1z"/>
+    </g>`;
+    const chain = `<svg width="36" height="16" viewBox="0 0 36 16" aria-hidden="true" shape-rendering="crispEdges" style="vertical-align:middle">
+      ${flame(0)}<path fill="#ffe2a3" d="M14 7h4V4h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1V9h-4z"/>${flame(24)}
+    </svg>`;
+    return `아군이 쓰러뜨린 적이 폭발<br>반경&nbsp;${radius}px · 적&nbsp;피해&nbsp;${damage}` +
+      `<span class="skill-link">${chain} 폭발로 처치하면 다시&nbsp;폭발</span>`;
+  }
+
   // 두 유물의 공격력은 곱한다. 교체로 빠질 카드와 실제로 받는 카드를 구분한다.
   function formationRelicText(run, id, keep, on) {
     if (id === 'banner') return bannerPreview(run, keep);
@@ -266,8 +281,10 @@
         const keep = on ? picked : [...picked, i].slice(-picks);
         if (c.kind === 'relic') {
           const r = FT.RELICS[c.id], text = relicHint(run, c.id, keep);
+          const desc = c.id === 'ember' ? emberPreview() :
+            formationRelicText(run, c.id, keep, on) || orderRelicText(run, c.id, keep, on) || recoveryText(run, c.id) || r.desc;
           const hint = text ? `<span class="skill-link">${text}</span>` : '';
-          return `${open}${Icons.img(c.id)}${head(`유물 · ${r.style}`)}<b>${r.name}</b><span class="desc">${formationRelicText(run, c.id, keep, on) || orderRelicText(run, c.id, keep, on) || recoveryText(run, c.id) || r.desc}${hint}</span></button>`;
+          return `${open}${Icons.img(c.id)}${head(`유물 · ${r.style}`)}<b>${r.name}</b><span class="desc">${desc}${hint}</span></button>`;
         }
         if (c.kind === 'skill') {
           const s = FT.SKILLS[c.id];

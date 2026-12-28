@@ -277,3 +277,22 @@
 @media (max-width: 700px) and (max-height: 340px) {
   #toast { padding-block: 2px; line-height: 1.2; }
 }
+
+/* 배속 버튼 아래의 눈금만 채워 목표판과 누르는 영역의 크기를 유지한다. */
+#speed::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  transform: translateX(-50%);
+  width: calc(var(--steps) * 4px);
+  height: 2px;
+  background: linear-gradient(to right, var(--gold) calc(var(--pace) * 4px), #988675 0);
+  mask: repeating-linear-gradient(to right, #000 0 3px, transparent 3px 4px);
+  pointer-events: none;
+}
+
+/* 세로 화면에서 제목 끝 장식이 다음 줄로 내려가지 않도록 기존 한 줄 높이를 유지한다. */
+@media (max-width: 420px) and (min-height: 561px) {
+  #paused > b { font-size: min(6.8vw, 28px); line-height: 37.5px; }
+}

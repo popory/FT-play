@@ -247,16 +247,24 @@
     ]);
     const x = Math.round(u.x * scale), y = Math.round(u.y * scale);
     const half = img.width / 2, gap = 8, { width, height } = g.canvas;
+    let left, top, w = img.width, h = img.height;
     g.save();
     g.translate(x, y);
     if (x >= half && x <= width - half) {
       // 적장과 맞붙으면 금관이 있는 위쪽을 비워 둔다.
       const near = target && Math.abs(target.x * scale - x) < half && Math.abs(target.y * scale - y) < half;
       const crownAbove = near && Math.round(target.y * scale) >= CROWN_GAP + goalBadge('slay').height;
-      if (y < img.height + gap || (crownAbove && y + img.height + gap <= height)) g.scale(1, -1);
+      const below = y < h + gap || (crownAbove && y + h + gap <= height);
+      if (below) g.scale(1, -1);
+      left = x - half;
+      top = below ? y + gap : y - h - gap;
       g.drawImage(img, -half, -img.height - gap);
     } else if (y >= half && y <= height - half) {
       g.rotate(x < half ? Math.PI / 2 : -Math.PI / 2);
+      w = img.height;
+      h = img.width;
+      left = x < half ? x + gap : x - gap - w;
+      top = y - half;
       g.drawImage(img, -half, -img.height - gap);
     } else {
       // 모서리에서는 대각선 도트를 뒤집어 네 방향에 쓴다.
@@ -273,8 +281,53 @@
       ]);
       g.scale(x < half ? 1 : -1, y < half ? 1 : -1);
       g.drawImage(corner, 6, 6);
+      w = corner.width;
+      h = corner.height;
+      left = x < half ? x + 6 : x - 6 - w;
+      top = y < half ? y + 6 : y - 6 - h;
     }
     g.restore();
+    // 위치 점과 그 테두리까지 금관을 피할 영역에 포함한다.
+    return {
+      left: Math.min(left, x - 5), right: Math.max(left + w, x + 5),
+      top: Math.min(top, y - 5), bottom: Math.max(top + h, y + 5),
+      x: left, y: top, w, h
+    };
+  }
+
+  // 평소에는 위나 아래에 금관을 둔다. 조작 병사의 날개와 겹칠 때만 옆으로 비킨다.
+  function drawMiniCrown(g, target, scale, wing) {
+    const img = goalBadge('slay'), { width, height } = g.canvas;
+    const x = Math.round(target.x * scale), y = Math.round(target.y * scale);
+    let left = FT.clamp(x - Math.floor(img.width / 2), 0, width - img.width);
+    const above = y >= CROWN_GAP + img.height;
+    let top = above ? y - CROWN_GAP - img.height : y + CROWN_GAP;
+    let side = false, start = above ? y - CROWN_GAP : y + TARGET_RADIUS;
+    let length = CROWN_GAP - TARGET_RADIUS;
+    if (wing && left < wing.right && left + img.width > wing.left && top < wing.bottom && top + img.height > wing.top) {
+      // 가장자리에서는 날개를 지나 지도 안쪽으로 연결선을 늘린다.
+      const right = Math.max(x + CROWN_GAP, wing.right + 3);
+      const end = Math.min(x - CROWN_GAP, wing.left - 3);
+      const toRight = end < img.width || (right + img.width <= width && right - x <= x - end);
+      side = true;
+      left = toRight ? right : end - img.width;
+      top = FT.clamp(y - Math.floor(img.height / 2), 0, height - img.height);
+      start = toRight ? x + TARGET_RADIUS : end;
+      length = toRight ? right - start : x - TARGET_RADIUS - start;
+      // 연결선은 실제 날개 그림을 가리지 않게 그린다.
+      g.save();
+      g.beginPath();
+      g.rect(0, 0, width, height);
+      g.rect(wing.x, wing.y, wing.w, wing.h);
+      g.clip('evenodd');
+    }
+    for (const [r, color] of [[4, '#211c30'], [2, '#ffbf60']]) {
+      g.fillStyle = color;
+      if (side) g.fillRect(start, y - r, length, r * 2);
+      else g.fillRect(x - r, start, r * 2, length);
+    }
+    if (side) g.restore();
+    g.drawImage(img, left, top);
   }
 
   FT.extend(FT.Renderer, class {
@@ -384,23 +437,10 @@
       const target = b.units.find(u => u.isTarget && !u.dead && !u.hidden);
       if (b.rockfall) drawMiniFall(g, b.rockfall, s);
       for (const p of b.points) if (p.contested) drawMiniClash(g, p, b.points, s);
-      if (lead) drawMiniLead(g, lead, s, target);
+      const wing = lead && drawMiniLead(g, lead, s, target);
       for (const p of this.pings) drawArrival(g, b, p, s);
       // 금관보다 주변 병력과 거점의 점령 상태를 앞에 그린다.
-      if (target) {
-        const img = goalBadge('slay');
-        const x = Math.round(target.x * s), y = Math.round(target.y * s);
-        const left = FT.clamp(x - Math.floor(img.width / 2), 0, this.mini.width - img.width);
-        // 호위병과 겹치지 않게 한 칸 띄우고, 위가 좁으면 아래에 붙인다.
-        const gap = CROWN_GAP;
-        const above = y >= gap + img.height;
-        const stem = above ? y - gap : y + TARGET_RADIUS;
-        g.fillStyle = '#211c30';
-        g.fillRect(x - 4, stem, 8, 9);
-        g.fillStyle = '#ffbf60';
-        g.fillRect(x - 2, stem, 4, 9);
-        g.drawImage(img, left, above ? y - gap - img.height : y + gap);
-      }
+      if (target) drawMiniCrown(g, target, s, wing);
       for (const p of b.points) {
         const x = Math.round(p.x * s), y = Math.round(p.y * s), r = Math.round(p.radius * s);
         const ring = (radius, width, color, amount = 1) => {

@@ -61,6 +61,11 @@
     return run.options.length > 1 ? `전장 선택 · ${run.options.length}곳` : '출전 준비';
   }
 
+  function showStart(saved, dropping) {
+    $('start').textContent = !saved ? '원정 시작' : dropping ? '기존 기록을 지우고 시작' : '새 원정 시작';
+    $('start').className = !saved ? 'primary' : dropping ? 'plain danger' : 'plain';
+  }
+
   FT.extend(FT.Screens, {
     setupTitle() {
       $('title-unlocks').tabIndex = 0;
@@ -68,6 +73,12 @@
       for (const button of $('title').querySelectorAll('[aria-controls]')) {
         const dialog = $(button.getAttribute('aria-controls'));
         button.onclick = () => {
+          // 다른 메뉴에 들어간 뒤 시드에서 Enter를 눌러도 이전 덮어쓰기 확인이 이어지지 않게 한다.
+          const game = FT.Game;
+          if (game.dropping) {
+            game.dropping = false;
+            showStart(game.saved, false);
+          }
           dialog.showModal();
           dialog.scrollTop = 0;
           if (dialog.id === 'collection') $('title-unlocks').scrollTop = 0;
@@ -98,8 +109,7 @@
           : `${party} · 유물 ${r.relics.length}개 · 금화 ${r.gold}`;
         $('continue').setAttribute('aria-describedby', 'saved-where saved-what');
       }
-      $('start').textContent = !saved ? '원정 시작' : dropping ? '기존 기록을 지우고 시작' : '새 원정 시작';
-      $('start').className = !saved ? 'primary' : dropping ? 'plain danger' : 'plain';
+      showStart(saved, dropping);
       $('title-note').hidden = !note;
       $('title-note').textContent = note;
       const current = FT.PARTIES[party], preview = $('party-preview');

@@ -35,6 +35,7 @@
   FT.Screens.setupTitle();
   G.bindButtons();
   G.bindKeys();
+  G.bindTouch();
   for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => FT.Sound.unlock(), true);
   document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'playing') G.togglePause(); });
   window.addEventListener('pagehide', G.persist);

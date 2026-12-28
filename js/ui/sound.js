@@ -25,11 +25,13 @@
         const [name, i] = this.todo[0], have = this.takes[name] = this.takes[name] || [];
         // 준비 도중 첫 재생이 같은 녹음을 먼저 완성했으면 남은 계산도 함께 버린다.
         if (have[i]) { this.job = null; this.todo.shift(); continue; }
+        if (!FT.hasClips(FT.SOUNDS[name])) return; // 녹음이 아직 오는 중이다
         this.job = this.job || FT.bakeSound(FT.SOUNDS[name], RATE, i);
         const step = this.job.next();
         if (step.done) { have[i] = step.value; this.job = null; this.todo.shift(); return; }
         if (performance.now() >= until) return;
       }
+      if (!this.ready) FT.closeClips();
       this.ready = true;
     },
     // 다음에 쓸 녹음. 직전에 쓴 것을 피한다. 아직 하나도 만들지 않았으면 바로 만든다.
@@ -66,7 +68,7 @@
     play(name, at = null, boost = 1, pitch = 1) {
       const spec = FT.SOUNDS[name];
       if (!spec) { console.error(`없는 소리: ${name}`); return; } // 소리 하나 때문에 게임이 멈추지 않게 한다
-      if (!this.live() || FT.Settings.muted || !FT.Settings.volume) return;
+      if (!this.live() || FT.Settings.muted || !FT.Settings.volume || !FT.hasClips(spec)) return;
       const now = this.ctx.currentTime;
       // 주변 병사가 조금 먼저 같은 무기를 써도 내 동작은 빠뜨리지 않는다.
       const mine = !!at?.mine && !spec.ui;

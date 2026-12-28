@@ -11,6 +11,10 @@ FT.CONFIG = {
   // 느린 기기에서는 budget을 넘긴 만큼을 버려, 화면이 끊기는 대신 배속이 낮아진다.
   speed: { max: 5, budget: 12 },
 
+  // 터치 이동(main/touch.js). dead보다 조금 끌면 멈춰 있고, radius보다 멀리 끌면 스틱의 중심이 손가락을 따라온다(px).
+  // 가던 방향은 경계를 sway도 넘어서야 바뀐다.
+  touch: { dead: 12, radius: 44, sway: 7 },
+
   combat: {
     frontArc: 60,        // 정면으로 인정하는 좌우 각도(도). 벗어나면 측면·후면
     flankMult: 1.5,

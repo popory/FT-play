@@ -113,7 +113,7 @@
     const other = 3 - b.controlled.squad;
     const available = b.squadStatus(other);
     if (!available) return `교대 불가 · ${other}군 정규병 없음`;
-    if (available.size >= 2) return `Tab으로 ${other}군 조작 후 다시 교대`;
+    if (available.size >= 2) return G.hud.touching ? `${other}군 병사를 눌러 조작한 뒤 다시 교대` : `Tab으로 ${other}군 조작 후 다시 교대`;
     return '교대 불가 · 조작자 외 각 군 1명 필요';
   }
 

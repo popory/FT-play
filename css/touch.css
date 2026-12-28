@@ -1,0 +1,65 @@
+/* 터치 조작: 이동 스틱과 공격·구르기·스킬 버튼. 전투 중의 스크롤, 확대, 길게 누르기도 여기서 막는다. */
+html, body { overscroll-behavior: none; }
+body { -webkit-user-select: none; -webkit-touch-callout: none; }
+input { -webkit-user-select: text; user-select: text; }
+#view, #hud, #hud button { touch-action: none; -webkit-tap-highlight-color: transparent; }
+#hud .cards, #hud .card { touch-action: pan-x; } /* 병사가 많으면 옆으로 넘긴다 */
+
+#touchpad { display: none; position: absolute; left: 6px; right: 6px; bottom: calc(100% + 12px); height: 0; }
+.touch #touchpad { display: block; }
+.modal #touchpad, body:has(#paused:not([hidden])) #touchpad { visibility: hidden; }
+
+#stick {
+  position: absolute; left: 4px; bottom: 0; width: 104px; height: 104px; border-radius: 50%; opacity: .5;
+  background: radial-gradient(circle, #0c172866 58%, #0c1728a6); border: 2px solid #c39c50b3; box-shadow: 0 0 0 2px #0c172880;
+}
+#stick.on { opacity: .85; }
+#stick i {
+  position: absolute; inset: 26px; display: grid; place-items: center; border-radius: 50%;
+  background: linear-gradient(#53698a, #26364f); border: 2px solid #ffdb8b; box-shadow: 0 2px 4px #02101d99;
+  font-size: 11px; color: #f5e9cd;
+}
+#stick.on i { background: linear-gradient(#f8dc94, #d7a554); color: transparent; }
+
+#touchpad button {
+  position: absolute; display: grid; place-content: center; justify-items: center; width: 58px; height: 58px; border-radius: 50%;
+  pointer-events: auto; overflow: hidden; font-size: 11px; line-height: 1.25; white-space: nowrap; color: #f5e9cd; opacity: .9;
+  background: linear-gradient(#3f5a78, #1a2a44); border: 2px solid #aebccb; box-shadow: 0 0 0 2px #0c1728b3, 0 3px 5px #02101d80;
+}
+/* 남은 재사용 시간만큼 어둡게 덮는다. */
+#touchpad button::after { content: ""; position: absolute; inset: 0; background: conic-gradient(#050e1dbf var(--left, 0%), transparent 0); pointer-events: none; }
+#touchpad button:active { filter: brightness(1.3); translate: none; }
+#touchpad button.off { color: #c2ced6; border-color: #64748a; }
+#touchpad button b { font-size: 17px; line-height: 1; z-index: 1; }
+#touchpad button b:empty { display: none; }
+#touchpad button span { z-index: 1; }
+#press-attack { right: 2px; bottom: 0; }
+#touchpad #press-attack { width: 76px; height: 76px; font-size: 15px; font-weight: 700; background: linear-gradient(#a14b3d, #5c2430); border-color: #ffca84; }
+#touchpad #press-attack.counter { background: linear-gradient(#ffe08a, #d7a03c); color: #38250e; border-color: #fff3c4; }
+#press-roll { right: 86px; bottom: 0; }
+#press-skill { right: 16px; bottom: 86px; }
+
+/* 낮은 화면에서는 위로 쌓지 않고 한 줄로 놓는다. */
+@media (max-width: 700px) and (max-height: 520px), (max-height: 350px) {
+  #touchpad { bottom: calc(100% + 7px); }
+  #stick { width: 84px; height: 84px; }
+  #stick i { inset: 20px; }
+  #touchpad button { width: 50px; height: 50px; font-size: 10px; }
+  #touchpad #press-attack { width: 60px; height: 60px; font-size: 14px; }
+  #press-roll { right: 68px; }
+  #press-skill { right: 124px; bottom: 0; }
+}
+/* 전장이 가는 띠로만 남는 화면에서는 납작한 버튼을 그 사이에 넣고, 스틱은 누르는 동안만 보인다. */
+@media (max-width: 700px) and (max-height: 350px) {
+  #touchpad { bottom: calc(100% + 3px); }
+  #stick:not(.on) { visibility: hidden; }
+  #touchpad button { height: 27px; border-radius: 14px; grid-auto-flow: column; gap: 3px; }
+  #touchpad button b { font-size: 12px; }
+  #touchpad #press-attack { height: 27px; font-size: 12px; }
+  #touchpad button:not(#press-attack) { width: 58px; }
+  #press-skill { right: 132px; }
+}
+
+/* 조작법 창의 터치 안내 */
+.touch-help { margin-top: 10px; word-break: keep-all; }
+.touch-help b { margin-right: 4px; }

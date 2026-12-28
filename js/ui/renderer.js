@@ -39,7 +39,7 @@
       this.miniCtx = minimap.getContext('2d');
       this.debug = false;
       this.shaky = true; // 화면 흔들림 설정
-      this.panelElements = [...document.querySelectorAll('#me, #goal, #map, #slot, #bottom')];
+      this.panelElements = [...document.querySelectorAll('#me, #goal, #map, #slot, #bottom, #touchpad button')];
       this.panelObserver = new ResizeObserver(() => this.measurePanels());
       for (const el of this.panelElements) this.panelObserver.observe(el);
       this.resize();
@@ -67,7 +67,7 @@
       let top = 58, bottom = h - 18;
       for (let i = 0; i < this.panels.length; i++) {
         const box = this.panels[i];
-        if (!box.width || !box.height) continue;
+        if (!box.width || !box.height || this.panelElements[i].dataset.press) continue; // 터치 버튼은 카메라를 밀지 않는다
         // 정보창 옆으로 걸을 때 카메라 높이가 한 번에 튀지 않게 여유를 서서히 줄인다.
         const gap = Math.max(box.left * scale - x, x - box.right * scale, 0);
         const weight = FT.clamp((144 - gap) / 110, 0, 1);

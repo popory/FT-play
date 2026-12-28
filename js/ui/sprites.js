@@ -19,7 +19,17 @@
     const path = 'assets/' + group + '/' + name + '.png';
     return new Promise((resolve, reject) => {
       const img = new Image();
-      img.onerror = () => reject(new Error('그림을 열 수 없습니다. ' + path));
+      // 웹에서 일시적으로 실패한 그림만 다시 받는다. 오류 응답이 캐시에 남아도 새로 요청한다.
+      const delays = [350, 1000];
+      let tries = 0;
+      img.onerror = () => {
+        if (location.protocol === 'file:' || tries >= delays.length) {
+          reject(new Error('그림을 열 수 없습니다. ' + path));
+          return;
+        }
+        const delay = delays[tries++];
+        setTimeout(() => { img.src = path + '?retry=' + tries; }, delay);
+      };
       img.onload = () => {
         if (target === characters && (img.naturalWidth !== size * 8 || img.naturalHeight !== size * 3)) {
           reject(new Error('캐릭터 그림은 384×144 픽셀이어야 합니다. ' + path));

@@ -173,6 +173,35 @@
     g.restore();
   }
 
+  // 비어서 멈춘 거점과 양쪽이 맞붙은 거점을 구분한다. 고리 안은 점령량과 병력에 남겨 둔다.
+  const clashShape = [
+    '000   ',
+    '0220  ',
+    '01220 ',
+    ' 01220',
+    '  0120',
+    ' 01220',
+    '01220 ',
+    '0220  ',
+    '000   '
+  ];
+  function drawMiniClash(g, p, points, scale) {
+    const blue = badges.clashBlue || makeBadge('clashBlue', ['#211e31', '#72bde4', '#b9eeff'], clashShape);
+    const red = badges.clashRed || makeBadge('clashRed', ['#211e31', '#ef9278', '#ffd3af'], clashShape);
+    const x = Math.round(p.x * scale), y = Math.round(p.y * scale);
+    const gap = Math.round(p.radius * scale) + 4, reach = gap + blue.width;
+    // 나란히 붙은 고지에서는 두 쌍이 겹치지 않게 위아래에서 가리킨다.
+    const close = points.some(q => q !== p && Math.abs(q.x - p.x) * scale < reach * 2 &&
+      Math.abs(q.y - p.y) * scale < gap * 2);
+    g.save();
+    g.translate(x, y);
+    if (close && y >= reach && y + reach <= g.canvas.height) g.rotate(Math.PI / 2);
+    g.drawImage(blue, -reach, -Math.floor(blue.height / 2));
+    g.scale(-1, 1);
+    g.drawImage(red, -reach, -Math.floor(red.height / 2));
+    g.restore();
+  }
+
   // 지형 원본은 그대로 두고 실제 낙석 판정만 덧그린다. 통과 가능한 잔해는 생략한다.
   function drawMiniFall(g, f, scale) {
     const x = Math.round(f.x * scale), y = Math.round(f.y * scale);
@@ -354,6 +383,7 @@
       const lead = b.units.includes(b.controlled) ? b.controlled : null;
       const target = b.units.find(u => u.isTarget && !u.dead && !u.hidden);
       if (b.rockfall) drawMiniFall(g, b.rockfall, s);
+      for (const p of b.points) if (p.contested) drawMiniClash(g, p, b.points, s);
       if (lead) drawMiniLead(g, lead, s, target);
       for (const p of this.pings) drawArrival(g, b, p, s);
       // 금관보다 주변 병력과 거점의 점령 상태를 앞에 그린다.

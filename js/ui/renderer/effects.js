@@ -266,8 +266,64 @@
 
   // 같은 푸른 계열이라도 회피는 세 갈래 물결로, 보호막은 여섯 모서리로 구분한다.
   const dodgeBlue = '#9fe3ff', wardBlue = '#9fd0ff';
-  const blueWave = f => f.kind === 'wave' && (f.color === dodgeBlue || f.color === wardBlue);
   const ripples = new Map();
+
+  // 약초와 노래는 발동 순간의 원 안에서 판정한다. 바닥의 경계를 고정하고 빛만 따라 돌린다.
+  const herbs = '#a9ec72', song = '#ff9ac0';
+  const supportWave = f => f.color === herbs || f.color === song;
+  const groundWave = f => f.kind === 'wave' && (f.color === dodgeBlue || f.color === wardBlue || supportWave(f));
+  const ranges = new Map();
+
+  function supportRing(f) {
+    const size = Math.ceil(f.r) + 5, img = FT.Sprites.canvas(2 * size + 1, 2 * size + 1);
+    const g = img.getContext('2d'), heal = f.color === herbs;
+    g.translate(size, size);
+    const shade = heal ? '#325f50' : '#69445f', light = heal ? '#edffbd' : '#ffe6e3';
+    // 원주를 네 등분해 위아래와 좌우에 같은 간격으로 짧은 선을 찍는다.
+    const dashes = Math.max(1, Math.round(f.r * Math.PI / 28));
+    const steps = dashes * 20;
+    for (const edge of [true, false]) {
+      g.fillStyle = edge ? shade : f.color;
+      for (let i = 0; i < steps * 4; i++) {
+        if (i % 20 >= 12) continue;
+        const a = i * Math.PI / (2 * steps);
+        const x = Math.round(Math.cos(a) * f.r), y = Math.round(Math.sin(a) * f.r);
+        g.fillRect(x, y + (edge ? 1 : 0), 2, 2);
+      }
+    }
+    // 치유는 십자, 노래는 마름모로 표시해 색 없이도 구분한다.
+    const r = Math.round(f.r);
+    for (const [x, y] of [[r, 0], [-r, 0], [0, r], [0, -r]]) {
+      for (let i = -4; i <= 4; i++) {
+        const w = heal ? (Math.abs(i) < 3 ? 4 : 2) : 4 - Math.abs(i);
+        g.fillStyle = shade;
+        g.fillRect(x - w, y + i, 2 * w + 1, 1);
+        if (Math.abs(i) === 4) continue;
+        const inner = heal ? (Math.abs(i) < 2 ? 3 : 1) : w - 1;
+        g.fillStyle = Math.abs(i) < 2 ? light : f.color;
+        g.fillRect(x - inner, y + i, 2 * inner + 1, 1);
+      }
+    }
+    return img;
+  }
+
+  function drawSupport(ctx, f, p) {
+    const key = f.color + '/' + f.r;
+    if (!ranges.has(key)) ranges.set(key, supportRing(f));
+    const img = ranges.get(key), half = (img.width - 1) / 2;
+    const x = Math.round(f.x), y = Math.round(f.y);
+    ctx.globalAlpha = 0.82 * (1 - p ** 3);
+    ctx.drawImage(img, x - half, y - half);
+    const a = p * Math.PI / 2;
+    const dx = Math.round(f.r * Math.cos(a)), dy = Math.round(f.r * Math.sin(a));
+    const ink = ctx.fillStyle;
+    ctx.fillStyle = '#fff9d6';
+    for (const [u, v] of [[dx, dy], [-dy, dx], [-dx, -dy], [dy, -dx]]) {
+      ctx.fillRect(x + u - 2, y + v, 5, 1);
+      ctx.fillRect(x + u, y + v - 2, 1, 5);
+    }
+    ctx.fillStyle = ink;
+  }
 
   function rippleFrame(f, frame) {
     const ward = f.color === wardBlue;
@@ -639,9 +695,10 @@
     // 시간 갱신과 만료 처리는 다른 효과와 함께 drawFx에서 한 번만 한다.
     drawBlueWaves(ctx, dt) {
       for (const f of this.fx) {
-        if (!blueWave(f)) continue;
+        if (!groundWave(f)) continue;
         const p = (f.t + dt) / f.dur;
         if (p >= 1) continue;
+        if (supportWave(f)) { drawSupport(ctx, f, p); continue; }
         const frame = Math.floor(p * 12), key = [f.color, f.r, frame].join('/');
         if (!ripples.has(key)) ripples.set(key, rippleFrame(f, frame));
         const img = ripples.get(key), half = (img.width - 1) / 2;
@@ -669,7 +726,7 @@
       }
       for (const f of this.fx) {
         f.t += dt;
-        if (blueWave(f)) continue;
+        if (groundWave(f)) continue;
         const p = Math.min(1, f.t / f.dur);
         ctx.globalAlpha = 1 - p * p;
         DRAW[f.kind](ctx, f, p, this, dt, cx, cy);

@@ -33,6 +33,8 @@
       // 낙석으로 입력 직후 기절할 수도 있다. 실제로 구를 때까지 C를 누른 방향을 남긴다.
       const aim = { unit: u };
       readDirection(aim);
+      // 이동을 계산하기 전에 방향키를 뗐다면 아직 쓰지 않은 한 틱의 방향으로 구른다.
+      if (!aim.mx && !aim.my && G.journal.moveTap) Object.assign(aim, G.journal.moveTap);
       G.journal.rollAim = u.type.roll && (aim.mx || aim.my) ? aim : null;
       G.journal.roll();
     },

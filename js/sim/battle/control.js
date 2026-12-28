@@ -45,6 +45,8 @@
         else Combat.useSkill(this, u);
       }
       if (this.guided && !len && !inp.attack) return this.guide(u, dt); // battle/walk.js
+      // 마우스는 경로만 맡긴다. 공격과 스킬은 키보드 조작을 유지한다.
+      if (this.walk) return this.walkOn(u, this.walk, dt);
       const auto = this.idleTime > C.ai.autoCounterDelay;
       if ((inp.attack || auto) && Combat.canAttack(u)) {
         const t = Combat.findInFront(this, u, u.facing, 2);

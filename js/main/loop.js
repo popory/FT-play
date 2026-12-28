@@ -35,6 +35,8 @@
     while (G.acc >= STEP && battle.status === 'playing') {
       G.journal.step(STEP);
       G.acc -= STEP;
+      // 빠른 프레임 도중 시작한 예고도 첫 틱부터 보여 준다.
+      if (pace > 1 && battle.telegraphs.length && G.frameSpeed() === 1) G.acc = Math.min(G.acc, STEP * 0.99);
       if (speed > 1 && performance.now() - t0 > FT.CONFIG.speed.budget) G.acc = Math.min(G.acc, STEP * 0.99);
     }
     simMs += (performance.now() - t0 - simMs) * 0.05;
@@ -54,7 +56,7 @@
     if (real > 0) fps += (1 / real - fps) * 0.05;
     // 배속, 멈춤, 느린 화면은 전투를 진행하는 빠르기만 바꾼다. 한 틱의 계산은 그대로라 결과에는 영향이 없다.
     // 멈춤과 느린 화면은 배속만큼 짧아진다. 승패가 갈린 뒤의 연출은 배속과 상관없이 보여준다.
-    const speed = G.mode === 'playing' ? FT.Settings.speed : 1;
+    const speed = G.frameSpeed();
     const pace = speed * (G.freeze > 0 ? 0 : G.slow > 0 ? 0.35 : 1);
     if (G.mode === 'playing' || G.mode === 'ending') { G.freeze -= real * speed; G.slow -= real * speed; }
 

@@ -15,10 +15,22 @@
     return zones.map(z => ({ ...z, owner, t: move.windup - cast.wait, dur: move.windup }));
   }
 
+  // 바깥의 어두운 선은 밝은 길에서도 보인다. 범위와 판정은 안쪽 선의 중심에 맞춘다.
+  function warningEdge(ctx) {
+    ctx.fill();
+    ctx.save();
+    ctx.strokeStyle = '#592f3ac9';
+    ctx.lineWidth += 2;
+    ctx.stroke();
+    ctx.restore();
+    ctx.stroke();
+    ctx.clip();
+  }
+
   // 붉은 원의 안쪽에서 밝은 선이 한 바퀴 돌면 준비가 끝난다.
   function circleWarning(ctx, r, p) {
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
-    ctx.clip();
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 2 * Math.PI);
+    warningEdge(ctx);
     ctx.beginPath(); ctx.arc(0, 0, r * p, 0, 2 * Math.PI); ctx.fill();
     const start = -Math.PI / 2;
     ctx.lineWidth = 4;
@@ -63,7 +75,7 @@
     ctx.beginPath();
     if (rounded) ctx.roundRect(x, -r, length, 2 * r, r);
     else ctx.rect(x, -r, length, 2 * r);
-    ctx.fill(); ctx.stroke(); ctx.clip();
+    warningEdge(ctx);
     const front = length * p;
     ctx.fillRect(x, -r, front, 2 * r);
     const inset = rounded ? r : 0;
@@ -356,21 +368,23 @@
     drawTelegraphs(ctx) {
       // 바닥 예고와 같은 시점에 조작 표식도 갱신한다. 병사 교체와 예고 종료 뒤에는 남기지 않는다.
       this.leadWarning = null;
+      this.imminent = false;
       if (this.b.status !== 'playing') return;
       const { controlled: lead, rockfall } = this.b;
       if (rockfall?.wait > 0 && FT.dist(lead, rockfall) <= rockfall.radius) this.leadWarning = 'rock';
       for (const t of visibleWarnings(this.b)) {
         if (t.owner.dead || !t.owner.cast || t.owner.cast.wait <= 0) continue;
-        const p = Math.min(1, t.t / t.dur);
+        const wait = t.owner.cast.wait, urgent = wait <= FT.CONFIG.cues.urgent;
+        const p = FT.clamp(1 - wait / t.dur, 0, 1);
         ctx.save();
         // 돌진과 내려찍기는 시전 중 밀려난 보스의 실제 위치와 조작 병사의 반경으로 판정한다.
         // 추적 망치, 포격, 충격파, 파열은 시전 때 고정된 영역을 그대로 쓴다.
         const move = t.owner.cast?.name;
         const origin = move === 'charge' || move === 'slam' ? t.owner : t;
         ctx.translate(origin.x, origin.y);
-        ctx.fillStyle = 'rgba(230, 50, 40, .22)';
-        ctx.strokeStyle = 'rgba(255, 90, 70, .9)';
-        ctx.lineWidth = 2;
+        ctx.fillStyle = urgent ? 'rgba(240, 85, 55, .28)' : 'rgba(230, 65, 50, .20)';
+        ctx.strokeStyle = urgent ? '#ffedb5' : '#ff8b70';
+        ctx.lineWidth = urgent ? 3 : 2;
         if (t.kind === 'circle') {
           const r = move === 'slam' ? t.r + this.b.controlled.r / 2 : t.r;
           if (FT.dist(lead, origin) <= r) this.leadWarning = 'boss';
@@ -393,6 +407,7 @@
           ctx.rotate(t.angle);
           lineWarning(ctx, 0, t.len, t.width / 2, false, p);
         }
+        if (urgent && this.leadWarning === 'boss') this.imminent = true;
         ctx.restore();
       }
     }

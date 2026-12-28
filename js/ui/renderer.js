@@ -134,6 +134,7 @@
     draw(alpha, dt, realDt, speed = 1) {
       const b = this.b, ctx = this.ctx, k = this.k;
       this.clock += dt;
+      this.commandDt = realDt ?? dt;
       const c = b.controlled;
       const cx = c.px + (c.x - c.px) * alpha, cy = c.py + (c.y - c.py) * alpha;
       const ease = 1 - Math.exp(-7 * realDt * speed);
@@ -189,14 +190,19 @@
       if (lead >= 0 && !c.dead) this.revealLead(ctx, list, lead);
       this.drawArrowTrails(ctx, alpha);
       this.drawProjectiles(ctx, alpha);
+      const urgent = [];
       for (const o of list) {
         if (o.u?.isHero) this.drawCounter(ctx, o.u, o.x, o.y);
         if (!o.u || o.u === c) continue;
         const top = o.y - 37 * (o.u.type.scale || 1);
         const overlap = Math.abs(o.x - cx) < 23 && top >= cy - 44 && top <= cy + 2;
-        if (!overlap || o.u.type.boss || o.u.isHero) this.drawStatus(ctx, o.u, o.x, o.y);
+        if (o.u.team === 'ally' && o.u.hp > 0 && o.u.hp <= o.u.type.hp * FT.CONFIG.cues.critical) {
+          urgent.push(o);
+        } else if (!overlap || o.u.type.boss || o.u.isHero) this.drawStatus(ctx, o.u, o.x, o.y);
       }
       this.drawFx(ctx, dt, cx, cy);
+      // 위급한 아군 체력은 숫자 위에, 조작 캐릭터는 그보다 위에 둔다.
+      for (const o of urgent) this.drawStatus(ctx, o.u, o.x, o.y);
       if (!c.dead) this.drawStatus(ctx, c, cx, cy);
       this.drawPointer(ctx);
       if (this.debug) for (const o of list) if (o.u) this.drawDebug(ctx, o.u, o.x, o.y);

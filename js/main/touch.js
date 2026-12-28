@@ -1,4 +1,4 @@
-// 화면 터치 입력. 전장을 누르면 그곳으로 가고, 적을 누르면 그 적과 싸우고, 빠르게 두 번 누르면 그쪽으로 구른다.
+// 마우스 왼쪽 클릭은 목적지만 정한다. 터치로는 적을 눌러 쫓아가거나 두 번 눌러 구를 수도 있다.
 // 누른 채 있거나 끌면 손가락을 계속 따라간다. 걷고 싸우는 규칙은 sim/battle/walk.js에 있고, 여기서는 지시를 기록(journal.js)에 남긴다.
 (function () {
   const G = FT.Game;
@@ -64,7 +64,15 @@
   };
 
   function down(e) {
-    if (e.pointerType === 'mouse') return;
+    if (e.pointerType === 'mouse') {
+      if (e.button !== 0 || e.target.id !== 'view' || G.mode !== 'playing' || fingers.size) return;
+      // 클릭한 순간의 전장 좌표만 기록한다. 커서를 옮겨도 목적지는 따라가지 않는다.
+      tap = null;
+      G.applyTouch(false);
+      const p = G.renderer.toField(e.clientX, e.clientY);
+      G.journal.walk(p.x, p.y);
+      return;
+    }
     G.applyTouch(true);
     echo = null;
     // 첫 손가락인데 남은 기록이 있으면, 떼었다는 신호를 받지 못한 것이다.

@@ -279,6 +279,11 @@
 }
 
 /* 배속 버튼 아래의 눈금만 채워 목표판과 누르는 영역의 크기를 유지한다. */
+#speed.fast.warning {
+  background: #ffcd99;
+  border-color: #ffe0ac;
+  color: #532b2a;
+}
 #speed::after {
   content: "";
   position: absolute;

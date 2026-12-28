@@ -43,6 +43,14 @@
       sum.gain.value = 1.7;
       sum.connect(guard); guard.connect(this.master); this.master.connect(ctx.destination);
 
+      // 전투 음악은 효과음의 잔향을 거치지 않고 최종 음량과 넘침 방지 장치만 공유한다.
+      if (FT.Game && this === FT.Sound && this.prepareMusic) {
+        this.musicBus = ctx.createGain();
+        this.musicBus.gain.value = 0.48;
+        this.musicBus.connect(guard);
+        this.prepareMusic();
+      }
+
       // 주변 병사의 저역과 거친 고음을 정리해 내 칼날과 타격의 중심을 남긴다.
       this.battle = ctx.createGain();
       this.crowd = ctx.createGain();

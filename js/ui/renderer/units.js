@@ -65,6 +65,24 @@
         left = Math.PI * 2 * FT.clamp((u.leaveAt - this.b.time) / FT.CONFIG.slot.summon.stay, 0, 1);
       }
       ctx.beginPath(); ctx.ellipse(x, y + 1, u.r + grow, (u.r + grow) * 0.52, 0, -Math.PI / 2, left - Math.PI / 2); ctx.stroke();
+
+      // 지시를 따를 병사에게만 부대색으로 끊긴 도트 테두리를 찍는다. 지원병의 남은 시간 고리는 비운다.
+      if (!mine && !u.dead && u.team === 'ally' && (!this.b.orderTarget || this.b.orderTarget === u.squad)) {
+        const mid = Math.round(x), base = Math.round(y) + 1, d = Math.round(u.r) + 4;
+        for (const side of [-1, 1]) {
+          const edge = mid + side * d;
+          ctx.fillStyle = '#223044';
+          ctx.fillRect(edge - 2, base - 3, 5, 7);
+          ctx.fillRect(edge - 2 * side - 2, base + 2, 5, 4);
+          ctx.fillRect(edge - 5 * side - 3, base + 4, 7, 4);
+          ctx.fillStyle = SQUAD_COLOR[u.squad];
+          ctx.fillRect(edge - 1, base - 2, 3, 5);
+          ctx.fillRect(edge - 2 * side - 1, base + 2, 3, 3);
+          ctx.fillRect(edge - 5 * side - 2, base + 5, 5, 2);
+          ctx.fillStyle = u.squad === 1 ? '#cceaff' : '#c5f5dc';
+          ctx.fillRect(edge - 1, base - 2, 2, 2);
+        }
+      }
     }
 
     drawUnit(ctx, u, x, y) {

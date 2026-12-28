@@ -7,7 +7,19 @@
   const SHOW = {
     hit(r, e) {
       const strong = e.mine || e.flank;
-      r.addFx('num', 0.75, { x: e.x + around(12), y: e.y - 34, text: String(e.amount), flank: e.flank, team: e.team });
+      // 가까이 붙은 다른 병사의 피해를 섞지 않는다. 첫 타격을 기준으로 묶어 긴 연타도 끝없이 쌓이지 않는다.
+      const cues = FT.CONFIG.cues, important = strong || e.controlled;
+      const sum = e.targetId != null && r.fx.find(f => f.kind === 'num' && f.targetId === e.targetId && f.t < cues.combine);
+      if (sum) {
+        const old = sum.text.length;
+        sum.text = String(Number(sum.text) + e.amount);
+        if (sum.text.length !== old || e.flank && !sum.flank) sum.spot = null;
+        sum.important ||= important;
+        sum.flank ||= e.flank;
+      } else {
+        r.addFx('num', cues.damage, { targetId: e.targetId, x: e.x + around(12), y: e.y - 34,
+          text: String(e.amount), flank: e.flank, team: e.team, important });
+      }
       r.sparks(strong ? 7 : 4, e.x, e.y - 8, e.team === 'ally' ? '#ff9b8a' : '#ffe08a');
       if (strong) r.addFx('impact', 0.12, { x: e.x, y: e.y - 9, r: e.flank ? 13 : 10, spin: Math.random() * 3 });
       if (e.controlled) r.shake = Math.max(r.shake, 3);
@@ -143,9 +155,9 @@
     // 명령이 퍼져 나가는 고리와, 명령을 받은 병사 머리 위의 표시
     showOrder(squads, name) {
       const c = this.b.controlled, color = squads.length > 1 ? '#ffd95a' : SQUAD_COLOR[squads[0]];
-      this.addFx('wave', 0.5, { x: c.x, y: c.y, r: 190, color });
+      this.addFx('wave', 0.5, { x: c.x, y: c.y, r: 190, color, order: name });
       for (const u of this.b.allies) {
-        if (!u.dead && u !== c && squads.includes(u.squad)) this.addFx('mark', 0.6, { unit: u, dir: name === 'retreat' ? 1 : -1, still: name === 'hold', color: SQUAD_COLOR[u.squad] });
+        if (!u.dead && u !== c && squads.includes(u.squad)) this.addFx('mark', FT.CONFIG.cues.command, { unit: u, color: SQUAD_COLOR[u.squad] });
       }
     }
   });

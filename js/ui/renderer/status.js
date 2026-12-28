@@ -115,14 +115,26 @@
       if (mine && u.hidden) this.label(ctx, '매복', x, top - 22, 11, '#cbffad');
       const showBars = hp < 1 || mine || u.isHero || u.type.boss || (ally && u.fatigue > 45);
       if (showBars) {
-        const w = Math.round(20 * scale), left = Math.round(x - w / 2), row = Math.round(top);
+        const w = Math.round(20 * scale), row = Math.round(top);
+        const critical = hp > 0 && hp <= FT.CONFIG.cues.critical;
+        const emphasis = mine || ally && critical;
+        let left = Math.round(x - w / 2);
+        // 위급한 아군이 조작 캐릭터 바로 앞에 서면 체력 막대만 가까운 옆으로 뺀다.
+        const lead = this.b.controlled;
+        if (!mine && emphasis && Math.abs(x - lead.x) < 25 && row > lead.y - 55 && row < lead.y + 5) {
+          const right = lead.x + 16, outside = right + w >= this.view.x + this.viewW;
+          left = Math.round(outside || x < lead.x && lead.x - 16 - w >= this.view.x ? lead.x - 16 - w : right);
+        }
         // 움직일 때도 살아 있는 병사의 마지막 한 칸과 다친 병사의 빈칸을 남긴다.
         const life = hp <= 0 ? 0 : hp >= 1 ? w : FT.clamp(Math.round(w * hp), 1, w - 1);
-        const critical = hp > 0 && hp <= 0.2;
+        if (emphasis) {
+          ctx.fillStyle = mine ? '#ffe29b' : '#ffb09a';
+          ctx.fillRect(left - 2, row - 3, w + 4, 9);
+        }
         ctx.fillStyle = '#17131c';
-        ctx.fillRect(left - 1, row - 1, w + 2, ally ? 6 : 4);
+        ctx.fillRect(left - 1, row - (emphasis ? 2 : 1), w + 2, emphasis ? 7 : ally ? 6 : 4);
         ctx.fillStyle = !ally ? ENEMY_COLOR : hp > 0.4 ? '#7fd957' : critical ? '#ff7365' : '#f2b441';
-        ctx.fillRect(left, row, life, 2);
+        ctx.fillRect(left, row - (emphasis ? 1 : 0), life, emphasis ? 3 : 2);
         if (ally) {
           ctx.fillStyle = u.fatigue >= FT.CONFIG.fatigue.exhausted ? '#c77dff' : u.fatigue >= FT.CONFIG.fatigue.tired ? '#e0a3ff' : '#7a6a8c';
           ctx.fillRect(left, row + 3, w * u.fatigue / 100, 1);
@@ -196,7 +208,16 @@
           ctx.fillRect(6, 0, 2, 2);
           ctx.restore();
         }
-        ctx.fillStyle = this.leadWarning === 'rock' ? '#ed9b47' : '#e86d62';
+        // 발동 직전에는 깜박임 없이 양옆에 밝은 경고선을 더한다.
+        if (this.imminent) {
+          for (const side of [-1, 1]) {
+            ctx.fillStyle = '#432538';
+            ctx.fillRect(side * 14 - 2, -6, 5, 10);
+            ctx.fillStyle = '#ffe79e';
+            ctx.fillRect(side * 14 - 1, -5, 3, 8);
+          }
+        }
+        ctx.fillStyle = this.leadWarning === 'rock' ? '#ed9b47' : this.imminent ? '#ffca77' : '#e86d62';
         ctx.fillRect(-4, -6, 8, 11);
         ctx.fillRect(-5, -4, 10, 7);
         ctx.fillRect(-2, 5, 4, 1);

@@ -81,7 +81,7 @@
     target.flash = 0.1;
     b.stats.damage[attacker.team] += dmg;
     const mine = attacker === b.controlled;
-    b.emit({ type: 'hit', x: target.x, y: target.y, amount: dmg, flank, team: target.team, controlled: target === b.controlled, mine, metal: target.type.armor >= 9, weapon: attacker.type.weapon });
+    b.emit({ type: 'hit', targetId: target.id, x: target.x, y: target.y, amount: dmg, flank, team: target.team, controlled: target === b.controlled, mine, metal: target.type.armor >= 9, weapon: attacker.type.weapon });
     if (target.hp > 0 || FT.Relics.saves(b, target)) return;
     target.hp = 0;
     target.dead = true;

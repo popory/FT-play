@@ -32,6 +32,7 @@
   G.setMode = function (mode) {
     G.mode = mode;
     G.fitScreen(mode);
+    FT.Sound.playMusic?.(mode === 'playing');
     if (mode === 'paused') G.resetCommandHint();
     FT.Screens.show(mode === 'paused' ? mode : null);
   };

@@ -11,6 +11,9 @@ FT.CONFIG = {
   // 느린 기기에서는 budget을 넘긴 만큼을 버려, 화면이 끊기는 대신 배속이 낮아진다.
   speed: { max: 5, budget: 12 },
 
+  // 전장 표시 전용. 전투나 저장 기록에는 영향을 주지 않는다.
+  cues: { combine: 0.3, damage: 0.75, command: 0.85, critical: 0.2, urgent: 0.32 },
+
   // 터치 조작. 앞의 두 줄은 누르는 방법(main/touch.js, 거리는 화면 px), 뒤의 두 줄은 전투 규칙(sim/battle/walk.js, 거리는 전장 px)이다.
   touch: {
     twice: 0.35, near: 48,             // 이 시간(초) 안에 이만큼 가까이를 다시 누르면 구른다

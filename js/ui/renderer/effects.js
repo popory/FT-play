@@ -132,13 +132,19 @@
   }
 
   // 음표와 반격 문구, 피해·치유 숫자는 처음 뜰 때만 빈 칸을 찾는다. 같은 속도로 떠올라 앞선 숫자를 따라잡지 않는다.
-  const slots = [[0, 0], [0, 1], [1, 0], [-1, 0], [1, 1], [-1, 1], [0, 2], [1, 2], [-1, 2]];
+  const slots = [[0, 0], [0, 1], [1, 0], [-1, 0], [1, 1], [-1, 1], [0, 2], [1, 2], [-1, 2],
+    [0, 3], [1, 3], [-1, 3], [2, 1], [-2, 1], [2, 2], [-2, 2], [2, 3], [-2, 3],
+    [0, 4], [1, 4], [-1, 4], [2, 4], [-2, 4]];
   const rise = f => Math.round(f.t * 20);
   function numberSpot(r, f, text, counter, note) {
     const lead = r.b.controlled, side = f.x < lead.x ? -1 : 1;
     const half = note ? (note === 'pair' ? 7 : 5)
-      : counter ? 19 : Math.ceil(text.length * (f.flank ? 4.5 : 4)) + 2;
+      : counter ? 19 : Math.ceil(text.length * (f.flank || f.important ? 4.5 : 4)) + 2;
     const step = Math.max(24, half * 2 + 2);
+    // 체력, 명령과 위험 표시는 숫자가 떠오르는 동안에도 가리지 않도록 위쪽에 여백을 둔다.
+    const nearbyUnits = r.b.units.filter(u => !u.dead && !(u.hidden && u.team === 'enemy') &&
+      Math.abs(u.x - f.x) < 110 && Math.abs(u.y - f.y) < 180);
+    const marks = r.fx.filter(a => a.kind === 'mark' && !a.unit.dead && a.t < a.dur);
     // 위쪽 여백이 모자라면 발밑에서 시작한다. 화면 밖의 피격은 안으로 끌어오지 않는다.
     // 반격 문구는 피해 숫자보다 17픽셀 위에서 시작한다. 아래로 옮길 때는 같은 발밑을 기준으로 삼는다.
     const offset = counter ? 17 : 0;
@@ -146,17 +152,28 @@
     const lift = note ? 32 : 15, margin = note ? 36 : 26;
     const below = f.y - lift < r.view.y + margin;
     if (f.y + offset + 34 < r.view.y || f.x < r.view.x || f.x > r.view.x + r.viewW) return { x: f.x, y: f.y - lift, half };
-    const nearby = r.fx.filter(a => a.spot && a.t < a.dur && Math.abs(a.x - f.x) < 100 && Math.abs(a.y - f.y) < 150);
+    const nearby = r.fx.filter(a => a !== f && a.spot && a.t < a.dur && Math.abs(a.x - f.x) < 100 && Math.abs(a.y - f.y) < 150);
     let best, cost = Infinity;
     for (const [column, row] of slots) {
       const x = Math.round(f.x) + column * side * step;
       const y = Math.round(f.y) + (below ? 68 + offset + row * 17 : -lift - row * 17);
       // 조작 캐릭터의 금색 표식을 피하고, 빈자리가 없으면 겹침이 가장 적은 곳을 택한다.
       let score = 0;
-      if (y < r.view.y + margin || x - half < r.view.x || x + half > r.view.x + r.viewW) score += 10;
-      if (Math.abs(x - lead.x) < half + 12 && y > lead.y - 61 && y < lead.y - 6) score += 4;
+      if (y < r.view.y + margin || y > r.view.y + r.viewH - 10 ||
+          x - half < r.view.x || x + half > r.view.x + r.viewW) score += 20;
+      for (const u of nearbyUnits) {
+        const scale = u.type.scale || 1;
+        if (Math.abs(x - u.x) >= half + 14 * scale) continue;
+        const priority = u === lead || u.team === 'ally' && u.hp <= u.type.hp * FT.CONFIG.cues.critical;
+        if (y > u.y - 37 * scale - (priority ? 27 : 9) && y < u.y + lift) score += priority ? 8 : 2;
+      }
+      for (const m of marks) {
+        const u = m.unit, top = u.y - Math.round(37 * (u.type.scale || 1)) - (u.isHero ? 23 : 9);
+        const dx = m.offset ??= markOffset(r.b, u, top - 3);
+        if (Math.abs(x - u.x - dx) < half + 13 && y > top - 23 && y < top + lift + 11) score += 6;
+      }
       for (const a of nearby) {
-        if (Math.abs(x - a.spot.x) < half + a.spot.half && Math.abs(y - rise(f) - a.spot.y + rise(a)) < 16) score++;
+        if (Math.abs(x - a.spot.x) < half + a.spot.half && Math.abs(y - rise(f) - a.spot.y + rise(a)) < 16) score += 4;
       }
       if (score < cost) { best = { x, y, half }; cost = score; }
       if (!score) break;
@@ -271,7 +288,7 @@
   // 약초와 노래는 발동 순간의 원 안에서 판정한다. 바닥의 경계를 고정하고 빛만 따라 돌린다.
   const herbs = '#a9ec72', song = '#ff9ac0';
   const supportWave = f => f.color === herbs || f.color === song;
-  const groundWave = f => f.kind === 'wave' && (f.color === dodgeBlue || f.color === wardBlue || supportWave(f));
+  const groundWave = f => f.kind === 'wave' && (f.order || f.color === dodgeBlue || f.color === wardBlue || supportWave(f));
   const ranges = new Map();
 
   function supportRing(f) {
@@ -390,7 +407,8 @@
   // 효과 종류별 그리기. p는 0에서 1까지 지나간 정도, r은 렌더러다. 투명도는 1 - p²으로 맞춰진 채 넘어온다.
   const DRAW = {
     num(ctx, f, p, r) {
-      const color = f.color || (f.team === 'ally' ? '#ff8a7a' : f.flank ? '#ffd95a' : '#ffffff');
+      const color = f.color || (f.team === 'ally' ? '#ff9989' : f.flank ? '#ffda86' : f.important ? '#fff5d2' : '#f2efdf');
+      if (f.team && !f.important && !f.flank) ctx.globalAlpha *= 0.78;
       const text = f.text + (f.flank ? '!' : '');
       const counter = f.text === '반격!';
       const note = text === '♪' ? 'note' : text === '♫' ? 'pair' : null;
@@ -398,7 +416,7 @@
         const spot = f.spot ??= numberSpot(r, f, text, counter, note);
         const y = spot.y - rise(f);
         if (note) ctx.drawImage(emblem(note, color), Math.round(spot.x) - 7, Math.round(y) - 6);
-        else r.label(ctx, text, spot.x, y, f.flank ? 13 : 11, color);
+        else r.label(ctx, text, spot.x, y, f.flank || f.important ? 13 : f.team ? 10 : 11, color);
       } else {
         r.label(ctx, text, f.x, f.y - 16 * (1 - (1 - p) ** 2), 10, color);
       }
@@ -439,7 +457,8 @@
     },
     mark(ctx, f, p, r) {
       const u = f.unit, name = r.b.orders[u.squad].name;
-      const lift = name === 'retreat' ? 8 * (1 - p) : name === 'charge' ? 8 * p : 3;
+      const shift = Math.round(9 * (1 - p) ** 2);
+      const lift = name === 'retreat' ? shift : name === 'charge' ? 9 - shift : 3;
       const y = u.y - Math.round(37 * (u.type.scale || 1)) - (u.isHero ? 23 : 9) - lift;
       const dx = f.offset ??= markOffset(r.b, u, y);
       const left = Math.round(u.x) + dx, top = Math.round(y);
@@ -451,7 +470,23 @@
           ctx.fillStyle = f.color; ctx.fillRect(x, y0, 2, 2);
         }
       }
-      ctx.drawImage(emblem(name, f.color), left - 7, top - 6);
+      const icon = emblem(name, f.color);
+      if (name === 'gather') {
+        // 양쪽 화살촉이 병사 머리 위에서 맞물린다.
+        const gap = Math.round(shift / 2);
+        ctx.drawImage(icon, 0, 0, 7, 13, left - 7 - gap, top - 6, 7, 13);
+        ctx.drawImage(icon, 7, 0, 8, 13, left + gap, top - 6, 8, 13);
+      } else {
+        ctx.drawImage(icon, left - 7, top - 6);
+        if (name === 'hold') {
+          // 방패 양옆으로 버팀목이 내려온다.
+          for (const side of [-1, 1]) {
+            const x = left + 9 * side, h = 10 - shift;
+            ctx.fillStyle = '#26213a'; ctx.fillRect(x - 2, top - 6, 4, h + 2);
+            ctx.fillStyle = f.color; ctx.fillRect(x - 1, top - 5, 2, h);
+          }
+        }
+      }
     }
   };
 
@@ -698,6 +733,13 @@
         if (!groundWave(f)) continue;
         const p = (f.t + dt) / f.dur;
         if (p >= 1) continue;
+        // 명령 파동은 위험 경계와 조작 병사보다 아래에 그린다.
+        if (f.order) {
+          ctx.globalAlpha = 1 - p * p;
+          DRAW.wave(ctx, f, p);
+          ctx.globalAlpha = 1;
+          continue;
+        }
         if (supportWave(f)) { drawSupport(ctx, f, p); continue; }
         const frame = Math.floor(p * 12), key = [f.color, f.r, frame].join('/');
         if (!ripples.has(key)) ripples.set(key, rippleFrame(f, frame));
@@ -725,11 +767,19 @@
         this.fx = this.fx.filter(f => f.kind !== 'ping' || (current && f === latest));
       }
       for (const f of this.fx) {
-        f.t += dt;
-        if (groundWave(f)) continue;
+        // 빠른 전투에서도 지시 표시는 읽을 수 있도록 실제 경과 시간을 쓴다. 정지 중에는 유지한다.
+        f.t += f.kind === 'mark' && dt > 0 ? Math.min(dt, this.commandDt) : dt;
+        if (groundWave(f) || f.kind === 'mark') continue;
         const p = Math.min(1, f.t / f.dur);
         ctx.globalAlpha = 1 - p * p;
         DRAW[f.kind](ctx, f, p, this, dt, cx, cy);
+      }
+      // 피해 숫자가 뒤늦게 생겨도 마지막 지시가 읽히게 한다.
+      if (marks) for (const f of marks.values()) {
+        if (f.unit.dead || f.unit === this.b.controlled || f.t >= f.dur) continue;
+        const p = f.t / f.dur;
+        ctx.globalAlpha = 1 - p ** 4;
+        DRAW.mark(ctx, f, p, this);
       }
       ctx.globalAlpha = 1;
       // 왕관과 기절 글자를 피해 체력 막대 왼쪽에 둔다. 아군 조작 표식이 가까우면 왕관 위를 쓴다.

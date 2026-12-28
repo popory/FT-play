@@ -58,14 +58,21 @@
     $('pull-name').textContent = rolling ? '바로 보기' : '뽑기';
     $('pull-cost').textContent = rolling ? '' : closed ? '용병 없음' : run.pullable ? `금화 ${run.pullCost}` : '뽑을 것 없음';
     $('pull').setAttribute('aria-disabled', !rolling && !run.canPull());
-    $('pull-text').className = !rolling && last && last.jackpot ? 'jackpot' : '';
-    $('pull-text').textContent = rolling ? '무엇이 나올까요?' : closed ? FT.Screens.closedText : last ? pullText(last)
-      : `같은 그림이 가로나 대각선으로 맞으면 ${S.pay[1]}개, 두 대각선이 다 맞으면 ${S.pay[2]}개를 받습니다. 안 맞으면 가운데 칸 ${S.pay[0]}개입니다. ▲는 업그레이드입니다.${run.room > 0 ? '' : ' 부대가 가득 차서 업그레이드만 나옵니다.'}`;
+    const text = $('pull-text');
+    text.className = !rolling && last?.jackpot ? 'jackpot' : '';
+    text.textContent = rolling ? '무엇이 나올까요?' : closed ? FT.Screens.closedText : last ? pullText(last)
+      : `같은 그림을 가로나 대각선으로 맞추면 ${S.pay[1]}개, 두 대각선은 ${S.pay[2]}개. 안 맞으면 가운데 칸 ${S.pay[0]}개. ▲는 업그레이드입니다.`;
+    // 뽑기 직후에는 이미 인원이 늘어 있다. 릴이 멈춘 뒤에만 다음 뽑기의 빈자리를 알린다.
+    if (rolling || !run.pullable || run.room >= Math.max(...S.pay)) return;
+    const hint = run.room > 0 ? `빈자리 ${run.room}칸 · 초과 1명당 금화 ${FT.CONFIG.run.noRoomGold}` : '정원 도달 · 다음 뽑기는 업그레이드만';
+    text.append(document.createElement('br'), hint);
   }
   function pullText({ type, level, count, joined, refund, upgrade, gained, jackpot }) {
     const head = jackpot ? '잭팟! ' : '';
     if (upgrade) return `${head}${typeName(type)} 업그레이드 +${gained}단계.${refund ? ` 남은 ${count - gained}단계는 금화 ${refund}으로 받았습니다.` : ''}`;
-    return `${head}${typeName(type)} ${count}명${level > 1 ? `(레벨 ${level})` : ''} 합류: ${joined.join(', ')}${refund ? `. 자리가 모자라 ${count - joined.length}명은 금화 ${refund}으로 받았습니다.` : ''}`;
+    const total = refund ? `${count}명 중 ` : '';
+    const extra = refund ? ` · 남은\u00a0${count - joined.length}명 → 금화\u00a0${refund}` : '';
+    return `${head}${typeName(type)}${levelText({ level })} · ${total}${joined.length}명 합류 (${joined.join(', ')})${extra}`;
   }
 
   // 지금 부대에 있거나 이미 올린 병과의 단계와 다음 단계의 값. 릴이 도는 동안에는 뽑힌 단계를 감추고 살 수 없다.

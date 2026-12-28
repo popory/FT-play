@@ -16,6 +16,22 @@
     if (!FT.Save.write(G.run, fighting ? G.journal : null)) FT.Meta.saved = false;
   };
 
+  // 타이틀의 안내와 실제 복귀가 같은 순서로 카드를 읽는다. 예전 저장이나 잘못된 선택은 다시 고른다.
+  G.savedPicks = function ({ picked, picks, cards }) {
+    const valid = Array.isArray(picked) && picked.length <= picks && new Set(picked).size === picked.length &&
+      picked.every(i => Number.isInteger(i) && i >= 0 && i < cards.length);
+    return valid ? picked.slice() : [];
+  };
+
+  // 휴식과 대상이 정해지지 않은 훈련을 구분한다. 동명이인이 있거나 훈련할 수 없으면 다시 고른다.
+  G.savedTraining = function (run) {
+    const { camp, party } = run;
+    if (!camp || !Object.hasOwn(camp, 'trainee')) return null;
+    const matches = camp.trainee && party.filter(m => m.name === camp.trainee);
+    const trainee = matches?.length === 1 && run.canTrain(matches[0]) ? matches[0] : null;
+    return { act: 'train', trainee };
+  };
+
   // s: FT.Save.read()가 돌려준 { run, battle }
   G.resumeRun = function (s) {
     G.run = s.run;
@@ -30,22 +46,11 @@
     G.loadStage(s.battle);
     if (s.battle) { G.mode = 'loading'; FT.Screens.show('loading'); }
     else if (G.run.phase === 'reward') {
-      const { picked, cards, picks } = G.run.reward;
-      // 예전 저장이나 잘못된 선택은 카드 목록을 그대로 두고 다시 고르게 한다.
-      if (Array.isArray(picked) && picked.length <= picks && new Set(picked).size === picked.length &&
-          picked.every(i => Number.isInteger(i) && i >= 0 && i < cards.length)) {
-        G.picked = picked.slice();
-      }
+      G.picked = G.savedPicks(G.run.reward);
       G.mode = 'reward';
       FT.Screens.reward(G.run, G.picked);
     } else if (G.run.phase === 'camp') {
-      const { camp, party } = G.run;
-      if (Object.hasOwn(camp, 'trainee')) {
-        G.plan.act = 'train';
-        // 명단의 병사를 다시 연결한다. 동명이인이 있거나 훈련할 수 없으면 직접 다시 고른다.
-        const matches = camp.trainee && party.filter(m => m.name === camp.trainee);
-        if (matches?.length === 1 && G.run.canTrain(matches[0])) G.plan.trainee = matches[0];
-      }
+      G.plan = G.savedTraining(G.run) || G.plan;
       G.mode = 'camp';
       G.showCamp();
     } else G.enterNext();

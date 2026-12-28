@@ -36,8 +36,10 @@
     }).join('');
   }
 
+  const squadSize = (run, squad) => run.party.filter(m => m.squad === squad).length;
+
   // 이어하기가 실제로 여는 화면을 안내한다. 전투를 재생하지 않고 저장된 입력의 형식만 확인한다.
-  function resumeStep(run, battle) {
+  function resumeStep(run, battle, training) {
     if (battle) {
       if (!FT.Journal.valid(battle)) return '이번 전투만 재시작';
       const { map, goal, boss } = run.option;
@@ -46,12 +48,15 @@
     }
     if (run.phase === 'reward') {
       const { cards, picks } = run.reward || {};
-      if (!Array.isArray(cards) || !Number.isInteger(picks)) return '보상 선택';
+      if (!Array.isArray(cards) || !Number.isInteger(picks) || picks < 1 || picks > cards.length) return '보상 선택';
+      const chosen = FT.Game.savedPicks?.(run.reward).length || 0;
+      if (chosen === picks) return `보상 ${chosen}장 수령 대기`;
+      if (chosen) return `보상 ${chosen}장 선택 · ${picks - chosen}장 더`;
       return `보상 ${cards.length}장 중 ${picks}장 선택`;
     }
     if (run.phase === 'camp') {
-      const count = squad => run.party.filter(m => m.squad === squad).length;
-      return `정비 1군 ${count(1)}명, 2군 ${count(2)}명`;
+      if (training) return training.trainee ? `정비 · ${training.trainee.name} 훈련` : '정비 · 훈련 대상 선택';
+      return `정비 1군 ${squadSize(run, 1)}명, 2군 ${squadSize(run, 2)}명`;
     }
     return run.options.length > 1 ? `전장 선택 · ${run.options.length}곳` : '출전 준비';
   }
@@ -84,9 +89,13 @@
       if (saved) {
         const { run: r, battle } = saved;
         // 전투가 끝나기 전에는 저장 명단이 출전 당시의 인원이다.
-        const party = `${FT.PARTIES[r.partyId].name} ${r.party.length}명${battle ? ' 출전' : ''}`;
-        $('saved-where').textContent = `스테이지 ${r.stage}/${FT.LAST_STAGE} · ${resumeStep(r, battle)}`;
-        $('saved-what').textContent = `${party} · 유물 ${r.relics.length}개 · 금화 ${r.gold}`;
+        const training = !battle && r.phase === 'camp' && FT.Game.savedTraining?.(r);
+        const roster = training ? `1군 ${squadSize(r, 1)}·2군 ${squadSize(r, 2)}`
+          : `${r.party.length}명${battle ? ' 출전' : ''}`;
+        const party = `${FT.PARTIES[r.partyId].name} ${roster}`;
+        $('saved-where').textContent = `스테이지 ${r.stage}/${FT.LAST_STAGE} · ${resumeStep(r, battle, training)}`;
+        $('saved-what').textContent = training ? `${party} · 유물${r.relics.length} · 금화${r.gold}`
+          : `${party} · 유물 ${r.relics.length}개 · 금화 ${r.gold}`;
         $('continue').setAttribute('aria-describedby', 'saved-where saved-what');
       }
       $('start').textContent = !saved ? '원정 시작' : dropping ? '기존 기록을 지우고 시작' : '새 원정 시작';

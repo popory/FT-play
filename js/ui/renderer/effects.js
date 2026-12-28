@@ -288,7 +288,8 @@
   // 약초와 노래는 발동 순간의 원 안에서 판정한다. 바닥의 경계를 고정하고 빛만 따라 돌린다.
   const herbs = '#a9ec72', song = '#ff9ac0';
   const supportWave = f => f.color === herbs || f.color === song;
-  const groundWave = f => f.kind === 'wave' && (f.order || f.color === dodgeBlue || f.color === wardBlue || supportWave(f));
+  const groundEffect = f => f.kind === 'blast' || (f.kind === 'wave' &&
+    (f.order || f.color === dodgeBlue || f.color === wardBlue || supportWave(f)));
   const ranges = new Map();
 
   function supportRing(f) {
@@ -730,13 +731,13 @@
     // 시간 갱신과 만료 처리는 다른 효과와 함께 drawFx에서 한 번만 한다.
     drawBlueWaves(ctx, dt) {
       for (const f of this.fx) {
-        if (!groundWave(f)) continue;
+        if (!groundEffect(f)) continue;
         const p = (f.t + dt) / f.dur;
         if (p >= 1) continue;
-        // 명령 파동은 위험 경계와 조작 병사보다 아래에 그린다.
-        if (f.order) {
+        // 폭발 고리와 명령 파동은 위험 경계와 병사 밑에 깐다. 튀는 불씨는 앞에 남긴다.
+        if (f.kind === 'blast' || f.order) {
           ctx.globalAlpha = 1 - p * p;
-          DRAW.wave(ctx, f, p);
+          DRAW[f.kind](ctx, f, p);
           ctx.globalAlpha = 1;
           continue;
         }
@@ -769,7 +770,7 @@
       for (const f of this.fx) {
         // 빠른 전투에서도 지시 표시는 읽을 수 있도록 실제 경과 시간을 쓴다. 정지 중에는 유지한다.
         f.t += f.kind === 'mark' && dt > 0 ? Math.min(dt, this.commandDt) : dt;
-        if (groundWave(f) || f.kind === 'mark') continue;
+        if (groundEffect(f) || f.kind === 'mark') continue;
         const p = Math.min(1, f.t / f.dur);
         ctx.globalAlpha = 1 - p * p;
         DRAW[f.kind](ctx, f, p, this, dt, cx, cy);

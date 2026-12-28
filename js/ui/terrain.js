@@ -198,19 +198,51 @@
         }
       }
     }
+    // 양쪽 입구에만 청록 지붕과 호박색 등불을 얹는다. 물결을 비워 둔 기존 난간 높이에 맞춘다.
+    const lamp = [
+      '     ###     ',
+      '    #aba#    ',
+      '  ##abbbc##  ',
+      ' #abbbcccca# ',
+      '#############',
+      '  #defffed#  ',
+      '  #efgggfe#  ',
+      '  #efgggfe#  ',
+      '  #efgggfe#  ',
+      '  #defffed#  ',
+      '  #########  ',
+      '   #hihij#   ',
+      '   #hiiij#   ',
+      '  ##hhhhh##  ',
+      '  #jiiiiij#  ',
+      '  #########  '
+    ];
+    const ink = { '#': '#46363a', a: '#b1cbbb', b: '#669799', c: '#40626c', d: '#aa623b',
+      e: '#e7974e', f: '#ffd077', g: '#fff2b2', h: '#ce9861', i: '#99603e', j: '#704733' };
+
     function railing(x, y, w) {
       R(x, y, w, 6, '#432f2299');
       R(x, y - 2, w, 5, '#705132');
       R(x, y - 2, w, 1, '#e3b477');
       const span = w / 3;
-      g.strokeStyle = '#583923';
-      g.lineWidth = 2;
-      g.beginPath();
-      g.moveTo(x, y - 9);
-      for (let i = 0; i < 3; i++) g.quadraticCurveTo(x + (i + 0.5) * span, y - 2, x + (i + 1) * span, y - 9);
-      g.stroke();
+      // 늘어진 밧줄의 밝은 면과 꼬임을 정수 픽셀로 그린다.
+      for (let i = 0; i < w; i++) {
+        const u = i % span / span;
+        const top = y - 10 + Math.round(16 * u * (1 - u));
+        R(x + i, top, 1, 3, '#584036');
+        R(x + i, top + 1, 1, 1, i % 4 ? '#d5aa72' : '#a77a52');
+      }
       for (let i = 0; i <= 3; i++) {
         const a = Math.round(x + i * span);
+        if (i === 0 || i === 3) {
+          lamp.forEach((row, dy) => {
+            for (let dx = 0; dx < row.length; dx++) {
+              const color = ink[row[dx]];
+              if (color) R(a + dx - 6, y + dy - 12, 1, 1, color);
+            }
+          });
+          continue;
+        }
         R(a - 4, y - 12, 8, 16, '#513a2c');
         R(a - 3, y - 11, 5, 13, '#9a6239');
         R(a - 3, y - 11, 6, 3, '#ecbc75');

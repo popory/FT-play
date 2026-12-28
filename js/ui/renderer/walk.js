@@ -13,9 +13,14 @@
   FT.extend(FT.Renderer, class {
     // 땅에 붙은 표시라서 병사보다 먼저 그린다.
     drawWalk(ctx, alpha) {
-      const w = this.b.walk;
-      if (w !== this.walkMark) { this.walkMark = w; this.walkFrom = this.clock; }
-      if (!w || this.b.controlled.dead || w.foe && w.foe.dead) return;
+      const w = this.b.walk, prev = this.walkMark;
+      if (!w || this.b.controlled.dead || w.foe && (w.foe.dead || w.foe.hidden)) {
+        this.walkMark = null;
+        return;
+      }
+      // 끌 때마다 새 목적지가 생기고 물가에서는 좌표도 크게 뛴다. 표시가 나타나거나 추적 대상이 바뀔 때만 꺾쇠를 모은다.
+      if (!prev || w.foe !== prev.foe || this.clock < this.walkFrom) this.walkFrom = this.clock;
+      this.walkMark = w;
       const age = this.clock - this.walkFrom, open = Math.max(0, 1 - age / 0.18) * 9;
       const { foe } = w;
       if (foe) {

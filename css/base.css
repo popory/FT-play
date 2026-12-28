@@ -75,6 +75,7 @@ button:not(:disabled):active { translate: 0 1px; }
 .face.portrait { image-rendering: pixelated; background-image: url("../assets/characters/portraits.png"); background-size: 300% 300%; }
 .face.portrait.raider { background-image: url("../assets/characters/raiders.png"); background-size: 300% 200%; }
 .face.portrait.support { background-image: url("../assets/characters/supports.png"); background-size: 300% 100%; }
+.face.portrait.heroes { background-image: url("../assets/characters/heroes.png"); background-size: 400% 100%; }
 .art { background-image: url("../assets/ui/treasures.png"); background-size: 400% 400%; aspect-ratio: 1; }
 .art.empty { display: grid; place-items: center; height: var(--h); width: 100%; font-size: 20px; color: #bac6d2; background: none; }
 .face.portrait, #title-unlocks .art, .owned .art, .fresh .art {

@@ -126,7 +126,7 @@
         $('roll-recharge').style.setProperty('--ready', pct(1 - c.rollCd / roll.cooldown));
         $('me-roll').classList.toggle('off', c.rollCd > 0 && !counter);
         $('me-roll').classList.toggle('counter', counter);
-        $('me-roll-text').textContent = counter ? `반격! 다음 베기 ${b.path === 'blade' && b.rank >= 2 ? 2.7 : roll.counter}배` : c.rollCd > 0 ? `${roll.name} ${c.rollCd.toFixed(1)}초` : `${roll.name} 준비됨`;
+        $('me-roll-text').textContent = counter ? `반격! ${FT.heroText('다음 베기', c.typeId)} ${b.path === 'blade' && b.rank >= 2 ? 2.7 : roll.counter}배` : c.rollCd > 0 ? `${roll.name} ${c.rollCd.toFixed(1)}초` : `${roll.name} 준비됨`;
       }
       $('me-alert').hidden = !c.surrounded;
       $('danger').classList.toggle('on', !c.dead && c.hp < c.type.hp * 0.3);

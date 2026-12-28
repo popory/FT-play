@@ -13,7 +13,7 @@
     G.hud.clearBanner();
     G.showTitle();
   };
-  G.showTitle = () => FT.Screens.title(FT.Meta, G.party, G.saved, G.dropping, titleNote || (FT.Meta.saved ? '' : NO_STORAGE));
+  G.showTitle = () => FT.Screens.title(FT.Meta, G.party, G.hero, G.saved, G.dropping, titleNote || (FT.Meta.saved ? '' : NO_STORAGE));
 
   // ── 전투 앞뒤 ──
   G.enterBrief = function (note) { G.mode = 'brief'; FT.Screens.brief(G.run, G.battle, note); };
@@ -45,13 +45,14 @@
   };
   G.finishBattle = function () {
     const { run, battle } = G, record = run.finish(battle);
+    const tales = G.testing ? [] : FT.Tales.record(run); // 이번에 새로 열린 이야기
     G.hud.clearBanner();
-    if (run.status === 'active') { G.mode = 'result'; FT.Screens.result(run, record, battle); G.persist(); return; }
+    if (run.status === 'active') { G.mode = 'result'; FT.Screens.result(run, record, battle, tales); G.persist(); return; }
     G.mode = 'over';
     if (!G.testing) FT.Save.clear();
     const fresh = G.testing ? [] : FT.Meta.record(run);
-    FT.Screens.over(run, battle, fresh);
-    if (fresh.length) FT.Sound.play('gain');
+    FT.Screens.over(run, battle, fresh, tales);
+    if (fresh.length || tales.length) FT.Sound.play('gain');
   };
 
   G.togglePause = function () {

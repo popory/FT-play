@@ -1,9 +1,14 @@
 // 전투에서 일어난 일을 소리로 바꾼다. 새 이벤트의 소리는 HEAR에 항목을 더하면 된다. 전투 상태는 읽지 않고 이벤트만 받는다.
 (function () {
   // 무기마다 다른 타격음. 단단한 갑옷에 맞으면 날붙이는 쨍하게, 나머지는 둔하게 울린다.
-  const HIT = { sword: 'cut', axe: 'chop', spear: 'stab', mace: 'bash', bow: 'arrow' };
-  const EDGED = { sword: true, axe: true, spear: true };
+  const HIT = { sword: 'cut', dagger: 'cut', axe: 'chop', spear: 'stab', mace: 'bash', bow: 'arrow' };
+  const EDGED = { sword: true, dagger: true, axe: true, spear: true };
   const HEAVY = { axe: true, mace: true };
+  // 스킬이 터지는 소리 [이름, 크기, 높이]. 여기 없는 영웅은 회전베기 소리를 쓴다.
+  const SKILL = {
+    flame: [['blast', 1.3, 0.85]], ranger: [['bow', 1.6, 0.85], ['arrow', 1.5, 0.9]],
+    paladin: [['ward', 1.7, 0.8], ['bash', 1.2, 0.8]], assassin: [['spin', 0.8, 1.25], ['stab', 1.4, 1.1]]
+  };
   const SCALE = [0, 2, 4, 7, 9, 12, 14, 16]; // 연속 처치가 이어질수록 이 순서로 높아진다(반음)
 
   const HEAR = {
@@ -23,6 +28,8 @@
     shock(s, e) { s.play('slam', e); },
     capture(s, e) { s.play(e.team === 'ally' ? 'rally' : 'warn', e.point); },
     death(s, e) { s.play(e.unit.team === 'ally' && !e.unit.summoned ? 'lost' : 'fall', e, e.mine ? 1.4 : 1); },
+    spin(s, e) { for (const [name, boost, pitch] of SKILL[e.hero] || [['spin', 1, 1]]) s.play(name, e, boost, pitch); },
+    blink(s, e) { s.play('dodge', e, 0.7, 1.15); },
     spinup(s) { s.play('roll'); },
     reel(s) { s.play('reel'); },
     summon(s, e) { s.play(e.jackpot ? 'jackpot' : 'join'); },
@@ -36,7 +43,7 @@
     advance(s, e) { if (e.boss) s.play('roar'); },
     end(s, e) { s.play(e.status === 'won' ? 'win' : 'lose'); }
   };
-  for (const type of ['blast', 'heal', 'spin', 'slam', 'crash', 'warn', 'rotate', 'arrive']) HEAR[type] = (s, e) => s.play(type, e);
+  for (const type of ['blast', 'heal', 'slam', 'crash', 'warn', 'rotate', 'arrive']) HEAR[type] = (s, e) => s.play(type, e);
 
   FT.extend(FT.Sound, {
     hear: Object.keys(HEAR),

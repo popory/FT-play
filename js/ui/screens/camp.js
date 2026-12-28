@@ -105,7 +105,7 @@
   }
 
   function belongings(run) {
-    const owned = [...run.relics.map(id => [id, FT.RELICS[id]]), ...run.skills.map(id => ['skill', FT.SKILLS[id]])];
+    const owned = [...run.relics.map(id => [id, FT.RELICS[id]]), ...run.skills.map(id => ['skill', FT.skillCard(id, run.heroId)])];
     $('camp-owned').hidden = !owned.length;
     $('camp-owned').innerHTML = `<h2>가진 유물과 강화</h2>${owned.map(([art, o]) => `<span class="owned" title="${o.desc}">${Icons.img(art)}${o.name}</span>`).join('')}`;
   }

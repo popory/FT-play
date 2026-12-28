@@ -78,14 +78,14 @@
     const skill = FT.SKILLS[id];
     if (id === 'wide') return radiusPreview();
     if (id === 'twice') {
-      const power = Math.round(skill.change.twice * 100);
-      return `영웅 위치에서 한 번 더<br>위력은 첫 타의 ${power}%`;
+      const power = Math.round(skill.change.twice * 100), { aim, blink } = FT.UNIT_TYPES[run.heroId].skill;
+      return `${aim && !blink ? '떨어진 자리에' : '영웅 위치에서'} 한 번 더<br>위력은 첫 타의 ${power}%`;
     }
     if (id === 'daze') {
       const { stun, bossStun } = skill.change;
       return `일반 적&nbsp;${stun}초 · 보스&nbsp;${bossStun}초 기절<br>기절 중 방어력 0<span class="skill-link">보스는 큰 기술 준비 중 기절 면역</span>`;
     }
-    if (id !== 'quick' && id !== 'cheer') return recoveryText(run, id) || skill.desc;
+    if (id !== 'quick' && id !== 'cheer') return recoveryText(run, id) || FT.skillCard(id, run.heroId).desc;
 
     const has = key => run.skills.includes(key) || run.relics.includes(key) || keep.some(i => run.reward.cards[i].id === key);
     const hero = FT.UNIT_TYPES.hero, base = hero.skill, quick = FT.SKILLS.quick.change;
@@ -109,7 +109,7 @@
   // 회복 효과는 현재 원정의 영웅 최대 체력으로 비교한다. 실제 회복은 잃은 체력까지만 가능하다.
   function recoveryText(run, id) {
     if (id !== 'charm' && id !== 'chalice' && id !== 'leech') return '';
-    const hero = run.party.find(m => m.type === 'hero');
+    const hero = run.party.find(m => FT.isHero(m.type));
     if (!hero) return '';
     const hp = run.typeOf(hero).hp;
     if (id === 'charm') {
@@ -123,7 +123,7 @@
     // 피의 회전은 한 번 벨 때 맞힌 수를 곱한 뒤 반올림한다. 두 번째 베기는 별도로 판정한다.
     const skill = FT.SKILLS.leech;
     const heal = n => Math.round(hp * skill.change.leech * n);
-    return `${skill.desc}<span class="skill-link">1명&nbsp;최대&nbsp;+${heal(1)} · 3명&nbsp;최대&nbsp;+${heal(3)}</span>`;
+    return `${FT.skillCard('leech', run.heroId).desc}<span class="skill-link">1명&nbsp;최대&nbsp;+${heal(1)} · 3명&nbsp;최대&nbsp;+${heal(3)}</span>`;
   }
 
   // 실제 수령 순서로 남는 강화만 반영한다. 사용 피로는 함성으로 회복하기 전에 더하는 값이다.
@@ -138,7 +138,7 @@
       </svg>`;
       return `${icon} ${name} +${before}&nbsp;→&nbsp;+${before * flag.tire}`;
     };
-    const spin = row('회전베기', 'M4 1h6v1h2v2h1v5h-1v2h-2v1H7v-2h3V8h1V5h-1V4H8V3H4v1H2V2h2zM1 6h4v2h2v2H5v3H3v-3H1z', skill.fatigue);
+    const spin = row(FT.UNIT_TYPES[run.heroId].skill.name, 'M4 1h6v1h2v2h1v5h-1v2h-2v1H7v-2h3V8h1V5h-1V4H8V3H4v1H2V2h2zM1 6h4v2h2v2H5v3H3v-3H1z', skill.fatigue);
     const roll = row('구르기', 'M5 1h5v1h2v2h1v5h-1v2h-2v1H5v-1H3V9H2V5h2v4h2v1h3V9h2V5h-1V4H6v1h3v3H6V7H5V5H4V2h1z', hero.roll.fatigue);
     const wolf = has('wolf') ? '<br>늑대 발동 시 둘 다 +0' : '';
     return `영웅과 ${flag.radius}px 미만 아군<br>피로 누적 ${Math.round((1 - flag.tire) * 100)}% 감소` +
@@ -287,11 +287,11 @@
           return `${open}${Icons.img(c.id)}${head(`유물 · ${r.style}`)}<b>${r.name}</b><span class="desc">${desc}${hint}</span></button>`;
         }
         if (c.kind === 'skill') {
-          const s = FT.SKILLS[c.id];
+          const s = FT.skillCard(c.id, run.heroId);
           const others = keep.filter(j => j !== i && cards[j].kind === 'skill').map(j => cards[j].id);
           const link = skillLink(c.id, run.skills, others, on);
-          const hint = link ? `<span class="skill-link">${link}</span>` : '';
-          return `${open}${Icons.img('skill')}${head('스킬 강화 · 회전베기')}<b>${s.name}</b><span class="desc">${skillText(run, c.id, keep)}${hint}</span></button>`;
+          const hint = link ? `<span class="skill-link">${FT.heroText(link, run.heroId)}</span>` : '';
+          return `${open}${Icons.img('skill')}${head(`스킬 강화 · ${FT.UNIT_TYPES[run.heroId].skill.name}`)}<b>${s.name}</b><span class="desc">${skillText(run, c.id, keep)}${hint}</span></button>`;
         }
         const preview = previewParty(run, keep.slice(0, keep.indexOf(i)));
         preview.gold = 0; // 카드에는 이 카드에서만 받는 금화를 표시한다.

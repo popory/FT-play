@@ -20,8 +20,10 @@
   G.firstStage = FT.clamp(Math.floor(Number(params.get('stage'))) || 1, 1, FT.LAST_STAGE);
   G.testing = G.firstStage > 1 || unlocked;
   FT.Meta.load();
+  FT.Tales.load();
   FT.Settings.load();
   if (unlocked) FT.Meta.done = FT.UNLOCKS.map(u => u.id);
+  FT.Tales.all = unlocked;
 
   document.title = FT.GAME_TITLE;
   document.getElementById('title-name').textContent = FT.GAME_TITLE;
@@ -33,6 +35,7 @@
   G.bindSettings();
   G.showSpeed();
   FT.Screens.setupTitle();
+  FT.Screens.setupStory();
   G.bindButtons();
   G.bindKeys();
   G.bindTouch();

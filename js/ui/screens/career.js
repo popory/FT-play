@@ -21,18 +21,18 @@
       const path = FT.PATHS[run.path], first = run.stage === 1, rank = FT.pathRank(run.stage);
       const choices = Object.entries(FT.PATHS).map(([key, p], i) =>
         `<button data-key="${i + 1}" data-act="path" data-arg="${key}" data-focus="path-${key}" aria-pressed="${key === run.path}">${Icons.img(p.art)}${p.name}</button>`).join('');
-      const effects = path.ranks.map((s, i) => `<span class="${i < rank ? 'learned' : ''}"><b>${1 + 3 * i}전장</b> ${s}</span>`).join('');
+      const effects = path.ranks.map((s, i) => `<span class="${i < rank ? 'learned' : ''}"><b>${1 + 3 * i}전장</b> ${FT.heroText(s, run.heroId)}</span>`).join('');
       redraw($('path-picker'), (first ? `<h2>영웅의 길 <i>1~3 키 또는 클릭으로 선택 · 원정 동안 유지</i></h2><div class="paths">${choices}</div>` :
         `<h2>${path.name} · ${rank}단계</h2>`) + `<div class="path-effects" aria-live="polite">${effects}</div>`);
     },
     service(run, hidden) {
-      const soldiers = run.party.filter(m => m.type !== 'hero' && !hidden(m));
+      const soldiers = run.party.filter(m => !FT.isHero(m.type) && !hidden(m));
       const path = FT.PATHS[run.path], rank = FT.pathRank(run.stage);
       const next = rank < 3 ? ` · 다음 강화 ${1 + rank * 3}전장` : '';
       const el = $('camp-service');
       if ($('camp').hidden) el.open = false;
       el.innerHTML = `<summary>${path.name} ${rank}단계${next}　 |　 병사 전적 · 정예 ${soldiers.filter(m => m.battles >= 4).length}명</summary>
-        <p>${path.ranks.slice(0, rank).join(' · ')}</p>
+        <p>${FT.heroText(path.ranks.slice(0, rank).join(' · '), run.heroId)}</p>
         <p>2회 생환 시 특성 획득 · 4회 생환 시 ◆ 정예 승급으로 공격 간격 8% 단축</p>` +
         table(['병사', '특성', '생환', '누적 처치'], soldiers.map(m =>
           [safe(m.name) + badge(m), trait(m)?.desc || '—', FT.service(m) + '회', m.kills || 0])) + memorial(run);

@@ -45,16 +45,20 @@
       return;
     }
     Combat.addFatigue(u, C.fatigue.perAttack);
-    const counter = b.time < u.counterUntil, atk = u.type.atk * (counter ? (b.path === 'blade' && b.rank >= 2 ? 2.7 : u.type.roll.counter) : 1), also = beside(b, u, target, s.angle);
-    if (counter) {
-      u.counterUntil = -1;
-      b.stats.counters++;
-      if (b.path === 'blade' && b.rank >= 3) b.followUp = { at: b.time + 0.2 };
-      b.emit({ type: 'counter', x: target.x, y: target.y });
-    }
+    const atk = u.type.atk * Combat.riposte(b, u, target), also = beside(b, u, target, s.angle);
     Combat.damage(b, u, target, atk, u.x, u.y, C.combat.knockback, true);
     for (const e of also) Combat.damage(b, u, e, atk * u.type.cleave.share, u.x, u.y, C.combat.knockback, true);
   }
+
+  // 공격을 피해 낸 뒤의 반격이면 이번 공격에 곱할 값을 돌려주고 반격을 써 버린다. 아니면 1이다.
+  Combat.riposte = function (b, u, at) {
+    if (b.time >= u.counterUntil) return 1;
+    u.counterUntil = -1;
+    b.stats.counters++;
+    if (b.path === 'blade' && b.rank >= 3) b.followUp = { at: b.time + 0.2 };
+    b.emit({ type: 'counter', x: at.x, y: at.y });
+    return b.path === 'blade' && b.rank >= 2 ? 2.7 : u.type.roll.counter;
+  };
 
   // 한 번 휘둘러 함께 베이는 적. 가까운 순서로 고른다.
   function beside(b, u, target, angle) {

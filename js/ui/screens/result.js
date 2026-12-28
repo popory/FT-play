@@ -102,7 +102,7 @@
     if (!Array.isArray(honors?.roster)) return '—';
     if (!honors.mvp) return '없음';
     const m = honors.roster.find(u => u.name === honors.mvp);
-    if (!m || m.type === 'hero' || !Object.hasOwn(FT.UNIT_TYPES, m.type)) return '—';
+    if (!m || FT.isHero(m.type) || !Object.hasOwn(FT.UNIT_TYPES, m.type)) return '—';
     return soldierBadge(m).outerHTML;
   }
 
@@ -126,7 +126,7 @@
       const roster = r.honors?.roster;
       if (!Array.isArray(roster) || !roster.length) return '';
       for (const m of roster) {
-        if (m.type === 'hero') continue;
+        if (FT.isHero(m.type)) continue;
         if (!m.name || !Object.hasOwn(FT.UNIT_TYPES, m.type)) return '';
         const entry = totals.get(m.name) || { damage: 0, healed: 0, kills: 0 };
         entry.member = m;
@@ -365,7 +365,7 @@
   }
 
   FT.extend(FT.Screens, {
-    result(run, record, b) {
+    result(run, record, b, tales = []) {
       // 전투가 끝난 순간과 회복을 마친 원정 명단을 구분한다. 각 병사의 체력 상한도 그대로 반영한다.
       const alive = b.livingAllies().filter(u => !u.summoned);
       const before = pct(alive.reduce((sum, u) => sum + u.hp / u.type.hp, 0) / alive.length);
@@ -382,7 +382,8 @@
         ['생존자 평균 체력', before === after ? after : `${before} → ${after}`],
         ...(record.called ? [['지원병', `${record.called}명을 부름 <span>부대에는 남지 않습니다</span>`]] : []),
         ['얻은 금화', `${record.gold} (모두 ${run.gold})`],
-        ...(unlocks.length ? [['원정 종료 시 해금', unlocks.join('　')]] : [])
+        ...(unlocks.length ? [['원정 종료 시 해금', unlocks.join('　')]] : []),
+        ...this.taleRow(tales)
       ]);
       const note = $('result-note'), rough = run.peril('wounds');
       note.textContent = rough ? '험로 · 승리 후 회복 없음 · 정비 휴식 효과 절반' : `승리 후 회복 한도 · 체력 +${pct(R.heal)}p · 피로 −${R.rest}`;
@@ -397,7 +398,7 @@
       this.show('result');
     },
 
-    over(run, b, fresh) {
+    over(run, b, fresh, tales = []) {
       const won = run.status === 'won', H = run.history;
       const fallen = H.flatMap(r => r.fallen);
       const count = {};
@@ -413,7 +414,7 @@
       const sub = $('over-sub');
       if (won) sub.textContent = `${josa(b.targets[0].name, ['을', '를'])} 쓰러뜨리고 약탈단을 무너뜨렸습니다.`;
       else {
-        const [progress, hint] = lossHint(b, foe, move);
+        const [progress, tip] = lossHint(b, foe, move), hint = FT.heroText(tip, run.heroId);
         const cause = b.hero.dead ? `영웅 ${b.hero.name} 전사` : '군기 함락';
         const summary = document.createElement('strong');
         summary.textContent = `${cause} · ${progress}`;
@@ -421,15 +422,17 @@
       }
       // 원정 종료 화면에서는 마지막 전투에서만 얻은 단계도 명부에서 확인할 수 있다.
       const ranks = Object.keys(FT.UPGRADES).filter(t => (b.upgrades[t] ?? run.rankOf(t)) > 0);
-      const gains = [...run.relics.map(id => FT.RELICS[id].name), ...run.skills.map(id => FT.SKILLS[id].name)];
+      const gains = [...run.relics.map(id => FT.RELICS[id].name), ...run.skills.map(id => FT.skillCard(id, run.heroId).name)];
       if (ranks.length) gains.push(`병과 강화 ${ranks.length}종`);
       $('over-rows').innerHTML = rows([
+        ...this.taleRow(tales),
         ['돌파한 스테이지', `${H.filter(r => r.won).length} / ${FT.LAST_STAGE}`],
         ['마지막 부대', Object.entries(count).map(([t, n]) => `${typeName(t)} ${n}`).join(', ')],
         ['유물과 강화', gains.join(', ') || '없음'],
         ['쓰러뜨린 적', `${H.reduce((n, r) => n + r.kills, 0)}명`],
         ['전사한 병사', fallen.length ? `${fallen.length}명 (${fallen.join(', ')})` : '없음'],
         ['전투 시간 합계', FT.clockText(H.reduce((n, r) => n + r.time, 0))],
+        ['영웅', `${FT.HEROES[run.heroId].name} · ${FT.HEROES[run.heroId].job}`],
         ['시작 편성', `${FT.PARTIES[run.partyId]?.name || '—'} · ${FT.PATHS[run.path]?.name || '—'}`],
         ['시드', `<b class="run-seed">${Number(run.seed)}</b>`]
       ]);

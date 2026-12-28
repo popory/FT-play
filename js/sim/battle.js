@@ -35,7 +35,7 @@
       this.charmUsed = 0;
       this.drumReady = 0;
       this.hornReady = { 1: 0, 2: 0 };
-      this.echoes = [];                 // 조금 뒤에 이어질 회전베기
+      this.echoes = [];                 // 조금 뒤에 한 번 더 이어질 스킬
       this.input = { mx: 0, my: 0, attack: false, skill: false, roll: false };
       this.idleTime = 0;
       this.guided = false;              // 터치로 조작하는가(battle/walk.js)
@@ -47,7 +47,7 @@
       this.groups = [];
 
       this.allies = def.allies.map(a => this.makeUnit(a, 'ally', {
-        squad: a.squad, personality: a.personality, isHero: a.type === 'hero', member: a.member, level: a.level || 1, hp: a.hp, fatigue: a.fatigue
+        squad: a.squad, personality: a.personality, isHero: FT.isHero(a.type), member: a.member, level: a.level || 1, hp: a.hp, fatigue: a.fatigue
       }));
       this.units.push(...this.allies);
       def.groups.forEach(g => this.addGroup(g));
@@ -102,14 +102,15 @@
       FT.Relics.refresh(this);
       if (this.followUp && this.followUp.at <= this.time) {
         const h = this.hero, target = Combat.findInFront(this, h, h.facing, 14);
-        if (target && !h.dead && !h.roll && h.stun <= 0) {
+        if (target && !h.dead && !h.roll && h.stun <= 0 && h.type.ranged) Combat.shoot(this, h, { angle: Math.atan2(target.y - h.y, target.x - h.x), target });
+        else if (target && !h.dead && !h.roll && h.stun <= 0) {
           this.emit({ type: 'slash', x: h.x, y: h.y, angle: Math.atan2(target.y - h.y, target.x - h.x), range: 39, team: h.team, wide: 2, weapon: h.type.weapon, mine: h === this.controlled });
           Combat.damage(this, h, target, h.type.atk, h.x, h.y, 80, true);
         }
         this.followUp = null;
       }
       if (this.echoes.length) {
-        for (const e of this.echoes) if (e.at <= this.time && !e.unit.dead) Combat.spin(this, e.unit, e.mult);
+        for (const e of this.echoes) if (e.at <= this.time && !e.unit.dead) Combat.spin(this, e.unit, e.mult, e.spot || e.unit);
         this.echoes = this.echoes.filter(e => e.at > this.time && !e.unit.dead);
       }
 

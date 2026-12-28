@@ -9,6 +9,7 @@
 
     // 화면에서 고르는 중인 것
     party: 'militia',                    // 타이틀에서 고른 시작 부대
+    hero: 'hero',                        // 타이틀에서 고른 영웅
     picked: [],                          // 고른 보상의 번호
     plan: { act: 'rest', trainee: null },// 정비에서 고른 할 일
     roll: null,                          // 정비에서 돌고 있는 슬롯 { spin, t, shown }
@@ -39,7 +40,7 @@
 
   G.newRun = function (seed) {
     if (seed === null) seed = G.fixedSeed !== null ? G.fixedSeed : (Math.random() * 0xffffffff) >>> 0;
-    G.run = new FT.Run(seed, { party: G.party, pool: FT.Meta.pool(), stage: G.firstStage });
+    G.run = new FT.Run(seed, { party: G.party, hero: G.hero, pool: FT.Meta.pool(), stage: G.firstStage });
     G.loadStage();
   };
 

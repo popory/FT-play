@@ -17,9 +17,10 @@
 
   FT.Run = class {
     // stage를 넘기면 그 앞까지 손실 없이 깬 것으로 치고 시작한다(확인용).
-    constructor(seed, { party = 'militia', pool = FT.makePool(), stage = 1 } = {}) {
+    constructor(seed, { party = 'militia', hero = 'hero', pool = FT.makePool(), stage = 1 } = {}) {
       this.seed = seed;
       this.partyId = party;
+      this.heroId = hero; // 이끄는 영웅(data/heroes.js)
       this.path = 'fury';
       this.pool = pool;
       this.stage = 1;
@@ -30,7 +31,7 @@
       this.upgrades = {}; // 병과별 업그레이드 단계(upgrades.js)
       this.gold = C.startGold;
       this.history = [];
-      this.party = FT.PARTIES[party].members.map(m => this.recruit(m));
+      this.party = FT.PARTIES[party].members.map(m => this.recruit(FT.isHero(m.type) ? { ...m, type: hero, name: FT.HEROES[hero].name } : m));
       this.setOptions();
       while (this.stage < Math.min(stage, FT.LAST_STAGE)) this.skipStage();
       this.phase = 'battle';
@@ -39,11 +40,12 @@
     // 저장할 내용. 스테이지 후보와 전장은 시드로 다시 만들 수 있으므로 고른 번호만 남긴다.
     toSave() {
       const { seed, partyId, pool, stage, phase, relics, skills, upgrades, gold, history, party, reward, camp } = this;
-      return { path: this.path, seed, partyId, pool, stage, phase, relics, skills, upgrades, gold, history, party, reward, camp, option: this.option.index };
+      return { path: this.path, heroId: this.heroId, seed, partyId, pool, stage, phase, relics, skills, upgrades, gold, history, party, reward, camp, option: this.option.index };
     }
     static restore({ option, ...fields }) {
       const run = Object.assign(Object.create(FT.Run.prototype), fields, { status: 'active' });
       if (run.camp && run.camp.pulls === undefined) Object.assign(run.camp, { pulls: 0, last: null }); // 뽑기가 없던 때의 저장
+      if (!FT.isHero(run.heroId)) run.heroId = run.party.find(m => FT.isHero(m.type)).type; // 영웅이 로웬뿐이던 때의 저장
       if (!run.upgrades) run.upgrades = {};                                     // 업그레이드가 없던 때의 저장
       if (run.camp && run.camp.last && !run.camp.last.cells) run.camp.last = null; // 릴이 세 칸이던 때의 결과
       if (!Object.hasOwn(FT.PATHS, run.path)) run.path = 'fury';
@@ -202,7 +204,7 @@
     }
     // 정비에서 휴식을 고르면 회복하는 체력 비율과 피로
     get night() { const k = this.camp.rough ? FT.PERILS.wounds.night : 1; return { heal: C.campHeal * k, rest: 100 * k }; }
-    canTrain(m) { return m.type !== 'hero' && m.level < FT.CONFIG.level.max; }
+    canTrain(m) { return !FT.isHero(m.type) && m.level < FT.CONFIG.level.max; }
 
     // trainee가 있으면 그 병사를 훈련하고, 없으면 모두 쉰다.
     leaveCamp(trainee = null) {

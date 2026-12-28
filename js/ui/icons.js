@@ -3,6 +3,7 @@
   const portraits = ['hero', 'sword', 'heavy', 'archer', 'spear', 'mage', 'cleric', 'bossVarg', 'bossGordan'];
   const raiders = ['raider', 'raiderArcher', 'raiderSpear', 'raiderShield', 'captain'];
   const supports = ['herbalist', 'bard', 'warden'];
+  const heroes = ['flame', 'ranger', 'paladin', 'assassin']; // 로웬은 portraits에 있다
   const treasures = [
     'boots', 'drum', 'stakes', 'thorns',
     'horn', 'chalice', 'dagger', 'laststand',
@@ -19,6 +20,7 @@
     charge: 'M4 17 17 4l4-1-1 4L7 20M3 13l8 8M5 19l-2 2M4 3l4 1 3 3-3 3-3-3ZM16 13l4 4M13 21l8-8M19 19l2 2',
     crest: 'M12 2 3 5v8l3 5 6 4 6-4 3-5V5ZM12 6l1.6 4 4.4 1-4.4 1.5L12 17l-1.6-4.5L6 11l4.4-1Z',
     gear: 'M10 2h4l.6 3 2 .9L19 4.6l2.6 3.6-2 2.1v3.4l2 2.1-2.6 3.6-2.4-1.3-2 .9-.6 3h-4l-.6-3-2-.9L5 19.4l-2.6-3.6 2-2.1v-3.4l-2-2.1L5 4.6l2.4 1.3 2-.9ZM15.4 12a3.4 3.4 0 1 0-6.8 0 3.4 3.4 0 1 0 6.8 0',
+    quill: 'M20 3Q10 4 7 12l-2 7M20 3q0 10-9 12l-4 1M9 12l5-3M4 21h8',
     book: 'M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15M6 8l3 1m-3 3 3 1m6-4 3-1m-3 5 3-1',
     next: 'M9 5l7 7-7 7',
     close: 'M5 5l14 14M5 19 19 5',
@@ -42,6 +44,8 @@
       if (raider >= 0) return `<span class="face portrait raider" aria-hidden="true" style="background-position:${position(raider, 3, 2)}"></span>`;
       const support = supports.indexOf(id);
       if (support >= 0) return `<span class="face portrait support" aria-hidden="true" style="background-position:${support * 50}% 0"></span>`;
+      const hero = heroes.indexOf(id);
+      if (hero >= 0) return `<span class="face portrait heroes" aria-hidden="true" style="background-position:${hero * 100 / 3}% 0"></span>`;
       const slot = portraits.indexOf(id);
       if (slot < 0) return this.face(id);
       return `<span class="face portrait" aria-hidden="true" style="background-position:${position(slot, 3)}"></span>`;

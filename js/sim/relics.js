@@ -5,7 +5,7 @@
   // 레벨과 스킬 강화, 병과 업그레이드를 반영한 수치. p는 { type, level }, upgrades는 병과별 단계다.
   const types = new Map();
   FT.typeOf = function (p, skills = [], upgrades = {}) {
-    const base = FT.UNIT_TYPES[p.type], up = (p.level || 1) - 1, ups = p.type === 'hero' ? skills : [], rank = upgrades[p.type] || 0;
+    const base = FT.UNIT_TYPES[p.type], up = (p.level || 1) - 1, ups = FT.isHero(p.type) ? skills : [], rank = upgrades[p.type] || 0;
     if (!up && !ups.length && !rank) return base;
     const key = `${p.type}/${up}/${ups.join()}/${rank}`;
     if (!types.has(key)) {
@@ -58,6 +58,7 @@
       let m = flank ? C.combat.flankMult : 1;
       if (attacker.team === 'ally') {
         if (b.has('dagger')) m = flank ? R.dagger.flank : R.dagger.front;
+        if (flank && attacker.type.backstab) m *= attacker.type.backstab;
         if (attacker.opening) { attacker.opening = false; m *= R.horn.opening; }
       } else {
         const o = b.orders[target.squad];

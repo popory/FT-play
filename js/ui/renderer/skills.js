@@ -1,0 +1,97 @@
+// 로웬이 아닌 영웅의 스킬 연출. 피해는 스킬을 쓴 순간에 들어가므로, 모두 첫 장면부터 범위를 또렷하게 보여 준다.
+(function () {
+  const GOLDEN = 2.39996; // 원 안에 고르게 흩뿌리는 각도
+
+  // 도트가 뭉개지지 않게 한 칸씩 찍는 선. 가운데가 두껍고 양 끝이 가늘다.
+  function blade(ctx, x0, y0, x1, y1, width, color) {
+    const n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+    ctx.fillStyle = color;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, w = Math.max(1, Math.round(width * Math.sin(Math.PI * t)));
+      ctx.fillRect(Math.round(x0 + (x1 - x0) * t - w / 2), Math.round(y0 + (y1 - y0) * t - w / 2), w, w);
+    }
+  }
+  const spot = (f, i, n) => {
+    const a = i * GOLDEN, d = f.r * 0.92 * Math.sqrt((i + 0.5) / n);
+    return [Math.round(f.x + Math.cos(a) * d), Math.round(f.y + Math.sin(a) * d)];
+  };
+
+  FT.extend(FT.DrawFx, {
+    // 하늘에서 비스듬히 내리꽂힌 불꼬리. 위쪽부터 사라진다.
+    meteor(ctx, f, p) {
+      const from = p * p;
+      for (const [width, color, shift] of [[22, '#c8452e', 0], [14, '#ff8a3d', 3], [6, '#fff0b0', 5]]) {
+        blade(ctx, f.x + 86 * (1 - from), f.y - 190 * (1 - from), f.x + shift, f.y - shift, width * (1 - p * 0.6), color);
+      }
+    },
+    // 범위를 채우며 차례로 꽂히는 화살. 꽂힌 자리에는 서리 자국이 남는다.
+    rain(ctx, f, p) {
+      const n = 22;
+      for (let i = 0; i < n; i++) {
+        const [x, y] = spot(f, i, n), t = p * 1.7 - (i % 7) * 0.1;
+        if (t < 0) continue;
+        const up = Math.round(Math.max(0, 1 - t * 2.4) * 120);
+        ctx.fillStyle = '#5d7fa5'; ctx.fillRect(x + Math.round(up * 0.25), y - up - 15, 2, 15);
+        ctx.fillStyle = '#f4fbff'; ctx.fillRect(x + Math.round(up * 0.25), y - up - 17, 2, 5);
+        if (up) continue;
+        ctx.fillStyle = '#a7e4ff';
+        ctx.fillRect(x - 3, y, 8, 1); ctx.fillRect(x, y - 1, 2, 3);
+      }
+    },
+    // 땅에서 솟는 금빛 기둥이 안에서 밖으로 번진다.
+    radiance(ctx, f, p) {
+      const n = 15;
+      for (let i = 0; i < n; i++) {
+        const [x, y] = spot(f, i, n), t = p * 1.5 - i / n * 0.5;
+        if (t < 0) continue;
+        const h = Math.round(46 * Math.min(1, t * 4) * (1 - Math.min(1, t) ** 3));
+        if (h < 2) continue;
+        ctx.fillStyle = '#e8a83d'; ctx.fillRect(x - 3, y - h, 6, h);
+        ctx.fillStyle = '#ffe28a'; ctx.fillRect(x - 2, y - h - 2, 4, h + 2);
+        ctx.fillStyle = '#fffbe2'; ctx.fillRect(x - 1, y - h - 3, 2, h);
+      }
+    },
+    // 엇갈려 지나가는 칼자국 여섯
+    cuts(ctx, f, p) {
+      for (let i = 0; i < 6; i++) {
+        const t = p * 2 - i * 0.16;
+        if (t < 0 || t > 1.2) continue;
+        const a = i * 1.9 + 0.4, reach = f.r * (0.72 + (i % 3) * 0.14), head = Math.min(1, t * 2.2) * 2 - 1, tail = Math.max(0, t - 0.35) * 2.2 - 1;
+        if (tail >= head) continue;
+        const cx = f.x + Math.cos(a + 1.57) * f.r * 0.2, cy = f.y + Math.sin(a + 1.57) * f.r * 0.2, x = Math.cos(a) * reach, y = Math.sin(a) * reach;
+        blade(ctx, cx + x * tail, cy + y * tail, cx + x * head, cy + y * head, 7, '#6b4bb0');
+        blade(ctx, cx + x * tail, cy + y * tail, cx + x * head, cy + y * head, 3, '#efe4ff');
+      }
+    },
+    // 사라진 자리에서 나타난 자리까지 이어지는 그림자
+    streak(ctx, f, p) {
+      const x = f.x + (f.tx - f.x) * Math.min(1, p * 1.4), y = f.y + (f.ty - f.y) * Math.min(1, p * 1.4);
+      blade(ctx, x, y - 10, f.tx, f.ty - 10, 9, '#3a2a68');
+      blade(ctx, x, y - 10, f.tx, f.ty - 10, 3, '#b79bf2');
+    }
+  });
+
+  // 영웅마다 스킬이 터지는 모습
+  FT.SkillShow = {
+    flame(r, e) {
+      r.addFx('blast', 0.45, { x: e.x, y: e.y - 4, r: e.radius });
+      r.addFx('meteor', 0.42, { x: e.x, y: e.y - 6 });
+      r.sparks(26, e.x, e.y - 8, i => (i % 3 ? '#ff9a45' : '#fff0b0'));
+      r.shake = 7;
+    },
+    ranger(r, e) {
+      r.addFx('rain', 0.6, { x: e.x, y: e.y, r: e.radius });
+      r.sparks(10, e.x, e.y - 6, '#a7e4ff');
+      r.shake = 4;
+    },
+    paladin(r, e) {
+      r.addFx('wave', 0.45, { x: e.x, y: e.y, r: e.radius, color: '#ffdf8c' });
+      r.addFx('radiance', 0.6, { x: e.x, y: e.y + 4, r: e.radius });
+      r.shake = 5;
+    },
+    assassin(r, e) {
+      r.addFx('cuts', 0.42, { x: e.x, y: e.y - 6, r: e.radius });
+      r.shake = 4;
+    }
+  };
+})();

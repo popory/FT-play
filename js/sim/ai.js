@@ -59,7 +59,7 @@
     if (u.fleeing) { if (hp >= pers.returnAt) u.fleeing = false; }
     else if (hp <= pers.retreatAt) { u.fleeing = true; b.emit({ type: 'shout', unit: u, text: '물러난다!' }); }
 
-    if (u.type.skill && u.skillCd <= 0 && u.surrounded) Combat.useSkill(b, u);
+    if (u.type.skill && u.skillCd <= 0 && (u.type.skill.aim ? Combat.worthSkill(b, u) : u.surrounded)) Combat.useSkill(b, u);
 
     if (u.fleeing || order.name === 'retreat') return planRetreat(b, u);
     if (u.type.support) return planSupport(b, u, order);

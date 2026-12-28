@@ -9,7 +9,7 @@
       $('brief-lineup').dataset.map = run.option.map;
       $('brief-lineup').classList.toggle('duel', !!boss);
       $('brief-lineup').innerHTML = boss
-        ? Icons.portrait('hero') + Icons.img('laststand') + Icons.portrait(b.def.boss)
+        ? Icons.portrait(run.heroId) + Icons.img('laststand') + Icons.portrait(b.def.boss)
         : lineup(run.option);
       $('brief-track').innerHTML = track(run.stage);
       $('brief-stage').textContent = `스테이지 ${run.stage} / ${FT.LAST_STAGE}`;

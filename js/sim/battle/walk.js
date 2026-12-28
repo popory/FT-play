@@ -43,7 +43,7 @@
     }
 
     guide(u, dt) {
-      if (u.type.skill && worthSkill(this, u)) Combat.useSkill(this, u);
+      if (Combat.worthSkill(this, u)) Combat.useSkill(this, u);
       const walking = !!this.walk && this.walkOn(u, this.walk, dt), foe = this.walk && this.walk.foe;
       if (!walking && !u.swing && !u.type.support) {
         const t = foe || u.nearD < C.fatigue.safeDist && u.near && !u.near.dead && !u.near.hidden && u.near;
@@ -77,18 +77,5 @@
     if (u.type.ranged || u.type.support) return null;
     const ahead = Math.atan2(u.wantY, u.wantX), t = Combat.findInFront(b, u, ahead, 2);
     return t && Math.abs(FT.angleDiff(angleTo(u, t), ahead)) < T.ahead * Math.PI / 180 ? t : null;
-  }
-
-  // 둘러싸였거나, 탈진하지 않는 선에서 여럿을 함께 벨 수 있을 때. 보스는 혼자여도 쓴다.
-  function worthSkill(b, u) {
-    const sk = u.type.skill;
-    if (u.skillCd > 0) return false;
-    if (u.surrounded) return true;
-    if (u.fatigue + sk.fatigue >= C.fatigue.exhausted) return false;
-    let n = 0;
-    b.grid.near(u.x, u.y, sk.radius + 16, e => {
-      if (!e.dead && !e.hidden && e.team !== u.team && FT.dist(u, e) <= sk.radius + e.r) n += e.type.boss ? T.skillFoes : 1;
-    });
-    return n >= T.skillFoes;
   }
 })();

@@ -54,7 +54,14 @@
     },
 
     // ── 영웅 ──
-    spin(r, e) { r.addFx('spin', 0.35, { x: e.x, y: e.y - 4, r: e.radius }); r.shake = 5; },
+    spin(r, e) {
+      if (FT.SkillShow[e.hero]) { FT.SkillShow[e.hero](r, e); return; } // renderer/skills.js
+      r.addFx('spin', 0.35, { x: e.x, y: e.y - 4, r: e.radius }); r.shake = 5;
+    },
+    blink(r, e) {
+      r.addFx('streak', 0.35, { x: e.x, y: e.y, tx: e.tx, ty: e.ty });
+      r.dusts(6, e.x, e.y);
+    },
     roll(r, e) { r.dusts(7, e.x, e.y + 2); },
     dodge(r, e) {
       r.shout(e.unit, '완벽 회피!', 0.8);

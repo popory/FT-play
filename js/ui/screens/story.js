@@ -1,0 +1,67 @@
+// 이야기 창: 연작 소설의 목차와 본문. 타이틀, 전투 결과, 원정 종료 화면에서 연다.
+(function () {
+  const { $, Icons } = FT.ScreenParts;
+
+  const chapterButton = c => c.open
+    ? `<button class="chapter" data-act="story" data-arg="${c.id}" data-focus="s-${c.id}"><small>${c.name}</small><b>${c.title}</b>${FT.Tales.isNew(c) ? '<em>새 글</em>' : ''}</button>`
+    : `<span class="chapter locked">${Icons.mark('lock')}<small>${c.name}</small><i>${c.need}</i></span>`;
+
+  function contents(list) {
+    const solo = id => chapterButton(list.find(c => c.id === id));
+    const heroes = Object.entries(FT.HEROES).map(([id, h]) => {
+      const { title, line } = FT.STORY.tales[id];
+      return `<section aria-label="${h.name}의 이야기">
+        <header>${Icons.portrait(id)}<div><b>${h.name} <small>${h.job}</small></b><i>「${title}」 ${line}</i></div></header>
+        <div class="chapters">${list.filter(c => c.hero === id).map(chapterButton).join('')}</div></section>`;
+    });
+    return solo('open') + heroes.join('') + solo('close');
+  }
+
+  // 빈 줄은 문단, * * * 한 줄은 장면이 바뀌는 자리다.
+  const prose = text => text.split(/\n\s*\n/).map(p => p === '* * *' ? '<hr>' : `<p>${p}</p>`).join('');
+
+  // 앞뒤 글은 같은 영웅의 이야기 안에서만 넘긴다. 다른 영웅의 것은 목차에서 고른다.
+  function pages(list, c) {
+    const own = list.filter(x => x.hero === c.hero && c.hero), at = own.indexOf(c);
+    const go = (c, label) => !c ? '<span></span>' : c.open
+      ? `<button class="small" data-act="story" data-arg="${c.id}">${label}</button>`
+      : `<span class="locked">${Icons.mark('lock')}${c.need}</span>`;
+    return `${go(own[at - 1], '이전 글')}<button class="small" data-act="story" data-arg="">목차</button>${go(own[at + 1], '다음 글')}`;
+  }
+
+  FT.extend(FT.Screens, {
+    setupStory() {
+      const dialog = $('story');
+      dialog.querySelector('.close').onclick = () => dialog.close();
+      dialog.onclick = e => {
+        const r = dialog.getBoundingClientRect();
+        if (e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dialog.close();
+      };
+    },
+
+    // id가 비어 있으면 목차를, 있으면 그 장을 펼친다.
+    story(id) {
+      const dialog = $('story'), body = $('story-body'), list = FT.Tales.list();
+      const c = list.find(c => c.id === id && c.open);
+      const from = dialog.dataset.chapter;
+      dialog.dataset.chapter = c ? c.id : '';
+      $('story-heading').textContent = c ? c.title : FT.STORY.title;
+      $('story-sub').textContent = !c ? '영웅마다 다른 다섯 이야기. 그 영웅으로 멀리 갈수록 다음 장이 열립니다.'
+        : c.hero ? `${FT.HEROES[c.hero].name}의 이야기 「${FT.STORY.tales[c.hero].title}」 · ${c.name}` : `${FT.STORY.title} · ${c.name}`;
+      body.className = c ? 'prose' : 'contents';
+      body.innerHTML = c ? prose(c.text) : contents(list);
+      $('story-pages').innerHTML = c ? pages(list, c) : '';
+      if (!dialog.open) dialog.showModal();
+      body.scrollTop = 0;
+      // 본문에서는 방향키로 바로 읽어 내리고, 목차로 돌아오면 읽던 장에 초점을 둔다.
+      const last = !c && from && body.querySelector(`[data-arg="${from}"]`);
+      if (last) { last.focus({ preventScroll: true }); last.scrollIntoView({ block: 'center' }); } else body.focus({ preventScroll: true });
+    },
+
+    // 결과와 종료 화면의 표에 넣는, 새로 열린 장으로 바로 가는 버튼
+    taleRow(tales) {
+      if (!tales.length) return [];
+      return [['새 이야기', tales.map(c => `<button class="small" data-act="story" data-arg="${c.id}">${c.name} 「${c.title}」 읽기</button>`).join(' ')]];
+    }
+  });
+})();

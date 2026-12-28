@@ -6,7 +6,7 @@
 
   // 손상됐거나 지금 게임에 없는 병과와 유물이 들어 있으면 쓰지 않는다.
   const usable = d => !!d && d.v === FT.Save.VERSION && d.run.stage >= 1 && d.run.stage <= FT.LAST_STAGE &&
-    d.run.party.some(m => m.type === 'hero') && d.run.party.every(m => FT.UNIT_TYPES[m.type] && m.hp > 0) &&
+    d.run.party.some(m => FT.isHero(m.type)) && d.run.party.every(m => FT.UNIT_TYPES[m.type] && m.hp > 0) &&
     [...d.run.relics, ...d.run.pool.relics].every(id => FT.RELICS[id]) && d.run.skills.every(id => FT.SKILLS[id]) &&
     d.run.pool.units.every(t => FT.UNIT_TYPES[t]) && !!FT.PARTIES[d.run.partyId];
 

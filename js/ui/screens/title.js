@@ -22,10 +22,13 @@
     return `기본 체력 ${t.hp} · 공격력 ${t.atk} · 방어력 ${t.armor}`;
   }
 
+  // 부대의 영웅 자리에는 고른 영웅을 넣는다.
+  const withHero = (party, hero) => party.members.map(m => FT.isHero(m.type) ? { ...m, type: hero } : m);
+
   // 새 원정의 편성만 보여 준다. 이어 하던 부대의 레벨이나 강화는 합산하지 않는다.
-  function partyLines(party) {
+  function partyLines(party, hero) {
     return [1, 2].map(squad => {
-      const members = party.members.filter(m => m.squad === squad);
+      const members = withHero(party, hero).filter(m => m.squad === squad);
       const classes = members.map(m => FT.typeOf(m));
       const hp = classes.reduce((sum, t) => sum + t.hp, 0);
       const info = `${squad}군 · ${classes.map(t => t.name).join(', ')} · 체력 합계 ${hp}`;
@@ -93,9 +96,25 @@
       }
     },
 
+    // 영웅과 부대를 고르는 창과 시작 버튼 위의 표시. 영웅을 바꿀 때는 창을 연 채로 이것만 다시 그린다.
+    company(pool, party, hero) {
+      const current = FT.PARTIES[party], preview = $('party-preview'), H = FT.HEROES[hero];
+      preview.querySelector('.faces').innerHTML = withHero(current, hero).map(m => Icons.face(m.type)).join('');
+      preview.querySelector('b').textContent = `${H.name} · ${current.name}`;
+      preview.setAttribute('aria-label', `새 원정의 영웅과 부대 변경 · ${H.job} ${H.name} · ${current.name}`);
+      redraw($('title-heroes'), Object.entries(FT.HEROES).map(([id, h]) =>
+        `<button class="hero-card" data-act="hero" data-arg="${id}" data-focus="h-${id}" aria-pressed="${id === hero}">${Icons.portrait(id)}<b>${h.name}</b><span>${h.job}</span></button>`).join(''));
+      $('title-hero-info').innerHTML = `<b>${H.role}</b> ${H.desc}<br><b>스킬 ${FT.UNIT_TYPES[hero].skill.name}</b> ${H.skill}`;
+      redraw($('title-parties'), Object.entries(FT.PARTIES).map(([id, p]) => {
+        const open = pool.parties.includes(id), lock = FT.UNLOCKS.find(u => u.kind === 'party' && u.ref === id);
+        return `<button class="party" data-act="party" data-arg="${id}" data-focus="p-${id}" aria-pressed="${id === party}" ${open ? '' : 'disabled'}>
+          <span class="party-lines">${partyLines(p, hero)}</span>
+          <span><b>${p.name}</b><i>${open ? p.desc : lock.need}</i></span>${!open ? Icons.mark('lock') : party === id ? Icons.mark('check') : Icons.mark('next')}</button>`;
+      }).join(''));
+    },
+
     // saved: 저장된 판 { run, battle } 또는 null. dropping이면 그 판을 버리겠냐고 한 번 더 묻는 중이다.
-    title(meta, party, saved, dropping, note) {
-      const pool = meta.pool();
+    title(meta, party, hero, saved, dropping, note) {
       $('title-saved').hidden = !saved;
       if (saved) {
         const { run: r, battle } = saved;
@@ -103,7 +122,7 @@
         const training = !battle && r.phase === 'camp' && FT.Game.savedTraining?.(r);
         const roster = training ? `1군 ${squadSize(r, 1)}·2군 ${squadSize(r, 2)}`
           : `${r.party.length}명${battle ? ' 출전' : ''}`;
-        const party = `${FT.PARTIES[r.partyId].name} ${roster}`;
+        const party = `${FT.HEROES[r.heroId].name} · ${FT.PARTIES[r.partyId].name} ${roster}`;
         $('saved-where').textContent = `스테이지 ${r.stage}/${FT.LAST_STAGE} · ${resumeStep(r, battle, training)}`;
         $('saved-what').textContent = training ? `${party} · 유물${r.relics.length} · 금화${r.gold}`
           : `${party} · 유물 ${r.relics.length}개 · 금화 ${r.gold}`;
@@ -112,16 +131,9 @@
       showStart(saved, dropping);
       $('title-note').hidden = !note;
       $('title-note').textContent = note;
-      const current = FT.PARTIES[party], preview = $('party-preview');
-      preview.querySelector('.faces').innerHTML = current.members.map(m => Icons.face(m.type)).join('');
-      preview.querySelector('b').textContent = current.name;
-      preview.setAttribute('aria-label', `새 원정 부대 변경 · ${current.name}`);
-      redraw($('title-parties'), Object.entries(FT.PARTIES).map(([id, p]) => {
-        const open = pool.parties.includes(id), lock = FT.UNLOCKS.find(u => u.kind === 'party' && u.ref === id);
-        return `<button class="party" data-act="party" data-arg="${id}" data-focus="p-${id}" aria-pressed="${id === party}" ${open ? '' : 'disabled'}>
-          <span class="party-lines">${partyLines(p)}</span>
-          <span><b>${p.name}</b><i>${open ? p.desc : lock.need}</i></span>${!open ? Icons.mark('lock') : party === id ? Icons.mark('check') : Icons.mark('next')}</button>`;
-      }).join(''));
+      this.company(meta.pool(), party, hero);
+      const chapters = FT.Tales.list();
+      $('title-story-count').textContent = `${chapters.filter(c => c.open).length} / ${chapters.length}`;
       // 작은 화면에서는 타이틀의 해금 수가 숨겨지므로 도감 제목에도 같은 값을 표시한다.
       const total = `${meta.done.length} / ${FT.UNLOCKS.length}`;
       $('title-unlock-count').textContent = total;

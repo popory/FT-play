@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/command.css">
   <link rel="stylesheet" href="css/career.css">
   <link rel="stylesheet" href="css/pixel-theme.css">
+  <link rel="stylesheet" href="css/story.css">
   <link rel="stylesheet" href="css/touch.css">
 </head>
 <body class="modal">
@@ -99,12 +100,15 @@
     </div>
     <nav aria-label="게임 메뉴">
       <button aria-haspopup="dialog" aria-controls="guide"><i data-icon="book"></i>조작법</button>
+      <button id="open-story" aria-haspopup="dialog" data-act="story" data-arg=""><i data-icon="quill"></i>이야기 <i id="title-story-count"></i></button>
       <button aria-haspopup="dialog" aria-controls="collection"><i data-icon="crest"></i>해금 도감 <i id="title-unlock-count"></i></button>
       <button aria-haspopup="dialog" aria-controls="options"><i data-icon="gear"></i>설정</button>
     </nav>
     <dialog id="company" class="sheet" aria-labelledby="company-heading">
       <button class="close" aria-label="닫기" data-icon="close"></button>
-      <h1 id="company-heading">시작 부대</h1>
+      <h1 id="company-heading">영웅과 부대</h1>
+      <div id="title-heroes" role="group" aria-label="이끌 영웅"></div>
+      <p id="title-hero-info" aria-live="polite"></p>
       <div id="title-parties"></div>
       <div class="foot-row">
         <label for="seed">원정 시드</label><input id="seed" inputmode="numeric" maxlength="10" placeholder="무작위" autocomplete="off">
@@ -123,13 +127,13 @@
     <dialog id="guide" class="sheet" aria-labelledby="guide-heading">
       <button class="close" aria-label="닫기" data-icon="close"></button>
       <h1 id="guide-heading">조작법과 전투 요령</h1>
-        <p>전투에서 이기면 보상을 고르고 부대를 정비합니다. 쓰러진 병사는 돌아오지 않고, 로웬이 쓰러지면 처음부터 다시 시작합니다.</p>
-        <p class="touch-help"><b>휴대폰</b> 가고 싶은 곳을 누르면 그곳으로 걸어가고, 적을 누르면 쫓아가 싸웁니다. 누르고 있으면 손가락을 따라갑니다. 피할 쪽을 빠르게 두 번 누르면 구릅니다. 공격과 회전베기는 스스로 씁니다. 조작할 아군은 아래의 병사 이름을 눌러 바꿉니다.</p>
+        <p>전투에서 이기면 보상을 고르고 부대를 정비합니다. 쓰러진 병사는 돌아오지 않고, 영웅이 쓰러지면 처음부터 다시 시작합니다.</p>
+        <p class="touch-help"><b>휴대폰</b> 가고 싶은 곳을 누르면 그곳으로 걸어가고, 적을 누르면 쫓아가 싸웁니다. 누르고 있으면 손가락을 따라갑니다. 피할 쪽을 빠르게 두 번 누르면 구릅니다. 공격과 영웅 스킬은 스스로 씁니다. 조작할 아군은 아래의 병사 이름을 눌러 바꿉니다.</p>
         <dl class="keys">
           <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>이동 (방향키 또는 전장 왼쪽 클릭)</dd>
           <dt><kbd>Space</kbd></dt><dd>공격, 누르고 있으면 연속 공격</dd>
           <dt><kbd>C</kbd></dt><dd>영웅 구르기: 구르는 동안은 맞지 않고, 적 사이로 빠져나갑니다</dd>
-          <dt><kbd>E</kbd></dt><dd>영웅 스킬 회전베기: 맞은 적의 공격을 끊습니다</dd>
+          <dt><kbd>E</kbd></dt><dd>영웅 스킬: 영웅마다 다르며, 맞은 적의 공격을 끊습니다</dd>
           <dt><kbd>Tab</kbd></dt><dd>조작할 아군 바꾸기</dd>
           <dt><kbd>Q</kbd></dt><dd>명령 대상 바꾸기: 1군, 2군, 전체</dd>
           <dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></dt><dd>돌격, 집결, 사수, 후퇴</dd>
@@ -147,7 +151,7 @@
           <li>사수 중 제자리를 지키면 정면 피해가 20% 감소합니다. 후퇴 시 3초간 피해가 25% 감소합니다 (재사용 10초).</li>
           <li>영웅의 길은 4번째와 7번째 전장에서 강화됩니다. 병사는 두 번 생환하면 특성을 얻고 네 번 생환하면 정예가 됩니다.</li>
           <li>부대에 “지침”이 뜨면 R로 교대하세요. 후방에서 다 쉬고 돌아온 병사는 “기세”가 올라 8초 동안 강해집니다.</li>
-          <li>적이 휘두르는 순간에 구르면 다음 베기가 2배로 들어갑니다. 영웅이 적을 쓰러뜨리면 회전베기도 1초씩 빨리 돌아옵니다.</li>
+          <li>적이 휘두르는 순간에 구르면 다음 공격이 2배로 들어갑니다. 영웅이 적을 쓰러뜨리면 스킬도 1초씩 빨리 돌아옵니다.</li>
           <li>적을 쓰러뜨리면 소환 슬롯이 찹니다. 가로나 대각선으로 한 줄이 맞으면 셋, 두 대각선이 다 맞으면 다섯, 맞은 줄이 없으면 가운데 칸 하나를 받습니다. ▲가 붙은 그림은 그 병과의 업그레이드입니다.</li>
           <li>적의 옆과 뒤를 치면 피해가 1.5배입니다.</li>
           <li>적 3명에게 둘러싸이면 방어력이 절반이 됩니다. 적도 마찬가지입니다.</li>
@@ -257,17 +261,33 @@
     </div>
   </div>
 
+  <dialog id="story" class="sheet" aria-labelledby="story-heading">
+    <button class="close" aria-label="닫기" data-icon="close"></button>
+    <h1 id="story-heading"></h1>
+    <p id="story-sub"></p>
+    <div id="story-body" tabindex="0"></div>
+    <div id="story-pages"></div>
+  </dialog>
+
   <!-- 불러오는 순서대로 적는다. 계산에 쓰는 파일(js/data, js/core/util.js, js/sim)을 더하면 dev/sim.html에도 적는다. -->
   <script src="js/data/config.js"></script>
   <script src="js/data/units.js"></script>
+  <script src="js/data/heroes.js"></script>
   <script src="js/data/relics.js"></script>
   <script src="js/data/upgrades.js"></script>
   <script src="js/data/unlocks.js"></script>
   <script src="js/data/stages.js"></script>
   <script src="js/data/sounds.js"></script>
+  <script src="js/story/world.js"></script>
+  <script src="js/story/hero.js"></script>
+  <script src="js/story/flame.js"></script>
+  <script src="js/story/ranger.js"></script>
+  <script src="js/story/paladin.js"></script>
+  <script src="js/story/assassin.js"></script>
   <script src="js/core/util.js"></script>
   <script src="js/core/meta.js"></script>
   <script src="js/core/save.js"></script>
+  <script src="js/core/tales.js"></script>
 
   <script src="js/sim/map.js"></script>
   <script src="js/sim/mapgen.js"></script>
@@ -319,6 +339,7 @@
   <script src="js/ui/renderer/units.js"></script>
   <script src="js/ui/renderer/status.js"></script>
   <script src="js/ui/renderer/effects.js"></script>
+  <script src="js/ui/renderer/skills.js"></script>
   <script src="js/ui/renderer/events.js"></script>
   <script src="js/ui/renderer/guide.js"></script>
   <script src="js/ui/renderer/walk.js"></script>
@@ -327,6 +348,7 @@
   <script src="js/ui/screens.js"></script>
   <script src="js/ui/screens/career.js"></script>
   <script src="js/ui/screens/title.js"></script>
+  <script src="js/ui/screens/story.js"></script>
   <script src="js/ui/screens/settings.js"></script>
   <script src="js/ui/screens/brief.js"></script>
   <script src="js/ui/screens/result.js"></script>

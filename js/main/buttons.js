@@ -47,7 +47,7 @@
     'leave-battle'() { if (G.mode === 'paused') { G.persist(); G.newRun(null); G.enterTitle(); } }
   };
 
-  // 카드와 목록의 버튼(data-act). in은 이 버튼이 통하는 화면이고, do는 data-arg를 받는다.
+  // 카드와 목록의 버튼(data-act). in은 이 버튼이 통하는 화면(여럿이면 배열)이고, do는 data-arg를 받는다.
   const ACTS = {
     path: { in: 'brief', do(id) {
       if (G.run.stage !== 1 || !Object.hasOwn(FT.PATHS, id)) return;
@@ -55,6 +55,14 @@
       FT.Screens.showPath(G.run);
     } },
     party: { in: 'title', do(id) { G.party = id; G.newRun(G.run.seed); G.showTitle(); } },
+    // 부대까지 이어서 고를 수 있게 창을 닫지 않는다.
+    hero: { in: 'title', do(id) { G.hero = id; G.newRun(G.run.seed); FT.Screens.company(FT.Meta.pool(), G.party, G.hero); } },
+    // 이야기 창. 장의 id가 비어 있으면 목차를 연다.
+    story: { in: ['title', 'result', 'over'], do(id) {
+      if (G.mode === 'title' && G.dropping) { G.dropping = false; G.showTitle(); }
+      if (id) FT.Tales.mark(id);
+      FT.Screens.story(id);
+    } },
     pick: { in: 'reward', do(arg) {
       const i = Number(arg);
       if (G.picked.includes(i)) G.picked = G.picked.filter(k => k !== i);
@@ -75,7 +83,7 @@
     // 카드는 화면을 다시 그려도 되도록 문서에서 한 번에 받는다.
     document.addEventListener('click', e => {
       const b = e.target.closest('[data-act]'), act = b && ACTS[b.dataset.act];
-      if (!act || b.disabled || act.in !== G.mode) return;
+      if (!act || b.disabled || ![].concat(act.in).includes(G.mode)) return;
       act.do(b.dataset.arg);
       G.persist();
     });

@@ -429,7 +429,7 @@
   }
 
   // 효과 종류별 그리기. p는 0에서 1까지 지나간 정도, r은 렌더러다. 투명도는 1 - p²으로 맞춰진 채 넘어온다.
-  const DRAW = {
+  const DRAW = FT.DrawFx = {
     num(ctx, f, p, r) {
       const color = f.color || (f.team === 'ally' ? '#ff9989' : f.flank ? '#ffda86' : f.important ? '#fff5d2' : '#f2efdf');
       if (f.team && !f.important && !f.flank) ctx.globalAlpha *= 0.78;

@@ -11,7 +11,7 @@
     loyal: { name: '철벽', desc: '방어력 +2' },
     cautious: { name: '기민', desc: '이동 속도 +10%' }
   };
-  FT.service = m => m && m.type !== 'hero' ? m.battles || 0 : 0;
+  FT.service = m => m && !FT.isHero(m.type) ? m.battles || 0 : 0;
   FT.veteranType = (base, m) => {
     if (FT.service(m) < 2) return base;
     const t = { ...base };
@@ -46,7 +46,7 @@
           kills: u.kills, total: (m?.kills || 0) + u.kills, battles, promotion, dead: u.dead };
       });
       const score = m => m.damage + m.healed + m.kills * 30;
-      const mvp = roster.filter(m => m.type !== 'hero' && score(m) > 0).sort((a, c) => score(c) - score(a))[0];
+      const mvp = roster.filter(m => !FT.isHero(m.type) && score(m) > 0).sort((a, c) => score(c) - score(a))[0];
       const { dodges, counters, rotations, bestChain } = b.stats;
       return { roster, mvp: mvp?.name, dodges, counters, rotations, bestChain,
         damage: Math.round(b.allies.reduce((sum, u) => sum + u.damage, 0)) };

@@ -126,8 +126,29 @@
     return `${skill.desc}<span class="skill-link">1명&nbsp;최대&nbsp;+${heal(1)} · 3명&nbsp;최대&nbsp;+${heal(3)}</span>`;
   }
 
+  // 실제 수령 순서로 남는 강화만 반영한다. 사용 피로는 함성으로 회복하기 전에 더하는 값이다.
+  function bannerPreview(run, keep) {
+    const hero = FT.UNIT_TYPES.hero, flag = FT.RELICS.banner;
+    const has = id => run.skills.includes(id) || run.relics.includes(id) || keep.some(i => run.reward.cards[i].id === id);
+    const skill = has('quick') ? FT.SKILLS.quick.change : hero.skill;
+    const row = (name, path, cost) => {
+      const before = cost * (hero.stamina || 1);
+      const icon = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" shape-rendering="crispEdges" style="vertical-align:middle">
+        <path fill="#98dcf4" d="${path}"/>
+      </svg>`;
+      return `${icon} ${name} +${before}&nbsp;→&nbsp;+${before * flag.tire}`;
+    };
+    const spin = row('회전베기', 'M4 1h6v1h2v2h1v5h-1v2h-2v1H7v-2h3V8h1V5h-1V4H8V3H4v1H2V2h2zM1 6h4v2h2v2H5v3H3v-3H1z', skill.fatigue);
+    const roll = row('구르기', 'M5 1h5v1h2v2h1v5h-1v2h-2v1H5v-1H3V9H2V5h2v4h2v1h3V9h2V5h-1V4H6v1h3v3H6V7H5V5H4V2h1z', hero.roll.fatigue);
+    const wolf = has('wolf') ? '<br>늑대 발동 시 둘 다 +0' : '';
+    return `영웅과 ${flag.radius}px 미만 아군<br>피로 누적 ${Math.round((1 - flag.tire) * 100)}% 감소` +
+      `<span class="skill-link">${spin}<br>${roll}${wolf}</span>`;
+  }
+
+
   // 두 유물의 공격력은 곱한다. 교체로 빠질 카드와 실제로 받는 카드를 구분한다.
   function formationRelicText(run, id, keep, on) {
+    if (id === 'banner') return bannerPreview(run, keep);
     if (id !== 'wolf' && id !== 'laststand') return '';
     const { wolf, laststand } = FT.RELICS;
     const { surroundCount, surroundArmorMult } = FT.CONFIG.combat;

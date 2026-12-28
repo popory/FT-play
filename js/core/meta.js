@@ -3,6 +3,19 @@
   const KEY = 'nanjeon.meta';
   const EMPTY = { runs: 0, wins: 0, best: 0, kills: 0, fallen: 0, annihilate: 0, slay: 0, defend: 0, breakthrough: 0 };
 
+  // 진행 중인 원정은 기록을 바꾸지 않고 계산한다. 판 수와 완주 횟수는 종료할 때만 더한다.
+  function battleTotals(stats, history) {
+    const totals = { ...stats };
+    let wins = 0;
+    for (const h of history) {
+      totals.kills += h.kills;
+      totals.fallen += h.fallen.length;
+      if (h.won) { wins++; totals[h.goal]++; }
+    }
+    totals.best = Math.max(totals.best, wins);
+    return totals;
+  }
+
   const Meta = FT.Meta = {
     stats: { ...EMPTY },
     done: [],
@@ -19,14 +32,18 @@
       try { localStorage.setItem(KEY, JSON.stringify({ stats: this.stats, done: this.done })); } catch (e) { this.saved = false; }
     },
 
+    // 직전 전투까지 충족한 조건은 이어하기나 다음 승리 때 다시 알리지 않는다.
+    reached(history) {
+      const before = battleTotals(this.stats, history.slice(0, -1));
+      const after = battleTotals(this.stats, history);
+      return FT.UNLOCKS.filter(u => !this.done.includes(u.id) && before[u.stat] < u.at && after[u.stat] >= u.at);
+    },
+
     // 끝난 런을 더하고, 새로 해금한 것을 돌려준다.
     record(run) {
-      const S = this.stats, won = run.history.filter(h => h.won);
+      const S = Object.assign(this.stats, battleTotals(this.stats, run.history));
       S.runs++;
       if (run.status === 'won') S.wins++;
-      S.best = Math.max(S.best, won.length);
-      for (const h of run.history) { S.kills += h.kills; S.fallen += h.fallen.length; }
-      for (const h of won) S[h.goal]++;
       const fresh = FT.UNLOCKS.filter(u => !this.done.includes(u.id) && S[u.stat] >= u.at);
       this.done.push(...fresh.map(u => u.id));
       this.save();

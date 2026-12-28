@@ -331,6 +331,11 @@
     return details.map(text => text.replaceAll(' ', '\u00a0'));
   }
 
+  function unlockName(u) {
+    const table = u.kind === 'unit' ? FT.UNIT_TYPES : u.kind === 'party' ? FT.PARTIES : FT.RELICS;
+    return `${FT.UNLOCK_KINDS[u.kind]} ${table[u.ref].name}`;
+  }
+
   // 새 해금이 없는 판에서는 도감의 달성률이 가장 높은 목표 하나만 보여 준다.
   function showUnlocks(fresh) {
     const box = $('over-unlocks');
@@ -347,9 +352,8 @@
     if (box.hidden) { box.replaceChildren(); return; }
     const heading = next ? '다음 해금 목표' : '새로 해금했습니다';
     box.innerHTML = `<h2>${heading}</h2>` + (next ? [next] : fresh).map(u => {
-      const o = (u.kind === 'unit' ? FT.UNIT_TYPES : u.kind === 'party' ? FT.PARTIES : FT.RELICS)[u.ref];
       const art = u.kind === 'unit' ? Icons.portrait(u.ref) : u.kind === 'relic' ? Icons.img(u.ref) : Icons.portrait(FT.PARTIES[u.ref].members[1].type);
-      const name = `${FT.UNLOCK_KINDS[u.kind]} ${o.name}`;
+      const name = unlockName(u);
       if (!next) return `<div class="fresh">${art}<span><b>${name}</b><i>${u.need}</i></span></div>`;
       const now = FT.clamp(stats[u.stat], 0, u.at);
       const label = u.stat === 'best' ? '최고 기록' : '누적';
@@ -368,13 +372,17 @@
       const after = pct(run.party.reduce((sum, m) => sum + m.hp / run.typeOf(m).hp, 0) / run.party.length);
       const R = FT.CONFIG.run;
       $('result-stage').textContent = `스테이지 ${record.stage} / ${FT.LAST_STAGE}`;
+      // 배포 직후 이전 기록 모듈이 캐시에 남아 있어도 승리 화면은 그대로 연다.
+      const reached = FT.Game.testing ? [] : FT.Meta.reached?.(run.history) ?? [];
+      const unlocks = reached.map(u => `<b style="display:inline-block;max-width:100%">${unlockName(u)}</b>`);
       $('result-rows').innerHTML = rows([
         ['전사', record.fallen.length ? `${record.fallen.length}명 (${record.fallen.join(', ')})` : '없음'],
         ['쓰러뜨린 적', `${record.kills} / ${b.enemyTotal}명`],
         ['전투 시간', FT.clockText(record.time)],
         ['생존자 평균 체력', before === after ? after : `${before} → ${after}`],
         ...(record.called ? [['지원병', `${record.called}명을 부름 <span>부대에는 남지 않습니다</span>`]] : []),
-        ['얻은 금화', `${record.gold} (모두 ${run.gold})`]
+        ['얻은 금화', `${record.gold} (모두 ${run.gold})`],
+        ...(unlocks.length ? [['원정 종료 시 해금', unlocks.join('　')]] : [])
       ]);
       const note = $('result-note'), rough = run.peril('wounds');
       note.textContent = rough ? '험로 · 승리 후 회복 없음 · 정비 휴식 효과 절반' : `승리 후 회복 한도 · 체력 +${pct(R.heal)}p · 피로 −${R.rest}`;

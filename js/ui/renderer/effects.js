@@ -288,8 +288,11 @@
   // 약초와 노래는 발동 순간의 원 안에서 판정한다. 바닥의 경계를 고정하고 빛만 따라 돌린다.
   const herbs = '#a9ec72', song = '#ff9ac0';
   const supportWave = f => f.color === herbs || f.color === song;
-  const groundEffect = f => f.kind === 'dust' || f.kind === 'blast' || (f.kind === 'wave' &&
-    (f.order || f.color === dodgeBlue || f.color === wardBlue || supportWave(f)));
+  // 큰 기술이 병사와 보스의 위험 경계를 덮지 않도록 먼저 그린다.
+  const groundKinds = new Set(['dust', 'blast', 'meteor', 'rain', 'radiance', 'cuts', 'streak']);
+  const groundSprite = f => groundKinds.has(f.kind) || (f.kind === 'wave' && (f.order || f.ground));
+  const groundEffect = f => groundSprite(f) || (f.kind === 'wave' &&
+    (f.color === dodgeBlue || f.color === wardBlue || supportWave(f)));
   const ranges = new Map();
 
   function supportRing(f) {
@@ -759,8 +762,8 @@
         if (!groundEffect(f)) continue;
         const p = (f.t + dt) / f.dur;
         if (p >= 1) continue;
-        // 발밑 먼지와 폭발 고리, 명령 파동은 위험 경계와 병사 밑에 깐다. 튀는 불씨는 앞에 남긴다.
-        if (f.kind === 'dust' || f.kind === 'blast' || f.order) {
+        // 기술 본체와 지면 효과는 뒤에, 튀는 불씨와 피해 숫자는 앞에 남긴다.
+        if (groundSprite(f)) {
           ctx.globalAlpha = 1 - p * p;
           DRAW[f.kind](ctx, f, p);
           ctx.globalAlpha = 1;

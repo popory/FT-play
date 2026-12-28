@@ -16,6 +16,53 @@
     return [Math.round(f.x + Math.cos(a) * d), Math.round(f.y + Math.sin(a) * d)];
   };
 
+  // 피해와 둔화는 첫 순간에 적용된다. 떨어지는 화살과 별개로 실제 반경에 서리를 남긴다.
+  const frostRims = new Map();
+  const crystal = [
+    '....o....',
+    '...o+o...',
+    'oo.o+o.oo',
+    'o++o+o++o',
+    '.oo+#+oo.',
+    '..o###o..',
+    '.oo+#+oo.',
+    'o++o+o++o',
+    'oo.o+o.oo',
+    '...o+o...',
+    '....o....'
+  ];
+  function frostRim(radius) {
+    const mid = Math.ceil(radius) + 6;
+    const tile = FT.Sprites.canvas(mid * 2 + 1, mid * 2 + 1), g = tile.getContext('2d');
+    const dot = (x, y, w, h, color) => {
+      g.fillStyle = color;
+      g.fillRect(x, y, w, h);
+    };
+    // 네 방향의 얼음 결정 사이에 끊어진 호를 찍어 붉은 공격 예고와 구별한다.
+    const count = Math.round(radius / 12) * 4;
+    for (let i = 0; i < count; i++) {
+      const a = i * 2 * Math.PI / count;
+      const x = mid + Math.round(radius * Math.cos(a)), y = mid + Math.round(radius * Math.sin(a));
+      if (i % (count / 4) === 0) {
+        const colors = { o: '#406589', '+': '#a9e2ff', '#': '#f4ffff' };
+        crystal.forEach((row, dy) => {
+          for (let dx = 0; dx < row.length; dx++) {
+            if (row[dx] !== '.') dot(x + dx - 4, y + dy - 5, 1, 1, colors[row[dx]]);
+          }
+        });
+        continue;
+      }
+      for (let j = -4; j <= 4; j++) {
+        const t = a + j / radius;
+        const px = mid + Math.round(radius * Math.cos(t)), py = mid + Math.round(radius * Math.sin(t));
+        dot(px, py + 1, 2, 2, '#436786');
+        dot(px, py, 2, 1, Math.abs(j) < 2 ? '#e0fcff' : '#8accec');
+      }
+    }
+    frostRims.set(radius, tile);
+    return tile;
+  }
+
   FT.extend(FT.DrawFx, {
     // 하늘에서 비스듬히 내리꽂힌 불꼬리. 위쪽부터 사라진다.
     meteor(ctx, f, p) {
@@ -26,6 +73,8 @@
     },
     // 범위를 채우며 차례로 꽂히는 화살. 꽂힌 자리에는 서리 자국이 남는다.
     rain(ctx, f, p) {
+      const rim = frostRims.get(f.r) || frostRim(f.r), mid = (rim.width - 1) / 2;
+      ctx.drawImage(rim, Math.round(f.x) - mid, Math.round(f.y) - mid);
       const n = 22;
       for (let i = 0; i < n; i++) {
         const [x, y] = spot(f, i, n), t = p * 1.7 - (i % 7) * 0.1;
@@ -85,7 +134,7 @@
       r.shake = 4;
     },
     paladin(r, e) {
-      r.addFx('wave', 0.45, { x: e.x, y: e.y, r: e.radius, color: '#ffdf8c' });
+      r.addFx('wave', 0.45, { x: e.x, y: e.y, r: e.radius, color: '#ffdf8c', ground: true });
       r.addFx('radiance', 0.6, { x: e.x, y: e.y + 4, r: e.radius });
       r.shake = 5;
     },

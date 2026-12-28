@@ -1,5 +1,42 @@
 // 맵 바닥을 한 번만 그려 두고 재사용한다. 나무와 바위는 유닛과 앞뒤가 겹치므로 따로 돌려준다.
 (function () {
+  // 언덕 위의 길은 줄눈을 엇갈리게 놓고 돌의 윗면에 빛과 작은 이끼를 찍는다.
+  function paving(g) {
+    const img = FT.Sprites.canvas(64, 32), p = img.getContext('2d');
+    const stone = ['#c6ad76', '#cfb880', '#bfa671', '#c6b580'];
+    const rows = [[18, 13, 20, 13], [10, 17, 12, 16, 9], [14, 19, 15, 16], [8, 15, 18, 12, 11]];
+    p.fillStyle = '#8e7951';
+    p.fillRect(0, 0, img.width, img.height);
+    rows.forEach((widths, row) => {
+      let x = row % 2 ? -5 : 0;
+      const y = row * 8;
+      widths.forEach((w, i) => {
+        // 양쪽 가장자리에 걸친 돌은 반대편에도 이어 그린다.
+        for (const a of x < 0 ? [x, x + img.width] : [x]) {
+          p.fillStyle = '#a28b5e';
+          p.fillRect(a + 1, y, w - 1, 7);
+          p.fillStyle = stone[(i + row * 3) % stone.length];
+          p.fillRect(a + 1, y + 1, w - 2, 5);
+          p.fillRect(a + 2, y, w - 4, 7);
+          p.fillStyle = '#e7d598';
+          p.fillRect(a + 2, y, w - 5, 1);
+          p.fillRect(a + 1, y + 1, 1, 2);
+          if (w > 14) p.fillRect(a + 4, y + 2, 3, 1);
+          p.fillStyle = '#a68e60';
+          p.fillRect(a + w - 5, y + (w % 3) + 2, 2, 1);
+          if ((row + i) % 4 === 0) {
+            p.fillStyle = '#83914e';
+            p.fillRect(a, y + 5, 3, 3);
+            p.fillStyle = '#bdc876';
+            p.fillRect(a + 1, y + 5, 2, 1);
+          }
+        }
+        x += w;
+      });
+    });
+    return g.createPattern(img, 'repeat');
+  }
+
   const T = FT.TILE;
 
   // roads: 흙길을 이루는 점 목록들(칸 단위). mapgen.js가 실제로 지나갈 수 있는 길로 만든다.
@@ -35,7 +72,7 @@
     }
 
     // 인접한 언덕은 이어 붙이고 노출된 모서리만 둥글게 깎는다.
-    const hills = new Path2D(), groves = new Path2D();
+    const hills = new Path2D(), groves = new Path2D(), highGround = new Path2D();
     const high = (c, r) => map.at(c, r) === T.HILL;
     for (let r = 0; r < map.rows; r++) {
       for (let c = 0; c < map.cols; c++) {
@@ -45,6 +82,7 @@
           groves.ellipse(x + t / 2, y + t / 2, t * 0.75, t * 0.7, 0, 0, Math.PI * 2);
         }
         if (!high(c, r)) continue;
+        highGround.rect(x, y, t, t);
         const n = !high(c, r - 1), s = !high(c, r + 1), west = !high(c - 1, r), east = !high(c + 1, r);
         const radius = 9 + Math.floor(sceneryRng() * 7);
         hills.roundRect(x, y, t, t, [n && west ? radius : 0, n && east ? radius : 0,
@@ -66,19 +104,28 @@
       g.restore();
     }
 
-    g.lineJoin = g.lineCap = 'round';
-    for (const [w, c] of [[38, '#859351'], [34, '#af864f'], [30, patterns.road]]) { // 겹치는 곳에 경계가 생기지 않게 색깔별로 모두 그린다
-      g.strokeStyle = c; g.lineWidth = w;
-      for (const points of roads) {
-        // 칸 단위로 꺾이는 길을 부드러운 곡선으로 잇는다.
-        const p = points.filter((_, i) => i % 3 === 0 || i === points.length - 1).map(([x, y]) => [x * t, y * t]);
-        g.beginPath();
-        g.moveTo(...p[0]);
-        for (let i = 1; i < p.length - 1; i++) g.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2);
-        g.lineTo(...p[p.length - 1]);
-        g.stroke();
+    // 흙길과 돌길은 같은 곡선을 쓴다. 갈림길에서도 가장자리가 끊어지지 않도록 한 색씩 그린다.
+    const paths = roads.map(points => {
+      const p = points.filter((_, i) => i % 3 === 0 || i === points.length - 1).map(([x, y]) => [x * t, y * t]);
+      const path = new Path2D();
+      path.moveTo(...p[0]);
+      for (let i = 1; i < p.length - 1; i++) path.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2);
+      path.lineTo(...p[p.length - 1]);
+      return path;
+    });
+    function paintRoad(layers) {
+      for (const [width, color] of layers) {
+        g.strokeStyle = color; g.lineWidth = width;
+        for (const path of paths) g.stroke(path);
       }
     }
+    g.lineJoin = g.lineCap = 'round';
+    paintRoad([[38, '#859351'], [34, '#af864f'], [30, patterns.road]]);
+    // 둥글게 깎은 그림자가 아니라 사거리 보너스를 받는 칸에 맞춘다.
+    g.save();
+    g.clip(highGround);
+    paintRoad([[34, '#90834e'], [31, '#dfc880'], [28, paving(g)]]);
+    g.restore();
     const onRoad = new Set(roads.flat().map(([x, y]) => Math.floor(y) * map.cols + Math.floor(x)));
 
     const wet = (c, r) => { const v = map.at(c, r); return v === T.WATER || v === T.BRIDGE; };

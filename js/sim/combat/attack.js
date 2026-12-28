@@ -18,6 +18,11 @@
     u.cd = interval;
     u.facing = angle;
     u.swing = { t: 0, windup, dur: windup + 0.16, angle, target, done: false };
+    // 조작 병사의 칼바람만 준비 동작에서 시작한다. 빗나가거나 취소되면 충격음은 나지 않는다.
+    if (u === b.controlled && !u.type.ranged && !u.type.support) {
+      u.swing.sounded = true;
+      b.emit({ type: 'windup', x: u.x, y: u.y, angle, thrust: u.type.weapon === 'spear', wide: !!u.type.cleave, weapon: u.type.weapon, mine: true });
+    }
   };
 
   Combat.updateSwing = function (b, u, dt) {
@@ -34,7 +39,7 @@
   function strike(b, u, s) {
     let target = s.target;
     if (!target || target.dead) target = Combat.findInFront(b, u, s.angle, 8);
-    b.emit({ type: 'slash', x: u.x, y: u.y, angle: s.angle, range: u.type.range, team: u.team, thrust: u.type.weapon === 'spear', wide: u.type.cleave && u.type.cleave.arc * DEG });
+    b.emit({ type: 'slash', sounded: s.sounded, x: u.x, y: u.y, angle: s.angle, range: u.type.range, team: u.team, thrust: u.type.weapon === 'spear', wide: u.type.cleave && u.type.cleave.arc * DEG, weapon: u.type.weapon, mine: u === b.controlled });
     if (!target || FT.dist(u, target) > Combat.reach(u, target) + 10) {
       Combat.addFatigue(u, 1);
       return;

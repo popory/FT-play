@@ -15,7 +15,7 @@
       angle += (b.rng() - 0.5) * 7 * DEG;
     }
     Combat.addFatigue(u, C.fatigue.perAttack);
-    b.emit({ type: 'shoot', x: u.x, y: u.y, fire: !!u.type.blast });
+    b.emit({ type: 'shoot', x: u.x, y: u.y, fire: !!u.type.blast, mine: u === b.controlled });
     b.projectiles.push({
       x: u.x + Math.cos(angle) * 10, y: u.y + Math.sin(angle) * 10,
       px: u.x, py: u.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,

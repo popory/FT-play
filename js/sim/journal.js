@@ -50,8 +50,11 @@
       const aim = this.rollAim;
       const ready = aim && controlled === aim.unit && !controlled.roll &&
         controlled.stun <= dt && controlled.rollCd <= dt;
-      // 짧은 이동은 한 틱만 적용한다. 현재 누른 방향과 구르기 예약이 우선이다.
-      const tap = input.roll ? (ready ? aim : null) : this.moveTap;
+      // 전투에서 대기 시간을 한 틱 줄인 뒤 예약 가능 여부를 본다.
+      // 병사이거나 예약하기 이른 경우에는 C를 함께 눌러도 짧은 이동을 살린다.
+      const roll = controlled.type.roll;
+      const pending = input.roll && roll && (controlled.roll || controlled.rollCd - dt <= roll.buffer);
+      const tap = pending ? (ready ? aim : null) : this.moveTap;
       this.moveTap = null;
       const useTap = tap && !input.mx && !input.my;
       if (useTap) { input.mx = tap.mx; input.my = tap.my; }

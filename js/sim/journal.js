@@ -96,10 +96,16 @@
     guide(on) { if (this.b.guided !== on) { this.note(GUIDE, on ? 1 : 0); this.b.setGuided(on); } }
     walk(x, y) {
       const { map } = this.b, v = Math.round(FT.clamp(y, 0, map.height)) * WIDE + Math.round(FT.clamp(x, 0, map.width));
+      // 먼저 눌렀다 뗀 방향으로 새 목적지를 취소하지 않는다. 계속 누른 키는 그대로 우선한다.
+      this.moveTap = null;
       this.note(WALK, v);
       this.apply(WALK, v); // 되살릴 때와 똑같이 반올림한 자리로 보낸다
     }
-    chase(u) { this.note(CHASE, u.id); this.b.chase(u); }
+    chase(u) {
+      this.moveTap = null;
+      this.note(CHASE, u.id);
+      this.b.chase(u);
+    }
     cycleControl(dir) { this.switch(() => this.b.cycleControl(dir)); }
     switch(act) {
       const before = this.b.controlled;

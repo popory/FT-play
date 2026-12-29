@@ -63,6 +63,47 @@
     return tile;
   }
 
+  // 녹스가 착지한 순간의 피해 범위. 네 개의 짧은 칼날과 휘어진 잔광만 남겨 위험 예고와 구분한다.
+  const shadowRims = new Map();
+  function shadowRim(radius) {
+    const mid = Math.ceil(radius) + 2;
+    const tile = FT.Sprites.canvas(mid * 2 + 1, mid * 2 + 1), g = tile.getContext('2d');
+    const colors = ['#493962', '#9273bd', '#c9aff1', '#f5eaff'];
+    const tip = [
+      '   000   ',
+      ' 00133200',
+      '011232110',
+      ' 0023200 ',
+      '   030   ',
+      '   020   ',
+      '    0    '
+    ];
+    for (let side = 0; side < 4; side++) {
+      g.setTransform(1, 0, 0, 1, mid + 0.5, mid + 0.5);
+      g.rotate(side * Math.PI / 2);
+      g.translate(-0.5, -0.5);
+      // 긴 호는 한쪽으로 가늘어지고 다음 칼날과의 사이에는 여백을 둔다.
+      for (let i = -12; i <= 44; i++) {
+        if ((i > 27 && i < 32) || (i > 38 && i < 43)) continue;
+        const a = i / radius;
+        const x = Math.round(radius * Math.sin(a)), y = -Math.round(radius * Math.cos(a));
+        g.fillStyle = colors[0];
+        g.fillRect(x, y, 2, i < 22 ? 3 : 2);
+        g.fillStyle = colors[i < 10 ? 2 : 1];
+        g.fillRect(x, y, 2, i < 10 ? 2 : 1);
+      }
+      tip.forEach((row, dy) => {
+        for (let dx = 0; dx < row.length; dx++) {
+          if (row[dx] === ' ') continue;
+          g.fillStyle = colors[row[dx]];
+          g.fillRect(dx - 4, dy - radius - 1, 1, 1);
+        }
+      });
+    }
+    shadowRims.set(radius, tile);
+    return tile;
+  }
+
   FT.extend(FT.DrawFx, {
     // 하늘에서 비스듬히 내리꽂힌 불꼬리. 위쪽부터 사라진다.
     meteor(ctx, f, p) {
@@ -102,12 +143,16 @@
     },
     // 엇갈려 지나가는 칼자국 여섯
     cuts(ctx, f, p) {
+      const rim = shadowRims.get(f.r) || shadowRim(f.r), mid = (rim.width - 1) / 2;
+      ctx.drawImage(rim, Math.round(f.x) - mid, Math.round(f.y) - mid);
+      // 중심에서 비켜난 칼자국은 반지름 대신 원 안의 현 길이에 맞춘다.
+      const offset = f.r * 0.2, limit = Math.sqrt(f.r * f.r - offset * offset) - 2;
       for (let i = 0; i < 6; i++) {
         const t = p * 2 - i * 0.16;
         if (t < 0 || t > 1.2) continue;
-        const a = i * 1.9 + 0.4, reach = f.r * (0.72 + (i % 3) * 0.14), head = Math.min(1, t * 2.2) * 2 - 1, tail = Math.max(0, t - 0.35) * 2.2 - 1;
+        const a = i * 1.9 + 0.4, reach = limit * (0.72 + (i % 3) * 0.14), head = Math.min(1, t * 2.2) * 2 - 1, tail = Math.max(0, t - 0.35) * 2.2 - 1;
         if (tail >= head) continue;
-        const cx = f.x + Math.cos(a + 1.57) * f.r * 0.2, cy = f.y + Math.sin(a + 1.57) * f.r * 0.2, x = Math.cos(a) * reach, y = Math.sin(a) * reach;
+        const cx = f.x - Math.sin(a) * offset, cy = f.y + Math.cos(a) * offset, x = Math.cos(a) * reach, y = Math.sin(a) * reach;
         blade(ctx, cx + x * tail, cy + y * tail, cx + x * head, cy + y * head, 7, '#6b4bb0');
         blade(ctx, cx + x * tail, cy + y * tail, cx + x * head, cy + y * head, 3, '#efe4ff');
       }
@@ -139,7 +184,7 @@
       r.shake = 5;
     },
     assassin(r, e) {
-      r.addFx('cuts', 0.42, { x: e.x, y: e.y - 6, r: e.radius });
+      r.addFx('cuts', 0.42, { x: e.x, y: e.y, r: e.radius });
       r.shake = 4;
     }
   };

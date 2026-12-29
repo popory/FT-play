@@ -25,14 +25,19 @@ FT.TIERS = {
 
 // 악조건: 어려운 곳을 고른 대가. 부대의 상태에 따라 무엇이 아픈지가 달라져야 고르는 재미가 있다.
 // when: fight(싸우는 동안) | after(이긴 뒤), except: 뜻이 없어서 붙지 않는 승리 조건
+// range는 아군 원거리 공격의 사거리 배율, tire는 아군의 피로가 쌓이는 배율이다(sim/perils.js).
 FT.PERILS = {
   ambush: { name: '매복',   when: 'fight', loss: 0.25, desc: '모두 체력의 1/4을 잃고 시작' },
   elite:  { name: '정예병', when: 'fight', captains: 1, desc: '약탈대장이 1명 더 있음' },
   rush:   { name: '총공세', when: 'fight', pace: 0.8, except: ['breakthrough'], desc: '적이 쉴 틈 없이 몰려옴' },
   cutoff: { name: '고립',   when: 'fight', desc: '소환 슬롯을 쓸 수 없음' },
+  wind:   { name: '맞바람', when: 'fight', range: 0.7, desc: '아군의 활과 마법 사거리가 30% 짧아짐' },
+  heat:   { name: '폭염',   when: 'fight', tire: 1.3, desc: '아군의 피로가 30% 빨리 쌓임' },
   wounds: { name: '험로',   when: 'after', night: 0.5, desc: '이겨도 회복 없음, 휴식은 절반' },
   barren: { name: '폐허',   when: 'after', desc: '다음 정비에 용병이 없음' }
 };
+// 악조건의 목록을 저장하지 않던 때의 원정에 나오는 것들. 하던 원정의 후보가 바뀌지 않게 하는 값이므로 늘리지 않는다.
+FT.FIRST_PERILS = ['ambush', 'elite', 'rush', 'cutoff', 'wounds', 'barren'];
 
 // 적 부대의 색깔. mix의 비율에 곱한다. 그 스테이지에 없는 병과가 주력인 부대는 나오지 않는다.
 FT.THEMES = {

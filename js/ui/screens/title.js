@@ -143,8 +143,10 @@
       $('title-note').hidden = !note;
       $('title-note').textContent = note;
       this.company(meta.pool(), party, hero);
-      const chapters = FT.Tales.list();
-      $('title-story-count').textContent = `${chapters.filter(c => c.open).length} / ${chapters.length}`;
+      // 본편의 장면과 소설의 장을 함께 센다. 장면은 어느 영웅으로든 한 번 열었으면 센다.
+      const chapters = FT.Tales.list(), { scenes } = FT.SAGA;
+      const open = chapters.filter(c => c.open).length + scenes.filter(s => FT.Saga.openAny(s.id)).length;
+      $('title-story-count').textContent = `${open} / ${chapters.length + scenes.length}`;
       // 작은 화면에서는 타이틀의 해금 수가 숨겨지므로 도감 제목에도 같은 값을 표시한다.
       const total = `${meta.done.length} / ${FT.UNLOCKS.length}`;
       $('title-unlock-count').textContent = total;

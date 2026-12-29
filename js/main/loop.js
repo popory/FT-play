@@ -65,6 +65,7 @@
       G.endT -= real;
       if (G.endT <= 0) G.finishBattle();
     } else if (G.mode === 'loading') G.keepLoading();
+    else if (G.mode === 'scene') FT.Scene.tick(real);
     else if (G.roll) G.turnRoll(real);
 
     const { battle, renderer, hud, mode } = G; // 위에서 전장이나 화면이 바뀌었을 수 있다
@@ -74,8 +75,9 @@
     renderer.consume(battle.events);
     battle.events.length = 0;
 
-    const running = mode === 'playing' || mode === 'ending';
-    renderer.draw(mode === 'playing' ? Math.min(1, G.acc / STEP) : 1, running ? real * pace : 0, real, speed);
+    // 전장 위의 장면에서는 전투가 멈춰 있어도 병사들이 숨을 쉰다.
+    const running = ['playing', 'ending', 'scene'].includes(mode);
+    if (!FT.Scene.covers) renderer.draw(mode === 'playing' ? Math.min(1, G.acc / STEP) : 1, running ? real * pace : 0, real, speed);
     hud.tick(real);
     if (G.debug) showDebug();
     requestAnimationFrame(frame);

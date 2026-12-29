@@ -93,6 +93,33 @@
         b.emit({ type: 'blast', x: dead.x, y: dead.y, radius: R.ember.radius });
         for (const e of b.units) if (e.team === 'enemy' && !e.dead && FT.dist(e, dead) < R.ember.radius + e.r) FT.Combat.hurt(b, killer, e, R.ember.damage);
       }
+      if (b.has('hourglass')) Relics.linger(b);
+      if (b.has('snare') && dead.surrounded) {
+        for (const u of alliesNear(b, dead, R.snare.radius)) u.fatigue = Math.max(0, u.fatigue - R.snare.rest);
+        b.emit({ type: 'snare', x: dead.x, y: dead.y, radius: R.snare.radius });
+      }
+    },
+
+    // 싸우고 있는 지원병이 돌아갈 때를 늦춘다. 늘어난 시간은 병사마다 따로 센다.
+    linger(b) {
+      for (const u of b.livingAllies()) {
+        const more = u.summoned ? Math.min(R.hourglass.time, R.hourglass.max - (u.lingered || 0)) : 0;
+        if (more <= 0) continue;
+        u.lingered = (u.lingered || 0) + more;
+        u.leaveAt += more;
+        b.emit({ type: 'linger', unit: u, time: more });
+      }
+    },
+
+    // 큰 기술을 멈출 수 없는 보스와, 수풀에 숨어 아직 보이지 않는 적은 빼고 기절시킨다.
+    onDodge(b, u) {
+      if (!b.has('cloak')) return;
+      for (const e of b.units) {
+        if (e.team === u.team || e.dead || e.hidden || e.type.boss || FT.dist(e, u) > R.cloak.radius + e.r) continue;
+        e.stun = Math.max(e.stun, R.cloak.stun);
+        e.swing = null;
+      }
+      b.emit({ type: 'mirage', x: u.x, y: u.y, radius: R.cloak.radius });
     },
 
     // 같은 명령을 다시 내려서는 효과가 새로 생기지 않는다.

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>난전</title>
+  <title>하르벤의 종</title>
   <link rel="preload" as="image" href="assets/characters/portraits.png">
   <link rel="preload" as="image" href="assets/ui/treasures.png">
   <link rel="stylesheet" href="css/base.css">
@@ -20,6 +20,8 @@
   <link rel="stylesheet" href="css/roster.css">
   <link rel="stylesheet" href="css/jobs.css">
   <link rel="stylesheet" href="css/choice-cards.css">
+  <link rel="stylesheet" href="css/field-map.css">
+  <link rel="stylesheet" href="css/saga.css">
 </head>
 <body class="modal">
   <canvas id="view"></canvas>
@@ -104,7 +106,7 @@
     </div>
     <nav aria-label="게임 메뉴">
       <button aria-haspopup="dialog" aria-controls="guide"><i data-icon="book"></i>조작법</button>
-      <button id="open-story" aria-haspopup="dialog" data-act="story" data-arg=""><i data-icon="quill"></i>이야기 <i id="title-story-count"></i></button>
+      <button id="open-story" aria-haspopup="dialog" data-act="story" data-arg="saga"><i data-icon="quill"></i>이야기 <i id="title-story-count"></i></button>
       <button aria-haspopup="dialog" aria-controls="collection"><i data-icon="crest"></i>해금 도감 <i id="title-unlock-count"></i></button>
       <button aria-haspopup="dialog" aria-controls="options"><i data-icon="gear"></i>설정</button>
     </nav>
@@ -151,7 +153,7 @@
           <dt><kbd>Space</kbd></dt><dd>공격, 누르고 있으면 연속 공격</dd>
           <dt><kbd>C</kbd></dt><dd>영웅 구르기: 구르는 동안은 맞지 않고, 적 사이로 빠져나갑니다</dd>
           <dt><kbd>X</kbd></dt><dd>직업 기술 · 영웅을 조작할 때 왼쪽 위 버튼으로도 사용합니다. 출전 전 직업 변경에서 기술과 전직 조건을 확인하세요.</dd>
-          <dt><kbd>E</kbd></dt><dd>영웅 스킬: 영웅마다 다르며, 맞은 적의 공격을 끊습니다</dd>
+          <dt><kbd>E</kbd></dt><dd>영웅 스킬: 영웅마다 다르며, 맞은 적의 공격을 끊습니다. 로웬은 회전베기로 적을 바위·나무·물가에 부딪혀 기절시킵니다</dd>
           <dt><kbd>Tab</kbd></dt><dd>조작할 아군 바꾸기</dd>
           <dt><kbd>Q</kbd></dt><dd>명령 대상 바꾸기: 1군, 2군, 전체</dd>
           <dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></dt><dd>돌격, 집결, 사수, 후퇴</dd>
@@ -166,7 +168,7 @@
         </div>
         <ul class="tips">
           <li>돌격 시 3초간 공격력 18%, 이동 속도 25% 증가 (재사용 12초). 집결하면 근접병이 앞에, 원거리 병사가 뒤에 섭니다.</li>
-          <li>사수 중 제자리를 지키면 정면 피해가 20% 감소합니다. 후퇴 시 3초간 피해가 25% 감소합니다 (재사용 10초).</li>
+          <li>사수 중 제자리를 지키면 정면 피해가 20% 감소하고, 창병은 달려드는 적을 1.6배로 찔러 밀쳐 냅니다. 후퇴 시 3초간 피해가 25% 감소합니다 (재사용 10초).</li>
           <li>영웅의 길은 4번째와 7번째 전장에서 강화됩니다. 병사는 두 번 생환하면 특성을 얻고 네 번 생환하면 정예가 됩니다.</li>
           <li>부대에 “지침”이 뜨면 R로 교대하세요. 후방에서 다 쉬고 돌아온 병사는 “기세”가 올라 8초 동안 강해집니다.</li>
           <li>적이 휘두르는 순간에 구르면 다음 공격이 2배로 들어갑니다. 영웅이 적을 쓰러뜨리면 스킬도 1초씩 빨리 돌아옵니다.</li>
@@ -182,6 +184,7 @@
       <div class="sheet-body">
         <ol id="brief-track" class="track"></ol>
         <div id="brief-lineup" class="lineup"></div>
+        <div id="brief-legend" class="map-legend"></div>
         <div id="brief-stage" class="stage-no"></div>
         <h1 id="brief-title"></h1>
         <p id="brief-goal"></p>
@@ -289,6 +292,7 @@
         </div>
         <p>어려운 곳은 보상이 좋은 대신 악조건이 붙습니다. 지금 부대가 견딜 수 있는 곳을 고르세요.</p>
         <p class="condition"><b>지금 부대</b> <span id="choose-party"></span></p>
+        <div id="choose-legend" class="map-legend"></div>
         <div id="choose-cards" class="picks"></div>
       </div>
       <footer class="sheet-actions"><button id="go" class="primary">출전</button></footer>
@@ -314,16 +318,22 @@
     <button class="close" aria-label="닫기" data-icon="close"></button>
     <h1 id="story-heading"></h1>
     <p id="story-sub"></p>
+    <nav id="story-tabs" aria-label="이야기의 갈래"></nav>
     <div id="story-body" tabindex="0"></div>
     <div id="story-pages"></div>
   </dialog>
+
+  <div id="scene" tabindex="-1" hidden></div>
 
   <!-- 불러오는 순서대로 적는다. 계산에 쓰는 파일(js/data, js/core/util.js, js/sim)을 더하면 dev/sim.html에도 적는다. -->
   <script src="js/data/config.js"></script>
   <script src="js/data/units.js"></script>
   <script src="js/data/heroes.js"></script>
+  <script src="js/data/brace.js"></script>
   <script src="js/data/jobs.js"></script>
   <script src="js/data/job-attacks.js"></script>
+  <script src="js/data/sweep.js"></script>
+  <script src="js/data/knockback.js"></script>
   <script src="js/data/relics.js"></script>
   <script src="js/data/upgrades.js"></script>
   <script src="js/data/unlocks.js"></script>
@@ -335,26 +345,40 @@
   <script src="js/story/ranger.js"></script>
   <script src="js/story/paladin.js"></script>
   <script src="js/story/assassin.js"></script>
+  <script src="js/story/saga/cast.js"></script>
+  <script src="js/story/saga/prologue.js"></script>
+  <script src="js/story/saga/chapter1.js"></script>
+  <script src="js/story/saga/chapter2.js"></script>
+  <script src="js/story/saga/chapter3.js"></script>
+  <script src="js/story/saga/chapter4.js"></script>
+  <script src="js/story/saga/finale.js"></script>
+  <script src="js/story/saga/people.js"></script>
   <script src="js/core/util.js"></script>
   <script src="js/core/meta.js"></script>
   <script src="js/core/save.js"></script>
   <script src="js/core/tales.js"></script>
+  <script src="js/core/saga.js"></script>
 
   <script src="js/sim/map.js"></script>
   <script src="js/sim/mapgen.js"></script>
   <script src="js/sim/goals.js"></script>
   <script src="js/sim/relics.js"></script>
   <script src="js/sim/career.js"></script>
+  <script src="js/sim/perils.js"></script>
   <script src="js/sim/field.js"></script>
   <script src="js/sim/combat.js"></script>
+  <script src="js/sim/combat/brace.js"></script>
   <script src="js/sim/combat/attack.js"></script>
   <script src="js/sim/combat/support.js"></script>
   <script src="js/sim/combat/projectiles.js"></script>
+  <script src="js/sim/combat/morale.js"></script>
   <script src="js/sim/combat/roll.js"></script>
   <script src="js/sim/combat/skill.js"></script>
+  <script src="js/sim/combat/wall.js"></script>
   <script src="js/sim/ai.js"></script>
   <script src="js/sim/slot.js"></script>
   <script src="js/sim/boss.js"></script>
+  <script src="js/sim/horn.js"></script>
   <script src="js/sim/battle.js"></script>
   <script src="js/sim/battle/groups.js"></script>
   <script src="js/sim/battle/orders.js"></script>
@@ -392,6 +416,7 @@
   <script src="js/ui/renderer/ground.js"></script>
   <script src="js/ui/renderer/units.js"></script>
   <script src="js/ui/renderer/status.js"></script>
+  <script src="js/ui/renderer/horn.js"></script>
   <script src="js/ui/renderer/effects.js"></script>
   <script src="js/ui/renderer/jobs.js"></script>
   <script src="js/ui/renderer/job-attacks.js"></script>
@@ -399,13 +424,16 @@
   <script src="js/ui/renderer/events.js"></script>
   <script src="js/ui/renderer/guide.js"></script>
   <script src="js/ui/renderer/walk.js"></script>
+  <script src="js/ui/renderer/weather.js"></script>
   <script src="js/ui/hud.js"></script>
   <script src="js/ui/hud/touch.js"></script>
   <script src="js/ui/screens.js"></script>
   <script src="js/ui/screens/career.js"></script>
   <script src="js/ui/screens/title.js"></script>
   <script src="js/ui/screens/story.js"></script>
+  <script src="js/ui/screens/chronicle.js"></script>
   <script src="js/ui/screens/settings.js"></script>
+  <script src="js/ui/screens/field-map.js"></script>
   <script src="js/ui/screens/brief.js"></script>
   <script src="js/ui/screens/result.js"></script>
   <script src="js/ui/choice-emblems.js"></script>
@@ -413,9 +441,13 @@
   <script src="js/ui/screens/reward.js"></script>
   <script src="js/ui/screens/camp.js"></script>
   <script src="js/ui/screens/choose.js"></script>
+  <script src="js/ui/scene/props.js"></script>
+  <script src="js/ui/scene/stage.js"></script>
+  <script src="js/ui/scene.js"></script>
 
   <script src="js/main/state.js"></script>
   <script src="js/main/flow.js"></script>
+  <script src="js/main/saga.js"></script>
   <script src="js/main/storage.js"></script>
   <script src="js/main/settings.js"></script>
   <script src="js/main/camp.js"></script>

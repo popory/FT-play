@@ -92,6 +92,10 @@
     join:    { gain: 0.52, takes: 2, vary: 0, wet: 0.3, ui: true, layers: [horn('trumpet', A4, 0, 0.12, 0.8), horn('trumpet', D5, 0.13, 0.7, 0.9), horn('horn', D4, 0.13, 0.7, 0.6), ...drum(0.13, 0.8), clip(GEAR, 0.4, 0.4, { at: 0.13 })] },
     jackpot: { gain: 0.74, takes: 1, vary: 0, wet: 0.32, ui: true, duck: [0.45, 1.3], layers: [...harp([D4, FS4, A4, D5, FS5, A5, D6], 0.075, 0.9, 0.8), horn('horn', D4, 0.52, 1.25, 0.7), horn('trumpet', A4, 0.52, 1.25, 0.75), horn('trumpet', D5, 0.53, 1.22, 0.7), horn('bone', D3, 0.52, 1.25, 0.5), clip('cymbal1', 0.35, 1.7, { at: 0.52, z: 0.8 }), ...drum(0.52, 1), clip(['coins4'], 0.4, 1.3, { at: 0.6, z: 0.6 })] },
 
+    // 본편 장면. 종은 징을 높여서 만든 임시 소리다. 실제 종을 녹음한 것이 생기면 bell의 첫 층만 바꾼다.
+    bell:  { gain: 0.6, gap: 0.2, takes: 2, vary: 0.01, wet: 0.5, ui: true, layers: [clip(['gong'], 1, 3, { rate: 1.9, z: 2.2 }), clip(['gong'], 0.45, 3, { rate: 2.85, z: 1.8 }), clip(['ring3', 'ring4'], 0.16, 0.5, { rate: 0.6, z: 0.4 })] },
+    gate:  { gain: 0.6, gap: 0.5, takes: 1, vary: 0, wet: 0.36, ui: true, layers: [clip(all('latch', 2), 0.7, 0.3, { rate: 0.55 }), clip(HAFT, 0.8, 0.4, { at: 0.1, rate: 0.42 }), clip(['rock'], 0.7, 1, { at: 0.35, rate: 0.45, z: 0.6 }), clip(HAFT, 0.5, 0.4, { at: 0.75, rate: 0.36, skip: 2 }), clip(all('boom', 2), 0.7, 1.2, { at: 1.15, rate: 0.6, z: 0.8 })] },
+
     // 화면
     click: { gain: 0.26, gap: 0.03, takes: 3, vary: 0.05, wet: 0.03, ui: true, layers: [clip(['wood2', 'wood5', 'wood3'], 1, 0.12, { rate: 1.1, lp: 5200 })] }, // 한 번만 부딪히는 녹음을 쓴다. 여러 번 부딪히면 누른 뒤에 틱틱거린다
     coin:  { gain: 0.36, gap: 0.05, takes: 3, vary: 0.04, wet: 0.1, ui: true, layers: [clip(all('coins', 3), 1, 0.55)] },

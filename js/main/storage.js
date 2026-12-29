@@ -4,7 +4,7 @@
 
   G.persist = function () {
     G.saveT = 2;
-    if (G.testing || ['title', 'over', 'loading'].includes(G.mode)) return;
+    if (G.testing || G.replay || ['title', 'over', 'loading'].includes(G.mode)) return;
     // 받기 전에는 먼저 고른 카드부터 교체되므로 순서도 함께 남긴다.
     if (G.mode === 'reward') G.run.reward.picked = G.picked.slice();
     // 훈련 대상이 아직 없을 때도 휴식과 구분한다. 휴식은 예전 저장처럼 필드를 생략한다.
@@ -12,7 +12,8 @@
       if (G.plan.act === 'train') G.run.camp.trainee = G.plan.trainee?.name ?? null;
       else delete G.run.camp.trainee;
     }
-    const fighting = ['playing', 'paused', 'ending'].includes(G.mode);
+    // 이긴 뒤의 장면을 보는 동안에는 아직 결과를 적지 않았으므로 전투로 남긴다.
+    const fighting = ['playing', 'paused', 'ending'].includes(G.mode) || (G.mode === 'scene' && G.battle.status !== 'playing');
     if (!FT.Save.write(G.run, fighting ? G.journal : null)) FT.Meta.saved = false;
   };
 

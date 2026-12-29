@@ -66,11 +66,11 @@
     typeFor(u) {
       const t = FT.veteranType(FT.typeOf({ type: u.typeId, level: u.level }, this.skills, this.upgrades), u.member);
       const a = this.def.armed && FT.isHero(u.typeId) && FT.JOB_ATTACKS[this.def.jobId];
-      if (!a) return t;
+      if (!a) return FT.perilType(t, this.def.perils);
       // 공용 병종과 영웅의 고유 기술은 유지하고 호환되는 무기에만 기본 공격 특성을 물려준다.
-      return { ...t, attackProfile: a, weapon: a.weapon, range: a.range, ranged: !!a.shot,
+      return FT.perilType({ ...t, attackProfile: a, weapon: a.weapon, range: a.range, ranged: !!a.shot,
         cleave: a.sweep ? t.cleave : undefined, blast: a.shot === 'fire' ? t.blast : undefined,
-        pierce: a.shot === 'arrow' ? t.pierce : undefined, shotSpeed: a.shot === 'fire' ? t.shotSpeed : undefined };
+        pierce: a.shot === 'arrow' ? t.pierce : undefined, shotSpeed: a.shot === 'fire' ? t.shotSpeed : undefined }, this.def.perils);
     }
     makeUnit(spec, team, extra) {
       const type = team === 'ally' ? this.typeFor({ typeId: spec.type, level: spec.level, member: spec.member }) : FT.typeOf({ type: spec.type, level: this.def.level });

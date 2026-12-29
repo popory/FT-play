@@ -58,14 +58,14 @@
 #party-preview i { color: var(--gold); }
 #party-preview:hover { background-color: #11273a88; color: var(--gold); }
 #title nav {
-  display: flex; justify-content: center; align-items: center; flex: none; width: min(90%, 580px);
+  display: flex; justify-content: center; align-items: center; flex: none; width: min(94%, 660px);
   margin: clamp(15px, 5vh, 65px) 0 clamp(13px, 4vh, 54px);
 }
 #title nav::before, #title nav::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #dab5799e); }
 #title nav::after { scale: -1; }
 #title nav button {
   display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px clamp(12px, 2vw, 26px);
-  font-weight: 700; font-size: 15px; color: #f7edda; text-shadow: 0 2px 3px #000;
+  font-weight: 700; font-size: 15px; color: #f7edda; text-shadow: 0 2px 3px #000; white-space: nowrap;
 }
 #title nav button + button { border-left: 1px solid #edcf854d; }
 #title nav button:hover { color: var(--gold); text-shadow: 0 0 10px #ffdf8688; }

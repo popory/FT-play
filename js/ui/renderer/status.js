@@ -103,6 +103,7 @@
       const top = y - Math.round(37 * scale);
       const hp = u.hp / u.type.hp;
       const veteran = ally && FT.service(u.member) >= 4;
+      this.drawRoused(ctx, u, x, top);
       if (veteran) {
         ctx.save();
         ctx.translate(x - 14, top + 1);

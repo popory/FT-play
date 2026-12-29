@@ -1,0 +1,53 @@
+/* 전장 선택과 출전 안내의 작전 지도. 풍경 띠 안에 지도를 놓고 적의 얼굴을 옆으로 모은다. */
+.field-map {
+  flex: none; align-self: center; display: block; width: auto; height: calc(100% - 8px); aspect-ratio: 3 / 2;
+  border: 2px solid #3b2a1c; box-shadow: 0 0 0 1px #d9b276, 0 2px 5px #0b111a88; filter: var(--scene-tone);
+}
+.lineup > .field-map + .foe { margin-left: auto; }
+.lineup > .foe ~ .foe { margin-left: -12px; }
+#brief .lineup:has(> .field-map) { height: 112px; justify-content: flex-start; padding-inline: 10px; }
+#brief .lineup.duel:has(> .field-map) { justify-content: space-between; padding: 0; }
+#choose .lineup:has(> .field-map) { height: 112px; justify-content: flex-start; padding: 0 10px 0 36px; } /* 왼쪽 위는 단축키 자리 */
+
+.map-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; margin: 5px 0; font-size: 12px; line-height: 1.5; }
+.map-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.map-legend i { flex: none; width: 8px; height: 8px; border: 1px solid #17131c; background: #8fd0ff; }
+.map-legend .foe { background: #ff5f52; }
+.map-legend .chief { width: 12px; height: 12px; background: #ff5f52; }
+.map-legend .point { width: 12px; height: 12px; border-radius: 50%; background: #6f9150; border: 2px solid #fff8e0; box-shadow: 0 0 0 1px #17131c; }
+.map-legend .flag { width: 12px; height: 9px; background: #ffd95a; border-left-width: 3px; }
+#brief .map-legend { margin: 0 0 8px; }
+
+/* 넓은 창에서는 카드를 넓혀 글의 줄을 줄이고 그만큼 지도에 쓴다. */
+@media (min-width: 1200px) {
+  #choose .sheet { width: min(1190px, 100%); }
+}
+@media (max-width: 1199px) {
+  #choose .lineup:has(> .field-map) { height: 84px; }
+  #choose .lineup > .foe ~ .foe { margin-left: -19px; }
+}
+@media (max-width: 760px) {
+  #choose .lineup:has(> .field-map) { height: 100px; }
+}
+@media (max-height: 740px) {
+  #choose .lineup:has(> .field-map) { height: 92px; }
+  #choose .map-legend { margin: 2px 0; }
+  #choose .picks { margin-block: 5px 8px; }
+  #brief .lineup:has(> .field-map) { height: 96px; }
+  #brief .lineup.duel:has(> .field-map) { height: 88px; margin-bottom: 6px; }
+  #brief .map-legend { margin-bottom: 4px; }
+}
+@media (max-width: 540px), (max-height: 650px) {
+  #brief .lineup:has(> .field-map) { height: 82px; margin-bottom: 10px; }
+}
+/* 카드가 좁은 창에서는 여백과 얼굴을 줄여 지도 자리를 낸다. */
+@media (min-width: 761px) and (max-width: 1199px) and (max-height: 820px) {
+  #choose .track { margin-bottom: 6px; }
+  #choose .map-legend { margin: 2px 0; }
+  #choose .picks { margin-block: 5px 8px; }
+  #choose .lineup:has(> .field-map) { height: 80px; }
+}
+@media (min-width: 761px) and (max-width: 940px) {
+  #choose .lineup:has(> .field-map) { height: 76px; padding: 0 6px 0 34px; }
+  #choose .lineup > .foe .face { width: 28px; height: 28px; }
+}

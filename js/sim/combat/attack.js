@@ -54,8 +54,12 @@
     }
     Combat.addFatigue(u, C.fatigue.perAttack);
     const atk = u.type.atk * Combat.riposte(b, u, target), also = beside(b, u, target, s.angle);
-    Combat.damage(b, u, target, atk, u.x, u.y, C.combat.knockback, true);
-    for (const e of also) Combat.damage(b, u, e, atk * u.type.cleave.share, u.x, u.y, C.combat.knockback, true);
+    const hit = (e, power) => {
+      const wall = Combat.brace(b, u, e); // 사수 중인 창병이 달려드는 적을 받아쳤는가
+      Combat.damage(b, u, e, power * (wall ? wall.attack : 1), u.x, u.y, C.combat.knockback * (wall ? wall.knock : 1), true);
+    };
+    hit(target, atk);
+    for (const e of also) hit(e, atk * u.type.cleave.share);
   }
 
   // 공격을 피해 낸 뒤의 반격이면 이번 공격에 곱할 값을 돌려주고 반격을 써 버린다. 아니면 1이다.

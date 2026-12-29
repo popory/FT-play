@@ -43,5 +43,6 @@
     if (b.path === 'blade') u.rollCd = Math.max(0, u.rollCd - 0.7);
     u.counterUntil = b.time + u.type.roll.window;
     b.emit({ type: 'dodge', unit: u, x: u.x, y: u.y });
+    FT.Relics.onDodge(b, u);
   };
 })();

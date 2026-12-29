@@ -19,6 +19,9 @@
       return true;
     }
 
+    // 지원병이 머무는 시간 중 남은 비율. 길이나 유물로 더 머물면 늘어난 시간 전체를 1로 본다.
+    stayLeft(u) { return FT.clamp((u.leaveAt - this.time) / (u.leaveAt - u.calledAt), 0, 1); }
+
     updateSlot() {
       for (const u of this.allies) {
         if (!u.summoned || u.dead || this.time < u.leaveAt) continue;
@@ -34,7 +37,7 @@
       if (p.upgrade) { this.emit({ type: 'upgrade', unitType: type, jackpot, ...this.raise(type, p.count) }); return; }
       const units = Array.from({ length: p.count }, (_, i) => {
         const at = this.besideMe(i, FT.UNIT_TYPES[type].radius), lv = Math.min(C.level.max, level + (jackpot ? C.slot.jackpotLevel : 0));
-        return this.makeUnit({ type, level: lv, at: [at.x / this.map.tile, at.y / this.map.tile] }, 'ally', { squad: p.squad, personality, level: lv, summoned: true, leaveAt: this.time + C.slot.summon.stay + (this.path === 'marshal' && this.rank >= 2 ? 8 : 0) });
+        return this.makeUnit({ type, level: lv, at: [at.x / this.map.tile, at.y / this.map.tile] }, 'ally', { squad: p.squad, personality, level: lv, summoned: true, calledAt: this.time, leaveAt: this.time + C.slot.summon.stay + (this.path === 'marshal' && this.rank >= 2 ? 8 : 0) });
       });
       this.allies.push(...units);
       this.units.push(...units);

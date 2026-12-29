@@ -5,6 +5,26 @@
 
   const foes = (b, u) => b.units.filter(e => !e.dead && e.team !== u.team);
 
+  // 큰 기술은 앞을 막은 부하도 가리지 않는다. hits(e)가 참인 부하가 다치고 밀려나 기절한다.
+  // 보스를 부하 쪽으로 꾀어낼 이유를 만든다. 유물과 방향 보너스는 아군의 공격에만 있으므로 체력을 바로 깎는다.
+  function sweep(b, u, m, fromX, fromY, hits) {
+    const S = FT.SWEEP;
+    let count = 0;
+    for (const e of b.units) {
+      if (e.dead || e === u || e.team !== u.team || !hits(e)) continue;
+      const a = Math.atan2(e.y - fromY, e.x - fromX);
+      e.kx += Math.cos(a) * m.knock / e.type.mass;
+      e.ky += Math.sin(a) * m.knock / e.type.mass;
+      e.swing = null;
+      e.stun = Math.max(e.stun, S.stun);
+      Combat.hurt(b, u, e, u.type.atk * m.mult * S.share);
+      count++;
+    }
+    if (!count || b.sweepTold) return;
+    b.sweepTold = true;
+    b.emit({ type: 'notice', text: '보스의 기술에 부하도 휘말립니다! 부하 쪽으로 꾀어내세요', priority: S.tell });
+  }
+
   // 예고와 판정은 같은 좌표를 공유한다. 겹친 경고에 서 있어도 한 기술에는 한 번만 맞는다.
   const pattern = {
     ready(b, u, m) {
@@ -35,15 +55,14 @@
         if (z.kind === 'circle') b.emit({ type: 'slam', x: z.x, y: z.y, radius: z.r });
         else b.emit({ type: 'shock', ...z });
       }
-      for (const e of foes(b, u)) {
-        const z = cast.zones.find(a => {
-          if (a.kind === 'circle') return FT.dist(a, e) <= a.r;
-          const x = e.x - a.x, y = e.y - a.y, c = Math.cos(a.angle), s = Math.sin(a.angle);
-          const along = x * c + y * s;
-          return along >= 0 && along <= a.len && Math.abs(y * c - x * s) <= a.width / 2;
-        });
-        if (z) Combat.damage(b, u, e, u.type.atk * m.mult, u.x, u.y, m.knock);
-      }
+      const zoneAt = e => cast.zones.find(a => {
+        if (a.kind === 'circle') return FT.dist(a, e) <= a.r;
+        const x = e.x - a.x, y = e.y - a.y, c = Math.cos(a.angle), s = Math.sin(a.angle);
+        const along = x * c + y * s;
+        return along >= 0 && along <= a.len && Math.abs(y * c - x * s) <= a.width / 2;
+      });
+      for (const e of foes(b, u)) if (zoneAt(e)) Combat.damage(b, u, e, u.type.atk * m.mult, u.x, u.y, m.knock);
+      sweep(b, u, m, u.x, u.y, zoneAt);
       return true;
     }
   };
@@ -79,6 +98,11 @@
           cast.hit.add(e);
           Combat.damage(b, u, e, u.type.atk * m.mult, u.x - Math.cos(cast.angle) * 10, u.y - Math.sin(cast.angle) * 10, m.knock);
         }
+        sweep(b, u, m, u.x - Math.cos(cast.angle) * 10, u.y - Math.sin(cast.angle) * 10, e => {
+          if (cast.hit.has(e) || FT.dist(u, e) > m.width / 2 + e.r) return false;
+          cast.hit.add(e);
+          return true;
+        });
         return cast.left <= 0;
       }
     },
@@ -96,6 +120,7 @@
           if (FT.dist(u, e) > m.radius + e.r * 0.5) continue;
           if (Combat.damage(b, u, e, u.type.atk * m.mult, u.x, u.y, m.knock) !== false) Combat.addFatigue(e, m.fatigue);
         }
+        sweep(b, u, m, u.x, u.y, e => FT.dist(u, e) <= m.radius + e.r * 0.5);
         return true;
       }
     }

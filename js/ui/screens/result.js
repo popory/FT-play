@@ -413,7 +413,7 @@
         : Icons.mark(won ? 'crown' : 'charge');
       $('over-title').textContent = won ? '모든 전장을 돌파했습니다' : `스테이지 ${run.stage}에서 패배`;
       const sub = $('over-sub');
-      if (won) sub.textContent = `${josa(b.targets[0].name, ['을', '를'])} 쓰러뜨리고 약탈단을 무너뜨렸습니다.`;
+      if (won) sub.textContent = `${josa(b.targets[0].name, ['과', '와'])}의 싸움이 끝나고, 닫혀 있던 관문이 열렸습니다.`;
       else {
         const [progress, tip] = lossHint(b, foe, move), hint = FT.heroText(tip, run.heroId);
         const cause = b.hero.dead ? `영웅 ${b.hero.name} 전사` : '군기 함락';
@@ -426,6 +426,7 @@
       const gains = [...run.relics.map(id => FT.RELICS[id].name), ...run.skills.map(id => FT.skillCard(id, run.heroId).name)];
       if (ranks.length) gains.push(`병과 강화 ${ranks.length}종`);
       $('over-rows').innerHTML = rows([
+        ...this.sagaRow(run),
         ...this.taleRow(tales),
         ...(H.at(-1)?.job ? [['직업 성장', H.at(-1).job]] : []),
         ['돌파한 스테이지', `${H.filter(r => r.won).length} / ${FT.LAST_STAGE}`],

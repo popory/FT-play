@@ -1,52 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 266" fill="none">
-  <title>난전</title>
+  <title>하르벤의 종</title>
   <defs>
-    <linearGradient id="gold" x2="0" y2="1">
-      <stop stop-color="#fff9c7"/><stop offset=".32" stop-color="#fff4bb"/>
-      <stop offset=".55" stop-color="#ffe18d"/><stop offset=".56" stop-color="#f6bf60"/>
-      <stop offset=".89" stop-color="#e99a38"/><stop offset="1" stop-color="#ffe596"/>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="72" x2="0" y2="160">
+      <stop stop-color="#fff9c7"/><stop offset=".34" stop-color="#fff0b0"/>
+      <stop offset=".54" stop-color="#ffde88"/><stop offset=".55" stop-color="#f6bf60"/>
+      <stop offset=".9" stop-color="#e99a38"/><stop offset="1" stop-color="#ffe596"/>
     </linearGradient>
-    <linearGradient id="blade" x2="1" y2="0">
-      <stop stop-color="#78acc6"/><stop offset=".49" stop-color="#e6ffff"/>
-      <stop offset=".5" stop-color="#5983a5"/><stop offset="1" stop-color="#bbecfa"/>
+    <linearGradient id="deep" href="#gold" y1="22" y2="124"/>
+    <linearGradient id="brass">
+      <stop stop-color="#a5601f"/><stop offset=".16" stop-color="#e4a445"/><stop offset=".34" stop-color="#fff3bd"/>
+      <stop offset=".5" stop-color="#ffd877"/><stop offset=".78" stop-color="#d98a30"/><stop offset="1" stop-color="#8b4a1c"/>
     </linearGradient>
     <linearGradient id="scroll">
       <stop stop-color="#081526" stop-opacity="0"/><stop offset=".22" stop-color="#0e2136"/>
       <stop offset=".78" stop-color="#0e2136"/><stop offset="1" stop-color="#081526" stop-opacity="0"/>
     </linearGradient>
-    <path id="letters" fill-rule="evenodd" d="
-      M43 69 L88 74 81 82 77 120 Q109 120 147 109 L146 121 Q115 136 67 144 L48 132 53 126 57 83 Z
-      M143 48 L184 55 179 65 176 92 191 89 199 81 223 97 213 105 174 108 170 151 151 162 150 133 156 62 Z
-      M74 149 L111 154 105 163 104 184 Q144 184 184 177 L195 169 217 190 205 196 Q139 194 90 205 L74 195 79 188 82 159 Z
-      M253 75 Q294 76 330 68 L342 59 365 75 356 82 319 87 313 101 348 125 340 143 303 115 Q281 138 235 151 L255 136 Q282 116 293 90 L271 94 Z
-      M371 45 L414 53 406 65 401 143 381 159 380 114 353 119 337 104 381 99 383 58 Z
-      M291 148 L330 155 324 164 323 184 Q372 184 405 177 L417 169 444 193 427 197 Q366 193 311 205 L292 194 298 187 300 159 Z"/>
-    <path id="wing" d="M226 51 199 42 170 22 181 39 213 56 190 50 200 60 218 63 203 65 212 70 230 66Z"/>
-    <path id="rule" d="M4 235 143 233 154 235 143 237ZM124 230 150 226 142 230ZM158 235 164 230 170 235 164 240Z"/>
+    <path id="small" d="M32.1 85.3 37.1 80.2 39.1 80.2 46.5 75.1 53.8 84.3 47.4 89.4 37.1 89.9Z M16.1 99.7 21.1 94.6 51.9 93.8 59.3 88.7 66.6 97.9 60.2 103 21.1 104.3Z M61 128 60.5 132.3 58.9 136.3 56.5 140 53.2 143 49.2 145.3 44.8 146.7 40.2 147.2 35.6 146.7 31.2 145.3 27.2 143 23.9 140 21.5 136.3 19.9 132.3 19.4 128 19.9 123.7 21.5 119.7 23.9 116 27.2 113 31.2 110.7 35.6 109.3 40.2 108.8 44.8 109.3 49.2 110.7 53.2 113 56.5 116 58.9 119.7 60.5 123.7Z M53.4 128 53.1 125.3 52.2 122.7 50.7 120.3 48.8 118.4 46.4 116.9 43.8 116 41 115.7 38.3 116 35.7 116.9 33.3 118.4 31.3 120.3 29.9 122.7 29 125.3 28.6 128 29 130.7 29.9 133.3 31.3 135.7 33.3 137.6 35.7 139.1 38.3 140 41 140.3 43.8 140 46.4 139.1 48.8 137.6 50.7 135.7 52.2 133.3 53.1 130.7Z M64.1 80.2 74.3 74.6 82.1 82.2 80.6 88.6 79.9 147.6 73.2 157.9 69.8 150.9 70.5 89.7Z M76.1 114.9 81.1 109.8 80.7 109 88.1 103.9 95.4 113.1 89 118.2 81.1 119.5Z M108.1 85.3 113.1 80.2 148.7 79.4 156.1 74.3 163.4 83.5 157 88.6 113.1 89.9Z M147.3 85.8 156.1 81 162.7 87.4 161.4 93 160.9 96.8 155.2 105.5 152.2 99.5 152.9 93.9Z M110.5 104.5 115.5 99.4 147.9 98.6 155.3 93.5 162.6 102.7 156.2 107.8 115.5 109.1Z M105.7 105.8 114.5 101 121.1 107.4 119.8 113 119.3 117.6 113.6 126.3 110.6 120.3 111.3 113.9Z M112.1 126.1 117.1 121 154.3 120.2 161.7 115.1 169 124.3 162.6 129.4 117.1 130.7Z M96 147.7 101.3 142.4 164.2 141.6 171.9 136.3 179.6 145.9 172.8 151.2 101.3 152.5Z M180.1 80.2 188.9 75.4 195.5 81.8 194.2 87.4 193.7 114.4 188 123.1 185 117.1 185.7 88.3Z M204.1 80.2 212.9 75.4 219.5 81.8 218.2 87.4 217.7 114.4 212 123.1 209 117.1 209.7 88.3Z M189.9 98.8 193.8 94.8 204 94.8 209.8 90.8 215.5 98 210.5 102 193.8 102.4Z M189.8 117.2 194.2 112.8 204.6 112.8 211 108.4 217.4 116.4 211.8 120.8 194.2 121.2Z M217 101.2 221.2 97 222.7 97 228.8 92.8 234.9 100.4 229.5 104.6 221.2 105Z M224.1 81 232.9 76.2 239.5 82.6 238.2 88.2 237.7 120.8 232 129.5 229 123.5 229.7 89.1Z M241.7 78.6 251.2 73.4 258.4 80.4 257 86.4 256.4 128.2 250.2 137.7 247 131.2 247.7 87.4Z M190.5 130.6 199.3 125.8 205.9 132.2 204.6 137.8 204.1 144 198.4 152.7 195.4 146.7 196.1 138.7Z M198.5 150.1 203.5 145 243.9 144.2 251.3 139.1 258.6 148.3 252.2 153.4 203.5 154.7Z M314.6 100.8 314 105.4 312.4 109.8 309.7 113.8 306.2 117.1 301.9 119.5 297.2 121.1 292.2 121.6 287.2 121.1 282.5 119.5 278.2 117.1 274.7 113.8 272 109.8 270.4 105.4 269.8 100.8 270.4 96.2 272 91.8 274.7 87.8 278.2 84.5 282.5 82.1 287.2 80.5 292.2 80 297.2 80.5 301.9 82.1 306.2 84.5 309.7 87.8 312.4 91.8 314 96.2Z M306.7 100.8 306.3 97.8 305.3 94.9 303.7 92.3 301.6 90.2 299 88.6 296.1 87.6 293.1 87.2 290.1 87.6 287.2 88.6 284.6 90.2 282.4 92.3 280.8 94.9 279.8 97.8 279.5 100.8 279.8 103.8 280.8 106.7 282.4 109.3 284.6 111.4 287.2 113 290.1 114 293.1 114.4 296.1 114 299 113 301.6 111.4 303.7 109.3 305.3 106.7 306.3 103.8Z M264.1 139.7 269.1 134.6 306.3 131.4 313.7 126.3 321 135.5 314.6 140.6 269.1 144.3Z M322.5 78.6 332.7 73 340.5 80.6 339 87 338.3 147.6 331.6 157.9 328.2 150.9 328.9 88.1Z"/>
+    <path id="big" d="M367.9 33.5 376.1 25.4 451.5 24 463.3 15.9 475.1 30.6 464.8 38.8 376.1 40.8Z M409.6 38.1 428.4 38.1 425.7 52.8 406.9 70.2 374.8 86.3 361.4 82.3 392.2 64.9 406.9 50.1Z M416.3 50.1 428.4 47.5 445.8 63.5 479.3 75.6 467.2 89 440.4 79.6 419 63.5Z M411 82.3 427 85 425.7 105.1 412.3 105.1Z M350.5 107.2 358.9 98.7 466.7 97.4 479.1 88.9 491.4 104.3 480.6 112.8 358.9 114.9Z"/>
+    <!-- 받침 ㅇ은 ㅗ의 가로획에 매달린 종이다 -->
+    <path id="bell" d="M412 107H426V117Q444 120 447 140 449 163 463 176V186H375V176Q389 163 391 140 394 120 412 117Z"/>
+    <path id="rule" d="M4 235 74 233 85 235 74 237ZM62 230 80 226 74 230ZM89 235 95 230 101 235 95 240Z"/>
   </defs>
   <g stroke="#0b172a" stroke-linejoin="round">
-    <path d="M225 17 236 18 234 53 245 67 231 191 215 219 211 192 218 68 223 50Z" fill="url(#blade)" stroke-width="6"/>
-    <path d="M226 16 235 16 232 52 223 52Z" fill="#954134" stroke-width="3"/>
-    <path d="m224 25 11-3m-11 11 10-3m-11 11 10-3" stroke="#e59542" stroke-width="3"/>
-    <g fill="url(#gold)" stroke-width="3">
-      <path d="m221 15 10-11 10 11-10 9Z"/>
-      <use href="#wing"/><use href="#wing" transform="translate(452 0) scale(-1 1)"/>
-      <path d="M226 39 241 58 225 81 210 58Z"/>
+    <g stroke-width="13" fill="#101a29">
+      <use href="#small" transform="translate(-1 6)" stroke="#0c1928"/><use href="#big" transform="translate(-1 6)" stroke="#0c1928"/>
+      <use href="#small"/><use href="#big"/><use href="#bell"/><circle cx="419" cy="193" r="8"/>
     </g>
-    <path d="m226 47 8 11-9 14-8-14Z" stroke-width="2" fill="#de3330"/>
-    <path d="m226 50-1 9-6-1Z" fill="#fff5c9" stroke="none"/>
-    <g transform="translate(5 0) skewX(-3)">
-      <use href="#letters" transform="translate(-2 7)" stroke-width="12" fill="#0c1928"/>
-      <use href="#letters" stroke-width="12" fill="#101a29"/>
-      <use href="#letters" transform="translate(0 4)" stroke="#964e22" stroke-width="4" fill="#ac591e"/>
-      <use href="#letters" fill="url(#gold)" stroke="#fff1b4" stroke-width="2"/>
-      <path d="m53 72 31 4-22 4-7 45 4-43Zm100-21 27 6-21 4Zm-67 104 20 1-17 6-5 24Zm181-78 66-6-43 8Zm114-29 26 6-20 4Zm-78 106 22 3-19 5-4 20Z" stroke="none" fill="#fffef1"/>
+    <g stroke="#8a451f" stroke-width="4" fill="#ac591e">
+      <use href="#small" transform="translate(0 4)"/><use href="#big" transform="translate(0 4)"/>
     </g>
+    <g stroke="#fff1b4" stroke-width="3">
+      <use href="#small"/><use href="#big"/>
+    </g>
+    <use href="#small" fill="url(#gold)" stroke="none"/>
+    <use href="#big" fill="url(#deep)" stroke="none"/>
+    <circle cx="419" cy="192" r="7.5" fill="url(#brass)" stroke-width="2.5"/>
+    <use href="#bell" fill="url(#brass)" stroke="#4d2413" stroke-width="2.5"/>
+    <path d="M393 137H445M388 160H450M381 171H457" stroke="#7a3f1a" stroke-width="2"/>
+    <path d="M394 139.5H444M390 162.5H449" stroke="#fff3c4" stroke-width="1.4"/>
+    <path d="M376 178H462V184H376Z" fill="#ffe9a4" fill-opacity=".45" stroke="none"/>
   </g>
   <path fill="url(#scroll)" d="M18 218H482V252H18Z"/>
   <g fill="#ffe399">
     <use href="#rule"/><use href="#rule" transform="translate(500 0) scale(-1 1)"/>
-    <text x="254" y="241" text-anchor="middle" font-family="Georgia,serif" font-size="17" font-weight="bold" letter-spacing="7">NANJEON</text>
+    <text x="252" y="241" text-anchor="middle" font-family="Georgia,serif" font-size="16" font-weight="bold" letter-spacing="4">THE BELL OF HARBEN</text>
   </g>
-  <path fill="#fffef0" d="M402 34 405 51 425 54 405 57 401 77 399 57 381 53 399 51ZM79 177 82 192 97 195 82 197 79 212 77 197 63 195 77 193Z"/>
+  <path fill="#fffef0" d="M473 36 476 53 496 56 476 59 472 79 470 59 452 55 470 53ZM18 152 21 164 33 167 21 169 18 181 16 169 5 167 16 165Z"/>
 </svg>

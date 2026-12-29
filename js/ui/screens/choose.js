@@ -1,6 +1,6 @@
 // 다음 전장 고르기.
 (function () {
-  const { $, pct, redraw, track, lineup, levelText, rosterText, perilText } = FT.ScreenParts;
+  const { $, pct, redraw, track, lineup, levelText, rosterText, perilText, fieldMaps, mapLegend } = FT.ScreenParts;
 
   // 다음 전장을 고를 때 견딜 수 있는지 가늠할 지금 부대의 형편
   const condition = run => {
@@ -18,13 +18,15 @@
       redraw($('choose-cards'), run.options.map((o, i) => {
         const map = FT.MAP_KINDS[o.map];
         return `<button class="pick ${o.tier}" data-act="stage" data-arg="${i}" data-focus="s${i}" data-key="${i + 1}" aria-pressed="${o === run.option}">
-          <span class="lineup" data-map="${o.map}">${lineup(o)}</span>
+          <span class="lineup" data-map="${o.map}"><i data-field-map="${i}"></i>${lineup(o)}</span>
           ${this.choiceContent(FT.GOALS[o.goal].name, FT.TIERS[o.tier].name, FT.GOALS[o.goal].brief)}
           <dl><dt>지형</dt><dd>${map.name} <i>${map.hint}</i></dd>
           <dt>적</dt><dd>${o.enemies}명, ${FT.THEMES[o.theme].name}${levelText(o)} <i>${rosterText(FT.enemyRoster(o))}</i></dd>
           <dt>악조건</dt><dd>${perilText(o)}</dd>
           <dt>보상</dt><dd class="gain">${this.rewardText(o)}${FT.TIERS[o.tier].recruits > 1 ? ' <i>신병을 고르면 두 명이 옵니다</i>' : ''}</dd></dl></button>`;
       }).join(''));
+      fieldMaps($('choose-cards'), run);
+      $('choose-legend').innerHTML = mapLegend(run.options);
       if ($('choose').hidden) this.show('choose');
     }
   });

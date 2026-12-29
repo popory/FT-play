@@ -117,7 +117,7 @@
       if (e.code === 'KeyM' && !e.repeat) G.toggleSound();
       // 소리 크기를 키보드로 맞추는 동안은 방향키를 게임이 가져가지 않는다.
       if (e.target.type === 'range' && /^(Arrow|Page|Home|End)/.test(e.code)) return;
-      if (G.mode === 'playing' || G.mode === 'paused') battleKey(e); else menuKey(e);
+      if (G.mode === 'playing' || G.mode === 'paused') battleKey(e); else if (G.mode === 'scene') FT.Scene.key(e); else menuKey(e);
     });
     window.addEventListener('keyup', e => held.delete(e.code));
     window.addEventListener('blur', G.releaseKeys);

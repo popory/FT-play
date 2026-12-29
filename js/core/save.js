@@ -8,7 +8,7 @@
   const usable = d => !!d && d.v === FT.Save.VERSION && d.run.stage >= 1 && d.run.stage <= FT.LAST_STAGE &&
     d.run.party.some(m => FT.isHero(m.type)) && d.run.party.every(m => FT.UNIT_TYPES[m.type] && m.hp > 0) &&
     [...d.run.relics, ...d.run.pool.relics].every(id => FT.RELICS[id]) && d.run.skills.every(id => FT.SKILLS[id]) &&
-    d.run.pool.units.every(t => FT.UNIT_TYPES[t]) && !!FT.PARTIES[d.run.partyId];
+    d.run.pool.units.every(t => FT.UNIT_TYPES[t]) && (d.run.pool.perils || []).every(id => FT.PERILS[id]) && !!FT.PARTIES[d.run.partyId];
 
   FT.Save = {
     VERSION: 1, // 저장 형식이 바뀌면 올린다. 예전 형식은 무시한다.
@@ -42,16 +42,18 @@
   const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   FT.Settings = {
     volume: 0.6, muted: false, shake: !calm, contrast: 0.8, speed: 1,
+    scenes: 'once', // 본편 장면. once는 처음 볼 때만, always는 매번, off는 보여 주지 않는다
     load() {
       const d = read(SETTINGS) || {};
       if (Number.isFinite(d.contrast)) this.contrast = FT.clamp(d.contrast, 0.6, 1);
       if (Number.isFinite(d.volume)) this.volume = FT.clamp(d.volume, 0, 1);
       if (Number.isInteger(d.speed)) this.speed = FT.clamp(d.speed, 1, FT.CONFIG.speed.max);
       for (const k of ['muted', 'shake']) if (typeof d[k] === 'boolean') this[k] = d[k];
+      if (['once', 'always', 'off'].includes(d.scenes)) this.scenes = d.scenes;
     },
     set(change) {
       Object.assign(this, change);
-      write(SETTINGS, { volume: this.volume, muted: this.muted, shake: this.shake, contrast: this.contrast, speed: this.speed });
+      write(SETTINGS, { volume: this.volume, muted: this.muted, shake: this.shake, contrast: this.contrast, speed: this.speed, scenes: this.scenes });
     }
   };
 })();

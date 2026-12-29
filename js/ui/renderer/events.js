@@ -53,6 +53,12 @@
       r.sparks(9, e.x, e.y - 6, i => (i % 2 ? '#ffb347' : '#ff7a3d'));
     },
 
+    snare(r, e) { r.addFx('wave', 0.4, { x: e.x, y: e.y, r: e.radius * 0.6, color: '#e2c48a' }); },
+    linger(r, e) { // 여럿이 한꺼번에 늘어나면 글자가 겹치므로, 가까이에 이미 떠 있으면 줄인다
+      if (!r.fx.some(f => f.linger && FT.dist(f, e.unit) < 90)) r.addFx('num', 0.9, { x: e.unit.x, y: e.unit.y - 40, text: `+${e.time}초`, color: '#fff3c4', linger: true });
+    },
+    mirage(r, e) { r.addFx('wave', 0.45, { x: e.x, y: e.y, r: e.radius, color: '#c9a4ff' }); },
+
     // ── 영웅 ──
     spin(r, e) {
       if (FT.SkillShow[e.hero]) { FT.SkillShow[e.hero](r, e); return; } // renderer/skills.js

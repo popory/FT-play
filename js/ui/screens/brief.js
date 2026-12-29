@@ -1,16 +1,19 @@
 // 출전 안내.
 (function () {
-  const { $, Icons, rows, track, lineup, levelText, rosterText, perilText } = FT.ScreenParts;
+  const { $, Icons, rows, track, lineup, levelText, rosterText, perilText, fieldMaps, mapLegend } = FT.ScreenParts;
 
   FT.extend(FT.Screens, {
     brief(run, b, note = '') {
       const goal = FT.GOALS[b.goal.kind], map = FT.MAP_KINDS[b.def.mapKind];
       const boss = b.def.boss && b.targets[0].type;
+      const slot = `<i data-field-map="${run.options.indexOf(run.option)}"></i>`;
       $('brief-lineup').dataset.map = run.option.map;
       $('brief-lineup').classList.toggle('duel', !!boss);
       $('brief-lineup').innerHTML = boss
-        ? Icons.portrait(run.heroId, b.def) + Icons.img('laststand') + Icons.portrait(b.def.boss)
-        : lineup(run.option);
+        ? Icons.portrait(run.heroId, b.def) + slot + Icons.portrait(b.def.boss)
+        : slot + lineup(run.option);
+      fieldMaps($('brief-lineup'), run);
+      $('brief-legend').innerHTML = mapLegend([run.option]);
       $('brief-track').innerHTML = track(run.stage);
       $('brief-stage').textContent = `스테이지 ${run.stage} / ${FT.LAST_STAGE}`;
       $('brief-title').textContent = boss ? boss.name : goal.name;

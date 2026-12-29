@@ -39,11 +39,13 @@
     if (sk.leech) Combat.heal(b, u, Math.round(u.type.hp * sk.leech * targets.length));
     for (const e of targets) {
       if (!e.type.boss) e.swing = null; // 맞은 적은 휘두르던 공격이 끊긴다
+      if (e.horn) FT.Horn.stop(b, e);
       // 큰 기술을 준비하던 보스는 멈추지 않는다.
       if (sk.stun && !e.cast) { e.stun = Math.max(e.stun, e.type.boss ? sk.bossStun : sk.stun); e.swing = null; }
       if (sk.chill) e.chill = Math.max(e.chill, sk.chill);
       Combat.damage(b, u, e, u.type.atk * mult, at.x, at.y, sk.knockback);
     }
+    if (u.typeId === 'hero') Combat.throwToWall(b, u, targets); // combat/wall.js
   };
 
   // 스킬 사거리 안에서 한 번에 가장 많이 맞는 적의 자리. 같으면 가까운 쪽이고, 닿는 적이 없으면 null이다.

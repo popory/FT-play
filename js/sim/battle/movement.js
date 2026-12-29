@@ -19,7 +19,9 @@
       this.grid.rebuild(this.units);
       for (let i = 0; i < 2; i++) this.separate();
       for (const u of this.units) {
+        const { x, y } = u;
         this.map.resolve(u);
+        if (u.x !== x || u.y !== y) Combat.hitWall(this, u, u.x - x, u.y - y);
         u.walked += Math.hypot(u.x - u.px, u.y - u.py);
       }
     }

@@ -64,7 +64,10 @@ FT.UNIT_TYPES = {
   },
   captain: {
     name: '약탈대장', hp: 455, atk: 20, armor: 10, range: 30, speed: 72, interval: 1.2,
-    radius: 13, mass: 3, weapon: 'axe', scale: 1.35
+    radius: 13, mass: 3, weapon: 'axe', scale: 1.35,
+    // 호령(sim/horn.js). from스테이지부터 sight 안에 아군이, radius 안에 부하가 crew명 이상 있으면 windup초 동안 분다.
+    // 끝까지 불면 부하들이 time초 동안 사나워지고, 그 사이 최대 체력의 break만큼 다치면 끊겨 stagger초 동안 비틀거린다.
+    horn: { from: 3, first: 3, cooldown: 14, windup: 1.6, sight: 200, radius: 150, crew: 3, time: 6, attack: 1.25, speed: 1.2, break: 0.15, stagger: 1.5 }
   },
   raiderSpear: {
     name: '약탈 창병', hp: 86, atk: 9, armor: 2, range: 42, speed: 78, interval: 1.2,

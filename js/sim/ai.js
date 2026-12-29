@@ -48,6 +48,18 @@
   // 돌파전에서 조작 캐릭터가 목표 지점에 닿았는가. 남은 적을 찾으러 나가지 않고 곁에 모여야 이긴다.
   const arrived = (b, lead) => b.goal.kind === 'breakthrough' && FT.dist(lead, b.goal) < C.goals.breakthrough.radius;
 
+  // 근접 적은 모두 쓰러지고 궁수만 남아 싸우는가. 아직 진군하지 않은 무리는 세지 않는다.
+  const archersLeft = (b, u) => !b.units.some(e => e.team !== u.team && !e.dead && !e.type.ranged && b.groups[e.group].active);
+  // 사수 중에 사거리 밖에서 쏘는 궁수를 잡으러 나갈 병사인가. 원거리 병사가 맡고, 나설 원거리 병사가 없으면 근접병이 간다.
+  const hunts = (b, u) => u.type.ranged || !b.livingAllies().some(a => a !== b.controlled && a.type.ranged && !a.type.support && !a.fleeing && b.orders[a.squad].name !== 'retreat');
+  // 조작 캐릭터가 목표 지점에 닿았으면 곁으로 간다. 가까이에 적이 있으면 하던 일이 먼저다.
+  const joinLead = (b, u) => {
+    if (u.nearD <= A.retreatDist || !arrived(b, b.controlled)) return false;
+    const slot = b.slotFor(u);
+    goTo(u, slot.x, slot.y, 10);
+    return true;
+  };
+
   // ── 아군 ────────────────────────────────────
   // 조작하지 않는 영웅은 항상 신중하게 행동한다.
   AI.personalityOf = u => C.personality[u.isHero ? 'cautious' : u.personality];
@@ -112,6 +124,7 @@
       u.plan = { kind: 'assist', hold: holding };
       u.state = 'engage';
     } else if (holding) {
+      if (joinLead(b, u)) return;
       const spot = order.spots.get(u) || u;
       goTo(u, spot.x, spot.y, 4);
     } else if (order.name === 'charge') {
@@ -139,7 +152,7 @@
     if (t) return fight(u, t);
     // 앞줄은 영웅보다 앞에 서므로 이 범위 밖에서 앞줄을 쏘는 궁수도 있다. 다가오는 근접 적이 있으면 대형을 지키고, 궁수만 남았을 때 잡으러 나간다.
     // 한번 쫓기 시작하면 거리 제한을 두지 않는다. 경계에 걸치면 나갔다 돌아오기만 되풀이한다.
-    const archer = !b.units.some(e => e.team !== u.team && !e.dead && !e.type.ranged && b.groups[e.group].active) &&
+    const archer = archersLeft(b, u) &&
       pickTarget(b, u, u.type.ranged ? reach + 50 : 230, e => shooting(e) && (e === u.target || FT.dist(e, lead) < A.gatherLeash + Combat.rangeOf(e)));
     if (archer) fight(u, archer); else goTo(u, slot.x, slot.y, 10);
   }
@@ -151,11 +164,16 @@
     // 도망치거나 밀려나 자리를 벗어났으면, 지금 닿는 적이 없는 한 자리로 돌아가는 것이 먼저다.
     const away = Math.hypot(u.x - spot.x, u.y - spot.y) > 18;
     if (t && (!away || FT.dist(u, t) <= Combat.reach(u, t))) return fight(u, t, { x: spot.x, y: spot.y, r: 18 });
+    // 사거리 밖에서 쏘는 궁수만 남으면 맞기만 하고 끝나지 않는다. 잡고 나면 자리로 돌아온다.
+    const archer = hunts(b, u) && archersLeft(b, u) && pickTarget(b, u, Infinity, shooting);
+    if (archer) return fight(u, archer);
+    if (joinLead(b, u)) return;
     goTo(u, spot.x, spot.y, 4);
   }
 
   // 적과 거리를 벌리고, 충분히 멀어지면 멈춰서 쉰다.
   function planRetreat(b, u) {
+    if (joinLead(b, u)) return;
     if (u.nearD > A.retreatDist) {
       goTo(u, u.x, u.y, 12);
       u.state = 'rest';

@@ -21,6 +21,7 @@
   G.testing = G.firstStage > 1 || unlocked;
   FT.Meta.load();
   FT.Tales.load();
+  FT.Saga.load({ all: unlocked, keep: !G.testing });
   FT.Settings.load();
   if (unlocked) FT.Meta.done = FT.UNLOCKS.map(u => u.id);
   FT.Tales.all = unlocked;
@@ -47,4 +48,5 @@
   G.newRun(null);
   G.enterTitle();
   G.startLoop();
+  setTimeout(FT.SceneStage.preload, 1500); // 장면 그림은 첫 화면이 뜬 뒤에 미리 받는다
 })();

@@ -39,6 +39,7 @@
       this.miniCtx = minimap.getContext('2d');
       this.debug = false;
       this.shaky = true; // 화면 흔들림 설정
+      this.eye = null;   // 전장 위의 장면이 비추는 곳. 이때는 조작 캐릭터 대신 여기를 따라가고 병사들의 표시를 지운다
       this.panelElements = [...document.querySelectorAll('#me, #goal, #map, #slot, #bottom')];
       this.panelObserver = new ResizeObserver(() => this.measurePanels());
       for (const el of this.panelElements) this.panelObserver.observe(el);
@@ -135,7 +136,7 @@
       const b = this.b, ctx = this.ctx, k = this.k;
       this.clock += dt;
       this.commandDt = realDt ?? dt;
-      const c = b.controlled;
+      const c = this.eye || b.controlled;
       const cx = c.px + (c.x - c.px) * alpha, cy = c.py + (c.y - c.py) * alpha;
       const ease = 1 - Math.exp(-7 * realDt * speed);
       this.cam.x += (cx - this.cam.x) * ease;
@@ -191,10 +192,11 @@
       if (lead >= 0 && !c.dead) this.revealLead(ctx, list, lead);
       this.drawArrowTrails(ctx, alpha);
       this.drawProjectiles(ctx, alpha);
+      this.drawWeather(ctx);
       const urgent = [];
       for (const o of list) {
         if (o.u?.isHero) this.drawCounter(ctx, o.u, o.x, o.y);
-        if (!o.u || o.u === c) continue;
+        if (!o.u || o.u === c || this.eye) continue;
         const top = o.y - 37 * (o.u.type.scale || 1);
         const overlap = Math.abs(o.x - cx) < 23 && top >= cy - 44 && top <= cy + 2;
         if (o.u.team === 'ally' && o.u.hp > 0 && o.u.hp <= o.u.type.hp * FT.CONFIG.cues.critical) {
@@ -205,7 +207,7 @@
       // 위급한 아군 체력은 숫자 위에, 조작 캐릭터는 그보다 위에 둔다.
       for (const o of urgent) this.drawStatus(ctx, o.u, o.x, o.y);
       if (!c.dead) this.drawStatus(ctx, c, cx, cy);
-      this.drawPointer(ctx);
+      if (!this.eye) this.drawPointer(ctx);
       if (this.debug) for (const o of list) if (o.u) this.drawDebug(ctx, o.u, o.x, o.y);
 
       this.miniT -= realDt;

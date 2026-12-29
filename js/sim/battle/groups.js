@@ -48,6 +48,7 @@
         }
         if (this.time >= g.advanceAt || (!g.waiting && this.hearsFight(i))) this.activateGroup(i);
       });
+      FT.Horn.update(this);
     }
 
     // 가까이에서 싸움이 벌어지면 대기 중인 무리도 합류한다. 적진으로 뛰어들수록 위험해진다.

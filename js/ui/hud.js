@@ -224,9 +224,9 @@
       const order = this.b.orders[s], rear = order.name === 'retreat';
       const rush = order.name === 'charge' && order.rushUntil > this.b.time;
       const cover = rear && order.coverUntil > this.b.time;
-      const seconds = Math.ceil((rush ? order.rushUntil : order.coverUntil) - this.b.time);
+      const seconds = FT.secondsLeft((rush ? order.rushUntil : order.coverUntil) - this.b.time);
       const rally = this.b.allies.filter(u => !u.dead && u.squad === s && u.rallyUntil > this.b.time);
-      const left = Math.ceil(Math.max(...rally.map(u => u.rallyUntil)) - this.b.time);
+      const left = FT.secondsLeft(Math.max(...rally.map(u => u.rallyUntil)) - this.b.time);
       const [text, kind] = !st ? ['', '']
         : cover ? ['엄호 ' + seconds + '초', 'ready']
         : rear ? (st.fatigue <= S.ready ? ['회복됨', 'ready'] : ['쉬는 중', 'rest'])

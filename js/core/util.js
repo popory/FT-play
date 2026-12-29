@@ -43,6 +43,9 @@
   FT.clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
   FT.dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
+  // 화면에 쓸 남은 초. 틱을 더하며 생긴 소수점 오차로 한 초 커지지 않게 하고, 끝나기 전에는 최소 1초로 쓴다.
+  FT.secondsLeft = left => Math.max(1, Math.ceil(left - 1e-8));
+
   // 두 각도의 차이를 -PI ~ PI로 돌려준다.
   FT.angleDiff = function (a, b) {
     let d = (a - b) % (Math.PI * 2);

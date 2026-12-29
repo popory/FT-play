@@ -68,7 +68,7 @@
         ctx.beginPath(); ctx.ellipse(x, y + 1, u.r + grow, (u.r + grow) * 0.52, 0, 0, 7); ctx.stroke();
         ctx.globalAlpha = 1;
         ctx.strokeStyle = '#fff3c4';
-        left = Math.PI * 2 * FT.clamp((u.leaveAt - this.b.time) / FT.CONFIG.slot.summon.stay, 0, 1);
+        left = Math.PI * 2 * this.b.stayLeft(u);
       }
       ctx.beginPath(); ctx.ellipse(x, y + 1, u.r + grow, (u.r + grow) * 0.52, 0, -Math.PI / 2, left - Math.PI / 2); ctx.stroke();
 

@@ -369,6 +369,7 @@
       // 바닥 예고와 같은 시점에 조작 표식도 갱신한다. 병사 교체와 예고 종료 뒤에는 남기지 않는다.
       this.leadWarning = null;
       this.imminent = false;
+      this.drawHorns(ctx);
       if (this.b.status !== 'playing') return;
       const { controlled: lead, rockfall } = this.b;
       if (rockfall?.wait > 0 && FT.dist(lead, rockfall) <= rockfall.radius) this.leadWarning = 'rock';

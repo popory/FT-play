@@ -35,7 +35,7 @@
     find(id) { return this.list().find(c => c.id === id); },
     isNew(c) { return c.open && !this.read.includes(c.id); },
     mark(id) {
-      if (this.read.includes(id)) return;
+      if (this.read.includes(id) || !this.find(id)) return;
       this.read.push(id);
       this.save();
     },

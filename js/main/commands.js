@@ -30,8 +30,7 @@
     }
   }
 
-  // 소수점 오차로 한 초 더 표시하지 않고, 끝나기 전에는 최소 1초로 표시한다.
-  const seconds = remaining => Math.max(1, Math.ceil(remaining - 1e-8));
+  const seconds = FT.secondsLeft;
 
   // 명령은 즉시 바뀌지만 돌격 강화와 후퇴 엄호는 부대마다 재사용 시점이 다르다.
   function orderReport(name) {

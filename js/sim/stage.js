@@ -5,7 +5,8 @@
 
   // n번째 스테이지의 후보 1~3개. 시드와 n만으로 정해지며, 앞에서 무엇을 골랐는지는 영향을 주지 않는다.
   // 후보끼리는 승리 조건, 지형, 적 부대, 난도, 보상, 악조건이 모두 다르다. 첫 스테이지와 보스는 하나로 고정이다.
-  FT.stageOptions = function (seed, n) {
+  // allowed는 이 원정에 나올 수 있는 악조건이다.
+  FT.stageOptions = function (seed, n, allowed = Object.keys(FT.PERILS)) {
     const spec = FT.STAGES[n - 1];
     const done = list => list.map((o, index) => ({
       perils: [], ...o, n, index, level: spec.level || 1, enemies: FT.enemyCount(n, o.goal, o.tier),
@@ -21,7 +22,7 @@
     const rewards = FT.shuffle(rng, Object.keys(FT.REWARD_KINDS));
     const tiers = rng() < 0.6 ? ['normal', 'hard', 'deadly'] : ['normal', rng() < 0.6 ? 'hard' : 'deadly'];
     // 악조건은 고를 것이 많은 위험한 곳부터 나눠 준다.
-    const left = FT.shuffle(rng, Object.keys(FT.PERILS)), perils = [];
+    const left = FT.shuffle(rng, allowed), perils = [];
     for (let i = tiers.length - 1; i >= 0; i--) {
       perils[i] = FT.TIERS[tiers[i]].perils.map(when => left.splice(left.findIndex(id => {
         const p = FT.PERILS[id];
@@ -140,7 +141,7 @@
     }
 
     return {
-      n, level: plan.level, goal, boss: plan.boss, mapKind: plan.map, groups, groupLull, allies, cutoff: !!peril('cutoff'),
+      n, level: plan.level, goal, boss: plan.boss, mapKind: plan.map, groups, groupLull, allies, cutoff: !!peril('cutoff'), perils: plan.perils,
       tile: m.tile, cols, rows, cells, roads: m.roads,
       camp: [start[0] + 0.5, start[1] + 0.5], facing: far[0] > start[0] ? 0 : Math.PI
     };

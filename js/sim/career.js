@@ -25,6 +25,7 @@
   FT.Honors = {
     kill(b, u) {
       u.kills++;
+      if (u.team !== 'ally') return; // 보스의 기술에 휘말린 부하는 아군의 연속 처치로 세지 않는다
       const chain = b.time - b.lastKill <= 3 ? b.chain + 1 : 1;
       b.chain = chain;
       b.lastKill = b.time;

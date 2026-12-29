@@ -1,7 +1,7 @@
 // 게임 전체에서 쓰는 조정용 수치. 밸런스는 여기와 units.js, stages.js만 고치면 된다.
 window.FT = window.FT || {};
 
-FT.GAME_TITLE = '난전';
+FT.GAME_TITLE = '하르벤의 종';
 
 FT.CONFIG = {
   step: 1 / 60,        // 로직 고정 시간 간격(초)
@@ -53,6 +53,9 @@ FT.CONFIG = {
   // 기세: 지쳤던 병사가 후퇴해서 다 쉬고 돌아오면, 첫 공격부터 잠시 강해진다.
   // 교대가 이득이 되는 핵심 규칙이다. earnAt까지 지쳐 본 적이 있어야 얻으므로 명령만 반복해서는 쌓이지 않는다.
   rally: { earnAt: 40, returnBelow: 20, time: 8, attackMult: 1.4, speedMult: 1.25 },
+
+  // 사기(sim/combat/morale.js). leader가 쓰러지면 radius(px) 안의 부하가 stun초 동안 기절한다.
+  morale: { leader: 'captain', radius: 200, stun: 2 },
 
   // 부대 평균 피로가 tired 이상이면 교대를 권하고, ready 이하이면 회복된 것으로 표시한다.
   squad: { tired: 45, ready: 15 },

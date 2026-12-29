@@ -2,6 +2,7 @@
 (function () {
   const G = FT.Game = {
     // title | loading | brief | playing | paused | ending | result | reward | camp | choose | over
+    // scene은 이 사이에 끼어드는 본편 장면이다(main/saga.js)
     mode: '',
     run: null,
     battle: null,
@@ -15,6 +16,7 @@
     roll: null,                          // 정비에서 돌고 있는 슬롯 { spin, t, shown }
     saved: null,                         // 타이틀에서 이어할 수 있는 판
     dropping: false,                     // 그 판을 버리겠냐고 묻는 중인가
+    replay: false,                       // 이야기 창에서 고른 장면을 다시 보는 중인가
 
     // 시간(초)
     acc: 0,                              // 아직 계산하지 않은 전투 시간

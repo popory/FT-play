@@ -1,6 +1,7 @@
-// 이야기 창: 연작 소설의 목차와 본문. 타이틀, 전투 결과, 원정 종료 화면에서 연다.
+// 이야기 창: 본편의 연대기와 인물록(screens/chronicle.js), 그리고 연작 소설의 목차와 본문. 타이틀, 전투 결과, 원정 종료 화면에서 연다.
 (function () {
   const { $, Icons } = FT.ScreenParts;
+  const TABS = { saga: '본편', people: '인물록', '': '연작 소설' };
 
   // 같은 게임 창에서만 읽던 자리를 기억한다. 화면 폭이 달라지면 같은 문단을 기준으로 맞춘다.
   const places = new Map();
@@ -70,23 +71,28 @@
       };
     },
 
-    // id가 비어 있으면 목차를, 있으면 그 장을 펼친다.
-    story(id) {
+    // id가 비어 있으면 소설의 목차를, 장의 id면 그 장을, saga나 people이면 본편을 펼친다. seen은 방금 다시 본 장면이다.
+    story(id, seen) {
       const dialog = $('story'), body = $('story-body'), list = FT.Tales.list();
-      const c = list.find(c => c.id === id && c.open);
+      const c = list.find(c => c.id === id && c.open), saga = this.chronicle(id);
       remember(dialog);
       const from = dialog.dataset.chapter;
       dialog.dataset.chapter = c ? c.id : '';
-      $('story-heading').textContent = c ? c.title : FT.STORY.title;
-      $('story-sub').textContent = !c ? '영웅마다 다른 다섯 이야기. 그 영웅으로 멀리 갈수록 다음 장이 열립니다.'
+      $('story-heading').textContent = saga ? saga.title : c ? c.title : FT.STORY.title;
+      $('story-sub').textContent = saga ? saga.sub : !c ? '영웅마다 다른 다섯 이야기. 그 영웅으로 멀리 갈수록 다음 장이 열립니다.'
         : c.hero ? `${FT.HEROES[c.hero].name}의 이야기 「${FT.STORY.tales[c.hero].title}」 · ${c.name}` : `${FT.STORY.title} · ${c.name}`;
-      body.className = c ? 'prose' : 'contents';
-      body.innerHTML = c ? prose(c.text) : contents(list);
+      $('story-tabs').hidden = !!c;
+      $('story-tabs').innerHTML = Object.entries(TABS).map(([key, name]) =>
+        `<button data-act="story" data-arg="${key}" ${key === (saga ? saga.tab : '') ? 'aria-current="page"' : ''}>${name}</button>`).join('');
+      body.className = saga ? saga.tab : c ? 'prose' : 'contents';
+      const held = body.contains(document.activeElement) && document.activeElement.dataset.focus;
+      body.innerHTML = saga ? saga.html : c ? prose(c.text) : contents(list);
       $('story-pages').innerHTML = c ? pages(list, c) : '';
       if (!dialog.open) dialog.showModal();
       restorePlace(body, c?.id);
-      // 본문에서는 방향키로 바로 읽어 내리고, 목차로 돌아오면 읽던 장에 초점을 둔다.
-      const last = !c && from && body.querySelector(`[data-arg="${from}"]`);
+      // 본문에서는 방향키로 바로 읽어 내리고, 목차로 돌아오면 읽던 장이나 다시 본 장면에 초점을 둔다. 대장을 바꾸면 그 카드에 남는다.
+      const key = seen ? 'c-' + seen : saga ? held : !c && from && 's-' + from;
+      const last = key && body.querySelector(`[data-focus="${key}"]`);
       if (last) { last.focus({ preventScroll: true }); last.scrollIntoView({ block: 'center' }); } else body.focus({ preventScroll: true });
     },
 

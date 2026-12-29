@@ -1,4 +1,4 @@
-// 설정: 이미지 대비, 소리, 화면 흔들림. 타이틀의 창과 일시정지 창이 함께 쓴다.
+// 설정: 이미지 대비, 소리, 화면 흔들림, 장면 보기. 타이틀의 창과 일시정지 창이 함께 쓴다.
 (function () {
   const { Icons } = FT.ScreenParts;
 
@@ -12,11 +12,13 @@
         const preview = box.closest('#options')
           ? `<div class="tone-sample" aria-hidden="true">${Icons.portrait('hero')}${Icons.portrait('archer')}${Icons.img('charm')}${Icons.portrait('bossGordan')}</div>` : '';
         box.innerHTML = `${preview}${slider('contrast', '이미지 대비', 60)}${slider('volume', '소리', 0)}
-          <label><input type="checkbox" data-set="shake"> 화면 흔들림</label>`;
+          <label><input type="checkbox" data-set="shake"> 화면 흔들림</label>
+          <label>이야기 장면 <select data-set="scenes"><option value="once">처음 볼 때만</option><option value="always">매번</option><option value="off">보지 않기</option></select></label>`;
         box.oninput = ({ target }) => {
           const key = target.dataset.set;
           if (key === 'volume') onChange({ volume: target.valueAsNumber / 100, muted: false });
           else if (key === 'contrast') onChange({ contrast: target.valueAsNumber / 100 });
+          else if (key === 'scenes') onChange({ scenes: target.value });
           else onChange({ shake: target.checked });
         };
       }
@@ -29,6 +31,7 @@
             slider.nextElementSibling.textContent = slider.value + '%';
           }
           box.querySelector('[data-set=shake]').checked = S.shake;
+          box.querySelector('[data-set=scenes]').value = S.scenes;
         }
       };
     }

@@ -10,7 +10,7 @@
       G.saved = null;
       const seed = document.getElementById('seed').value;
       G.newRun(seed === '' ? null : Number(seed) >>> 0);
-      G.enterBrief();
+      G.play(FT.Saga.before(G.run.stage), () => G.enterBrief());
     },
     continue() {
       if (G.mode !== 'title' || !G.saved) return;
@@ -57,12 +57,13 @@
     party: { in: 'title', do(id) { G.party = id; G.newRun(G.run.seed); G.showTitle(); } },
     // 부대까지 이어서 고를 수 있게 창을 닫지 않는다.
     hero: { in: 'title', do(id) { G.hero = id; G.newRun(G.run.seed); FT.Screens.company(FT.Meta.pool(), G.party, G.hero); } },
-    // 이야기 창. 장의 id가 비어 있으면 목차를 연다.
+    // 이야기 창. saga는 본편, people은 인물록, 비어 있으면 소설의 목차, 나머지는 소설의 장이다.
     story: { in: ['title', 'result', 'over'], do(id) {
       if (G.mode === 'title' && G.dropping) { G.dropping = false; G.showTitle(); }
-      if (id) FT.Tales.mark(id);
+      FT.Tales.mark(id);
       FT.Screens.story(id);
     } },
+    scene: { in: ['title', 'result', 'over'], do(arg) { G.replayScene(arg); } },
     pick: { in: 'reward', do(arg) {
       const i = Number(arg);
       if (G.picked.includes(i)) G.picked = G.picked.filter(k => k !== i);

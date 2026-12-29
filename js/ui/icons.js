@@ -4,12 +4,14 @@
   const raiders = ['raider', 'raiderArcher', 'raiderSpear', 'raiderShield', 'captain'];
   const supports = ['herbalist', 'bard', 'warden'];
   const heroes = ['flame', 'ranger', 'paladin', 'assassin']; // 로웬은 portraits에 있다
+  const folk = ['osval', 'severin', 'scribe', 'ringer', 'child', 'sigur', 'runner', 'blade', 'elder'];
   const treasures = [
     'boots', 'drum', 'stakes', 'thorns',
     'horn', 'chalice', 'dagger', 'laststand',
     'vengeance', 'banner', 'charm', 'pierce',
     'frost', 'wolf', 'ember', 'skill'
   ];
+  const tactics = ['hourglass', 'cloak', 'snare']; // treasures-tactics.png
   const position = (index, columns, rows = columns) => {
     const step = 100 / (columns - 1);
     return `${index % columns * step}% ${Math.floor(index / columns) * 100 / (rows - 1)}%`;
@@ -36,6 +38,8 @@
     img(id, alt = '') {
       const slot = treasures.indexOf(id);
       const label = alt ? `role="img" aria-label="${alt}"` : 'aria-hidden="true"';
+      const tactic = tactics.indexOf(id);
+      if (tactic >= 0) return `<span class="art tactic" ${label} style="background-position:${tactic * 50}% 0"></span>`;
       if (slot < 0) return `<span class="art empty" ${label}>×</span>`;
       return `<span class="art" ${label} style="background-position:${position(slot, 4)}"></span>`;
     },
@@ -56,6 +60,11 @@
       const slot = portraits.indexOf(id);
       if (slot < 0) return this.face(id);
       return `<span class="face portrait" aria-hidden="true" style="background-position:${position(slot, 3)}"></span>`;
+    },
+    // 장면에 서는 사람(FT.Saga.who)의 초상. 전투에 나오지 않는 사람은 faces.png에 있다.
+    person(who) {
+      if (!who.face) return this.portrait(who.unit, who.def);
+      return `<span class="face portrait folk" aria-hidden="true" style="background-position:${folk.indexOf(who.face) * 12.5}% 0"></span>`;
     },
     // 로컬 파일에서도 캔버스의 픽셀을 다시 읽지 않고 첫 칸을 보여 준다.
     face(typeId, def) {

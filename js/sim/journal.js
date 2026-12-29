@@ -3,7 +3,7 @@
 (function () {
   const MOVE = 0, SKILL = 1, ORDER = 2, ROTATE = 3, CONTROL = 4, SUMMON = 5, ROLL = 6;
   const ORDERS = Object.keys(FT.ORDERS);
-  const CANCEL_ACTIONS = 8, GUIDE = 9, WALK = 10, CHASE = 11;
+  const CANCEL_ACTIONS = 8, GUIDE = 9, WALK = 10, CHASE = 11, JOB = 12;
   const WIDE = 8192; // 누른 곳은 y * WIDE + x로 남긴다. 전장의 폭보다 넉넉해야 한다
   const moveCode = i => (Math.sign(i.mx) + 1) * 6 + (Math.sign(i.my) + 1) * 2 + (i.attack ? 1 : 0);
 
@@ -26,7 +26,7 @@
       if (!natural(tick) || !natural(sum) || !natural(target) || target > 2) return false;
       if (!Array.isArray(log) || log.length % 3) return false;
       const limits = {
-        [CANCEL_ACTIONS]: 0,
+        [CANCEL_ACTIONS]: 0, [JOB]: 0,
         [MOVE]: 17, [SKILL]: 0, [ORDER]: ORDERS.length * 3 - 1, [ROTATE]: 0,
         [CONTROL]: Number.MAX_SAFE_INTEGER, [SUMMON]: 2, [ROLL]: 0,
         [GUIDE]: 1, [WALK]: WIDE * WIDE, [CHASE]: Number.MAX_SAFE_INTEGER,
@@ -80,10 +80,11 @@
       this.moveTap = null;
       this.rollAim = null;
       const input = this.b.input;
-      if (!input.skill && !input.roll) return;
+      if (!input.skill && !input.roll && !input.job) return;
       this.note(CANCEL_ACTIONS);
       this.apply(CANCEL_ACTIONS);
     }
+    job() { this.note(JOB); this.b.input.job = true; }
     skill() { this.note(SKILL); this.b.input.skill = true; }
     roll() { this.note(ROLL); this.b.input.roll = true; }
     order(name) { this.note(ORDER, ORDERS.indexOf(name) * 3 + this.b.orderTarget); this.b.setOrder(name); }
@@ -122,9 +123,10 @@
     apply(kind, v) {
       const b = this.b;
       if (kind === MOVE) { b.input.mx = Math.floor(v / 6) - 1; b.input.my = Math.floor(v % 6 / 2) - 1; b.input.attack = v % 2 === 1; this.move = v; }
+      else if (kind === JOB) b.input.job = true;
       else if (kind === SKILL) b.input.skill = true;
       else if (kind === ROLL) b.input.roll = true;
-      else if (kind === CANCEL_ACTIONS) b.input.skill = b.input.roll = false;
+      else if (kind === CANCEL_ACTIONS) b.input.job = b.input.skill = b.input.roll = false;
       else if (kind === ORDER) b.setOrder(ORDERS[Math.floor(v / 3)], v % 3);
       else if (kind === ROTATE) b.rotate();
       else if (kind === SUMMON) b.summon(v);
@@ -156,6 +158,6 @@
       for (const u of this.b.units) h = FT.hash(h, u.id, Math.round(u.x * 16), Math.round(u.y * 16), Math.round(u.hp * 16));
       return h;
     }
-    toSave() { return { tick: this.tick, log: this.log, sum: this.digest(), target: this.b.orderTarget }; }
+    toSave() { return { armed: !!this.b.def.armed, tick: this.tick, log: this.log, sum: this.digest(), target: this.b.orderTarget }; }
   };
 })();

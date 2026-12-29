@@ -15,11 +15,11 @@
       angle += (b.rng() - 0.5) * 7 * DEG;
     }
     Combat.addFatigue(u, C.fatigue.perAttack);
-    b.emit({ type: 'shoot', x: u.x, y: u.y, fire: !!u.type.blast, mine: u === b.controlled });
+    b.emit({ type: 'shoot', x: u.x, y: u.y, fire: !!u.type.blast || u.type.attackProfile?.shot === 'fire', mine: u === b.controlled });
     b.projectiles.push({
       x: u.x + Math.cos(angle) * 10, y: u.y + Math.sin(angle) * 10,
       px: u.x, py: u.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-      angle, team: u.team, owner: u, atk: u.type.atk * Combat.riposte(b, u, u), left: Combat.rangeOf(u) * 1.25, blast: u.type.blast,
+      angle, team: u.team, owner: u, shot: u.type.attackProfile?.shot, atk: u.type.atk * Combat.riposte(b, u, u), left: Combat.rangeOf(u) * 1.25, blast: u.type.blast,
       hits: Math.max(u.type.pierce || 1, arrow && b.has('pierce') ? FT.RELICS.pierce.hits : 1), seen: [], frost: arrow && b.has('frost')
     });
   };
@@ -38,8 +38,12 @@
   Combat.updateProjectiles = function (b, dt) {
     for (const p of b.projectiles) {
       p.px = p.x; p.py = p.y;
-      p.x += p.vx * dt; p.y += p.vy * dt;
-      p.left -= Math.hypot(p.vx, p.vy) * dt;
+      const f = p.team === 'enemy' && b.jobField;
+      if (f?.id === 'knight' && !p.blast && FT.dist(p, b.hero) <= FT.JOBS.knight.radius &&
+        (p.x - b.hero.x) * p.vx + (p.y - b.hero.y) * p.vy < 0) { p.left = 0; continue; }
+      const step = f?.id === 'time' && FT.dist(p, f.center) <= FT.JOBS.time.radius ? dt * FT.JOBS.time.speed : dt;
+      p.x += p.vx * step; p.y += p.vy * step;
+      p.left -= Math.hypot(p.vx, p.vy) * step;
       let hit = null, best = Infinity;
       b.grid.near(p.x, p.y, 20, u => {
         if (u.dead || u.team === p.team || p.seen.includes(u)) return;

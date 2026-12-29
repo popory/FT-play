@@ -41,7 +41,7 @@
     // 이 전투 동안 단계를 올리고 { rank, gained, units }를 돌려준다.
     get upgradable() { return open(this.upgrades, this.livingAllies().filter(u => !u.summoned).map(u => u.typeId)); }
     raise(type, by = 1) {
-      const gained = Math.min(by, C.max - rankOf(this.upgrades, type)), units = this.livingAllies().filter(u => u.typeId === type);
+      const gained = Math.min(by, C.max - rankOf(this.upgrades, type)), units = this.livingAllies().filter(u => !u.stone && u.typeId === type);
       this.upgrades[type] = rankOf(this.upgrades, type) + gained;
       for (const u of units) {
         const before = u.type.hp;

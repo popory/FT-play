@@ -1,0 +1,189 @@
+// 직업 기술은 전투 시계와 입력 기록만 사용한다.
+(function () {
+  const C = FT.Combat, d = FT.dist;
+  const foes = b => b.units.filter(u => !u.dead && u.team === 'enemy');
+  const near = p => (a, b) => d(p, a) - d(p, b) || a.id - b.id;
+  const pos = u => ({ x: u.x, y: u.y });
+  const hit = (b, u, j, push = 0) => C.damage(b, b.hero, u, b.hero.type.atk * j.power, b.hero.x, b.hero.y, push);
+  const rest = (b, squad, amount) => {
+    for (const a of b.livingAllies()) if (a.squad === squad) C.addFatigue(a, -amount);
+  };
+  function slide(b, u, target, amount) {
+    const angle = Math.atan2(target.y - u.y, target.x - u.x);
+    const len = Math.min(amount, Math.max(0, d(u, target) - u.r - target.r));
+    const x = u.x + Math.cos(angle) * len, y = u.y + Math.sin(angle) * len;
+    if (b.map.lineClear(u.x, u.y, x, y, u.r)) Object.assign(u, { x, y, path: null });
+  }
+  const burst = (b, p, radius) => b.emit({ type: 'blast', ...pos(p), radius });
+
+  // 실패할 때만 안내 문구를 돌려준다. 이때 재사용 시간을 쓰지 않는다.
+  const casts = {
+    squire(b, h, j, [e]) {
+      const a = b.livingAllies().filter(u => u !== h && d(u, h) <= j.range).sort(near(h))[0];
+      slide(b, h, e, j.dash);
+      if (a) slide(b, a, e, j.dash);
+      hit(b, e, j, j.push);
+    },
+    knight(b, h, j, list, f) { f.center = h; },
+    chemist(b, h, j) {
+      const fatigue = s => {
+        const team = b.livingAllies().filter(a => a.squad === s);
+        return team.reduce((n, u) => n + u.fatigue, 0) / (team.length || 1);
+      };
+      const squad = fatigue(1) >= fatigue(2) ? 1 : 2;
+      if (!fatigue(squad)) return '모두 피로가 없습니다';
+      rest(b, squad, j.restore);
+      b.emit({ type: 'song', unit: b.livingAllies().find(a => a.squad === squad), radius: j.restore });
+    },
+    monk(b, h, j, [e]) {
+      for (let i = 0; i < j.hits && !e.dead; i++) hit(b, e, j);
+      const angle = Math.atan2(e.y - h.y, e.x - h.x);
+      for (const u of foes(b)) if (u !== e && d(h, u) <= j.reach &&
+        Math.abs(FT.angleDiff(Math.atan2(u.y - h.y, u.x - h.x), angle)) < j.arc) hit(b, u, j);
+    },
+    archer(b, h, j, [e], f) {
+      f.angle = Math.atan2(e.y - h.y, e.x - h.x);
+      const reach = Math.max(j.lead, d(h, e) - j.lead);
+      f.center = { x: h.x + reach * Math.cos(f.angle), y: h.y + reach * Math.sin(f.angle) };
+    },
+    thief(b, h, j, [e]) {
+      e.cd = Math.max(j.delay, e.cd);
+      if (!e.type.boss) e.swing = null;
+      hit(b, e, j);
+      slide(b, h, e, -j.retreat);
+    },
+    geo(b, h, j) {
+      const t = b.map.tile;
+      const wet = [[t, 0], [-t, 0], [0, t], [0, -t]].some(([x, y]) => b.map.groundAt(h.x + x, h.y + y) === FT.TILE.WATER);
+      const list = foes(b).filter(e => d(h, e) <= j.radius);
+      if (!list.length) return '주변에 적이 없습니다';
+      for (const e of list) {
+        if (!wet && !e.type.boss) e.stun = Math.max(e.stun, j.root);
+        hit(b, e, j, wet ? j.push : 0);
+      }
+      burst(b, h, j.radius);
+    },
+    ninja(b, h, j, list, f) {
+      if (!b.lastRoll || b.time - b.lastRoll.time > j.duration) return '먼저 구르세요';
+      f.center = pos(b.lastRoll);
+    },
+    dragon(b, h, j, [e], f) {
+      f.center = pos(e);
+      h.stun = j.duration;
+      h.swing = null;
+    },
+    samurai() {},
+    dancer(b, h, j, list, f) { f.trail = [pos(h)]; },
+    black(b, h, j, list, f) { f.next = b.time; },
+    white(b, h, j) {
+      const wounded = b.livingAllies().filter(a => a.hp < a.type.hp).sort((a, c) => a.hp / a.type.hp - c.hp / c.type.hp);
+      if (!wounded.length) return '모두 건강합니다';
+      const first = wounded.shift(), left = j.heal - (first.type.hp - first.hp);
+      C.heal(b, first, j.heal, h);
+      const other = wounded.sort(near(first))[0];
+      if (left > 0 && other && d(first, other) <= j.radius) C.heal(b, other, left, h);
+    },
+    time() {},
+    summon(b, h, j) {
+      const at = b.besideMe(0, FT.UNIT_TYPES.heavy.radius);
+      const pet = b.makeUnit({ type: 'heavy', name: '돌짐승', at: [at.x / b.map.tile, at.y / b.map.tile] }, 'ally',
+        { squad: h.squad, personality: 'loyal', summoned: true, stone: true, leaveAt: b.time + j.duration, hp: j.hp });
+      pet.type = { ...pet.type, hp: j.hp, armor: j.armor };
+      b.allies.push(pet);
+      b.units.push(pet);
+      b.orders[h.squad].spots?.set(pet, pos(pet));
+      b.emit({ type: 'rally', unit: pet });
+    },
+    orator(b, h, j, list) {
+      const e = list.filter(u => !u.type.boss).pop();
+      if (!e) return '범위에 일반병이 없습니다';
+      slide(b, e, h, j.pull);
+      e.cd = Math.max(e.cd, j.delay);
+      e.target = h;
+    },
+    mystic(b, h, j, [e], f) { f.center = e; },
+    mime(b, h, j, [e]) {
+      const a = b.lastStrike;
+      if (!a) return '병사의 첫 공격을 기다리세요';
+      if (a.ranged) {
+        C.shoot(b, h, { target: e, angle: Math.atan2(e.y - h.y, e.x - h.x) });
+        Object.assign(b.projectiles.at(-1), { atk: a.atk * j.power, left: j.range, blast: a.blast, shot: undefined });
+      } else C.damage(b, h, e, a.atk * j.power, h.x, h.y, 0, true);
+    },
+    bard(b, h, j, list, f) {
+      const r = b.rotate();
+      if (!r) return '교대할 부대가 없습니다';
+      f.out = r.out;
+      f.next = r.next;
+    },
+    math(b, h, j, list) {
+      if (list.length < j.stride) return '범위에 적이 세 명 이상 필요합니다';
+      for (let i = j.stride - 1; i < list.length; i += j.stride) {
+        hit(b, list[i], j);
+        burst(b, list[i], list[i].r * 2);
+      }
+    }
+  };
+
+  FT.extend(FT.Battle, class {
+    castJob() {
+      const id = this.def.jobId, j = FT.JOBS[id], h = this.hero;
+      const fail = text => { this.emit({ type: 'notice', text }); return false; };
+      if (!j || this.status !== 'playing' || h.dead) return false;
+      if (h !== this.controlled) return fail('영웅을 선택하세요');
+      if (h.stun > 0 || h.roll) return fail('동작이 끝나면 사용하세요');
+      if (id === 'ninja' && this.jobField && this.time < this.jobField.until) {
+        const p = this.jobField.center;
+        if (!this.map.isClear(p.x, p.y, h.r)) return fail('돌아갈 자리가 막혔습니다');
+        Object.assign(h, p, { path: null });
+        this.walk = this.jobField = null;
+        return true;
+      }
+      if (this.time < this.jobReady) return false;
+      const list = j.range ? foes(this).filter(e => d(h, e) <= j.range).sort(near(h)) : [];
+      if (j.range && !list.length) return fail('기술 사거리 안에 적이 없습니다');
+      const f = { id, center: pos(h), until: this.time + (j.duration || 0) };
+      const reason = casts[id](this, h, j, list, f);
+      if (reason) return fail(reason);
+      this.jobReady = this.time + j.cd;
+      if (j.duration && id !== 'summon') this.jobField = f;
+      this.emit({ type: 'shout', unit: h, text: j.skill });
+      return true;
+    }
+
+    updateJob() {
+      const f = this.jobField, h = this.hero, j = FT.JOBS[f.id], p = f.center;
+      if (this.time >= f.until || p.dead) {
+        this.jobField = null;
+        if (f.id === 'dragon') {
+          if (this.map.isClear(p.x, p.y, h.r)) Object.assign(h, p, { path: null });
+          for (const e of foes(this)) if (d(e, p) <= j.radius) hit(this, e, j);
+          burst(this, p, j.radius);
+        }
+        return;
+      }
+      if (f.id === 'archer') {
+        for (const e of foes(this)) {
+          if (d(e, p) > j.radius || Math.abs((e.x - p.x) * Math.cos(f.angle) + (e.y - p.y) * Math.sin(f.angle)) > e.r) continue;
+          if (!e.type.boss) e.stun = Math.max(e.stun, j.root);
+          hit(this, e, j);
+          this.jobField = null;
+          break;
+        }
+      } else if (f.id === 'dancer') {
+        if (d(h, f.trail.at(-1)) > j.spacing) f.trail.push(pos(h));
+        for (const e of foes(this)) if (f.trail.some(t => d(t, e) < j.radius)) e.chill = Math.max(e.chill, j.slow);
+      } else if (f.id === 'black' && this.time >= f.next) {
+        f.next += j.interval;
+        for (const e of foes(this)) if (Math.abs(d(e, p) - j.radius) <= j.width) hit(this, e, j);
+      } else if (f.id === 'bard') {
+        const out = this.livingAllies().filter(a => a !== this.controlled && a.squad === f.out && !a.summoned);
+        if (out.length && out.every(a => a.state === 'rest' || d(a, this.camp) <= j.radius)) {
+          rest(this, f.next, j.restore);
+          this.emit({ type: 'song', unit: h, radius: j.radius });
+          this.jobField = null;
+        }
+      }
+    }
+  });
+})();

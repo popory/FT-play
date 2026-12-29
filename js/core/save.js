@@ -22,6 +22,20 @@
         return usable(d) ? { run: FT.Run.restore(d.run), battle: d.battle } : null;
       } catch (e) { return null; }
     },
+    // 숙련도만 공용이다. 예전 공용 직업은 기술을 유지하되 새 원정은 영웅 본래 모습으로 연다.
+    jobs(heroId = 'hero') {
+      const raw = read('nanjeon.jobs');
+      const own = raw?.heroes?.[heroId];
+      return FT.jobProfile({ levels: raw?.levels, id: own?.id ?? raw?.id,
+        look: own?.look ?? raw?.look, original: own?.original, armed: own?.armed });
+    },
+    saveJobs(jobs, heroId) {
+      const raw = read('nanjeon.jobs'), { levels } = FT.jobProfile(raw);
+      for (const id of FT.JOB_IDS) levels[id] = Math.max(levels[id], jobs.levels[id]);
+      const { id, look, original, armed } = jobs;
+      const heroes = { ...raw?.heroes, [heroId]: { id, look, original, armed } };
+      return write('nanjeon.jobs', { levels, heroes, id: raw?.id, look: raw?.look });
+    },
     clear() { try { localStorage.removeItem(RUN); } catch (e) { /* 저장할 수 없는 환경 */ } }
   };
 

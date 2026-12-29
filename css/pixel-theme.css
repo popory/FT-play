@@ -33,7 +33,7 @@ body, .track li, .track li.boss, .pick::before, .chip { font-family: var(--pixel
   background: linear-gradient(#26726b 48%,#185957 48% 85%,#113e41 85%);
   box-shadow: inset 0 0 0 2px #45232a, inset 0 0 0 4px #efbf6c, inset 0 0 0 6px #341e2766;
 }
-#title .primary, #fight, #go { background: linear-gradient(#bc4842 48%,#992e35 48% 86%,#6b202a 86%); }
+#title .title-menu .primary, #fight, #go { background: linear-gradient(#bc4842 48%,#992e35 48% 86%,#6b202a 86%); }
 .primary:not(:disabled):focus-visible { outline: 2px solid #fff1ab; outline-offset: -6px; }
 .primary kbd { border-color: #ffe1aa80; }
 
@@ -71,10 +71,10 @@ body, .track li, .track li.boss, .pick::before, .chip { font-family: var(--pixel
 .paths button[aria-pressed=true], .party[aria-pressed=true], .acts button[aria-pressed=true], .man.chosen {
   color: #733128; background: #f7d18b; border-color: #994333; box-shadow: inset 0 0 0 1px #ba7034;
 }
-#camp .camp-top { background-color: #342632; color: #fff2cd; text-shadow: 1px 2px #211621; }
-#camp .camp-top h1 { color: #fff2cd; text-shadow: 1px 2px #211621; }
-#camp .camp-top span { color: #ffecd1; }
-#camp .camp-top::before { opacity: .75; }
+.camp-top { background-color: #342632; color: #fff2cd; text-shadow: 1px 2px #211621; }
+.camp-top h1 { color: #fff2cd; text-shadow: 1px 2px #211621; }
+.camp-top span { color: #ffecd1; }
+.camp-top::before { opacity: .75; }
 h2.s1 { color: #2c4b7c; }
 h2.s2 { color: var(--pine); }
 .man, .acts button, .small:disabled { background: #fffaea70; border-color: #ac774557; }
@@ -84,20 +84,6 @@ h2.s2 { color: var(--pine); }
 .acts button:hover { background: #ffdf9f; }
 .man .hp em:not(.warn,.bad) { background: #458b59; }
 .troop { scrollbar-color: #a76b43 #e9c796; }
-
-/* 전장과 전리품의 카드 순서, 아이콘과 설명 위치는 그대로 둔다. */
-#reward { background: #111829; backdrop-filter: none; }
-#reward .sheet { background: #1c273d; color: var(--text); box-shadow: var(--metal); border-color: var(--gilt); }
-#reward .sheet::after, #reward .pick .art::after { content: none; }
-#reward .sheet h1 { color: var(--bright); text-shadow: 1px 2px #110f1d; }
-#reward-sub { color: #d0dbe7; }
-#reward .pick, #choose .pick {
-  color: #f8ecd0; background: #23334c; border-color: #586782;
-  box-shadow: inset 0 0 0 2px #142036; border-radius: 9px;
-}
-#choose .pick { --dim: #bcd1dc; --line: #e3c99c50; }
-#choose .pick dd i { color: #d1dbe4; }
-#choose .pick dt { color: #efcf92; }
 
 /* 전투창의 남색 금속과 목재 장식 */
 #hud .panel, #unit-info, #banner.boss {
@@ -146,29 +132,14 @@ h2.s2 { color: var(--pine); }
 }
 .man-who i { font-size: 12px; }
 .man { border-radius: 5px; }
-#camp-gold { color: #ffdc89; }
+#camp-gold, #reward-gold { color: #ffdc89; }
 #camp-slot p { line-height: 1.5; }
 #camp .small:disabled { background: #e3cdaa; color: #6e5344; border-color: #b89771; box-shadow: none; }
 #camp .small:focus-visible, .acts button:focus-visible { outline: 2px solid #812d21; outline-offset: 1px; }
 
-/* 키보드 초점은 하늘색 점선으로, 실제 선택은 금색 실선과 체크로 구분한다. */
-:is(#reward,#choose) .pick::before { border-radius: 4px; }
-:is(#reward,#choose) .pick[aria-pressed=true]::after { border-bottom-left-radius: 9px; }
-:is(#reward,#choose) .pick:focus-visible { outline: 2px dashed #a5d9ec; outline-offset: -5px; }
-:is(#reward,#choose) .pick:hover { filter: brightness(1.045); }
-:is(#reward,#choose) .pick[aria-pressed=true] {
-  background: #304059; border-color: #ffda8e;
-  box-shadow: inset 0 0 0 2px #d9a157, inset 0 0 0 3px #3c2b31;
-}
-#choose .pick dl { line-height: 1.48; row-gap: 7px; }
 #choose .pick .gain, #choose .pick .peril em { font-weight: 700; }
-#choose .pick .gain { color: #ffe09c; }
 #choose .pick .gain i { font-weight: 400; }
-#choose .pick .peril em { color: #ffab91; }
 #choose .pick dt:has(+ .gain, + dd .peril) { font-weight: 700; }
-#reward .pick .desc { color: #e2e9f1; }
-#reward .pick .art, #reward .pick .portrait { box-shadow: 0 0 0 2px #172338, 0 0 0 3px #b39464; }
-#reward .sheet { border-radius: 10px; box-shadow: inset 0 0 0 2px #101929, inset 0 0 0 3px #bfa37454; }
 #result .rows dd:last-child, #result-note:not(.toll) { color: var(--pine); font-weight: 700; }
 :is(.primary,.small,.pick,.acts button,.order,#targets button,#pull,.party,.paths button):enabled:not([aria-disabled=true]):active {
   translate: 0 1px; filter: brightness(.91);
@@ -225,7 +196,6 @@ h2.s2 { color: var(--pine); }
     margin: -5px -9px 0; padding: 5px 9px 0;
     scrollbar-width: thin; scroll-padding-block: 6px;
   }
-  #reward .sheet-body { scrollbar-color: #bca06e #182337; }
   .sheet-actions { flex: none; padding-top: 8px; }
   .sheet-actions .primary { min-height: 44px; }
   .sheet-body > :last-child { margin-bottom: 0; }

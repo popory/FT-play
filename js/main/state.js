@@ -41,12 +41,15 @@
   G.newRun = function (seed) {
     if (seed === null) seed = G.fixedSeed !== null ? G.fixedSeed : (Math.random() * 0xffffffff) >>> 0;
     G.run = new FT.Run(seed, { party: G.party, hero: G.hero, pool: FT.Meta.pool(), stage: G.firstStage });
+    if (!G.testing) G.run.jobs = FT.Save.jobs(G.run.heroId);
+    else if (FT.Tales.all) for (const id of FT.JOB_IDS) G.run.jobs.levels[id] = FT.JOB_MAX;
     G.loadStage();
   };
 
   // 현재 스테이지의 전장을 만들어 안내 화면 뒤에 깔아 둔다.
   G.loadStage = function (savedBattle = null) {
-    G.battle = G.run.newBattle();
+    // 구버전 전투 기록은 그때의 영웅 무기로 끝까지 재생한다.
+    G.battle = G.run.newBattle(savedBattle ? savedBattle.armed === true : undefined);
     G.journal = new FT.Journal(G.battle, savedBattle);
     FT.run = G.run; FT.battle = G.battle; // 콘솔에서 살펴보기 위한 참조
     G.renderer.setBattle(G.battle);

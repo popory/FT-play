@@ -34,7 +34,7 @@
       const info = `${squad}군 · ${classes.map(t => t.name).join(', ')} · 체력 합계 ${hp}`;
       return `<span class="party-line" role="img" aria-label="${info}" title="${info}">
         <span class="company-tag">${squad}군</span>
-        <span class="faces">${members.map(m => Icons.portrait(m.type)).join('')}</span>
+        <span class="faces">${members.map(m => Icons.portrait(m.type, FT.Game.run.outfit)).join('')}</span>
         <span class="company-hp">${hp}</span></span>`;
     }).join('');
   }
@@ -72,6 +72,7 @@
   FT.extend(FT.Screens, {
     setupTitle() {
       $('title-unlocks').tabIndex = 0;
+      $('company-done').onclick = () => $('company').close();
       for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = Icons.mark(el.dataset.icon);
       for (const button of $('title').querySelectorAll('[aria-controls]')) {
         const dialog = $(button.getAttribute('aria-controls'));
@@ -84,6 +85,7 @@
           }
           dialog.showModal();
           dialog.scrollTop = 0;
+          if (dialog.id === 'company') $('company-body').scrollTop = 0;
           if (dialog.id === 'collection') $('title-unlocks').scrollTop = 0;
           dialog.querySelector('[aria-pressed=true], input[type=range], #title-unlocks')?.focus();
         };
@@ -99,17 +101,26 @@
     // 영웅과 부대를 고르는 창과 시작 버튼 위의 표시. 영웅을 바꿀 때는 창을 연 채로 이것만 다시 그린다.
     company(pool, party, hero) {
       const current = FT.PARTIES[party], preview = $('party-preview'), H = FT.HEROES[hero];
-      preview.querySelector('.faces').innerHTML = withHero(current, hero).map(m => Icons.face(m.type)).join('');
-      preview.querySelector('b').textContent = `${H.name} · ${current.name}`;
+      preview.querySelector('.faces').innerHTML = withHero(current, hero).map(m => Icons.face(m.type, FT.Game.run.outfit)).join('');
+      const selection = H.name + ' · ' + current.name;
+      preview.querySelector('b').textContent = selection;
       preview.setAttribute('aria-label', `새 원정의 영웅과 부대 변경 · ${H.job} ${H.name} · ${current.name}`);
+      $('company-current').textContent = selection;
+      $('company-count').textContent = `부대 해금 ${pool.parties.length} / ${Object.keys(FT.PARTIES).length}`;
       redraw($('title-heroes'), Object.entries(FT.HEROES).map(([id, h]) =>
         `<button class="hero-card" data-act="hero" data-arg="${id}" data-focus="h-${id}" aria-pressed="${id === hero}">${Icons.portrait(id)}<b>${h.name}</b><span>${h.job}</span></button>`).join(''));
-      $('title-hero-info').innerHTML = `<b>${H.role}</b> ${H.desc}<br><b>스킬 ${FT.UNIT_TYPES[hero].skill.name}</b> ${H.skill}`;
+      const skill = FT.UNIT_TYPES[hero].skill;
+      $('title-hero-info').innerHTML = `
+        <div class="hero-intro">
+          <div class="hero-scene" aria-hidden="true">${Icons.face(hero)}</div>
+          <div><b>${H.name}</b><strong>${H.role}</strong><p>${H.desc}</p></div>
+        </div>
+        <div class="hero-skill"><b><kbd>E</kbd> ${skill.name} · ${skill.cooldown}초</b><p>${H.skill}</p></div>`;
       redraw($('title-parties'), Object.entries(FT.PARTIES).map(([id, p]) => {
         const open = pool.parties.includes(id), lock = FT.UNLOCKS.find(u => u.kind === 'party' && u.ref === id);
         return `<button class="party" data-act="party" data-arg="${id}" data-focus="p-${id}" aria-pressed="${id === party}" ${open ? '' : 'disabled'}>
           <span class="party-lines">${partyLines(p, hero)}</span>
-          <span><b>${p.name}</b><i>${open ? p.desc : lock.need}</i></span>${!open ? Icons.mark('lock') : party === id ? Icons.mark('check') : Icons.mark('next')}</button>`;
+          <span><b>${p.name}</b><i>${open ? p.desc : lock.need}</i></span>${!open ? Icons.mark('lock') : party === id ? '' : Icons.mark('next')}</button>`;
       }).join(''));
     },
 

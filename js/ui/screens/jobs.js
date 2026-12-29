@@ -1,0 +1,128 @@
+// 출전 전에는 직업과 외형을 미리 보고, 확인할 때만 저장한다.
+(function () {
+  const { $ } = FT.ScreenParts;
+  const { JOBS: jobs, JOB_IDS: ids } = FT;
+  const icon = (id, look) => {
+    const i = ids.indexOf(id) * 2 + look;
+    return `<i class="job-art" aria-hidden="true" style="--col:${i % 4};--row:${Math.floor(i / 4)}"></i>`;
+  };
+  // 실제 전투의 그리기만 빌린다. 선택을 바꿔도 출전할 영웅과 입력 기록에는 손대지 않는다.
+  function attackPreview(g, modal) {
+    const ctx = $('job-preview').getContext('2d'), view = Object.create(g.renderer);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    view.k = 2;
+    ctx.scale(view.k, view.k);
+    ctx.imageSmoothingEnabled = false;
+    let frame, start;
+    function draw(now) {
+      if (!modal.open) return;
+      const b = view.b, hero = b.hero, a = hero.type.attackProfile;
+      // 절반 속도로 보여 주고, 동작 줄이기를 켜면 무기를 뻗는 순간에 멈춘다.
+      const t = reduced.matches ? 0.25 : Math.max(0, now - start) / 2000 % 0.72;
+      view.clock = b.time = t;
+      hero.swing = t < 0.36 ? { t, windup: 0.2, dur: 0.36, done: t >= 0.2, angle: 0 } : null;
+      b.projectiles = [];
+      if (a.shot && t >= 0.2) {
+        const x = hero.x + 14 + (t - 0.2) * 155, y = hero.y;
+        b.projectiles.push({ owner: hero, shot: a.shot, angle: 0, x, px: x, y, py: y });
+      }
+      ctx.clearRect(0, 0, 80, 56);
+      ctx.fillStyle = '#15142799';
+      ctx.beginPath(); ctx.ellipse(hero.x, hero.y + 1, 14, 4, 0, 0, 7); ctx.fill();
+      view.drawUnit(ctx, hero, hero.x, hero.y);
+      view.drawProjectiles(ctx, 1);
+      if (!reduced.matches) frame = requestAnimationFrame(draw);
+    }
+    const restart = () => {
+      cancelAnimationFrame(frame);
+      start = performance.now();
+      draw(start);
+    };
+    reduced.addEventListener('change', restart);
+    modal.addEventListener('close', () => { if (!modal.open) cancelAnimationFrame(frame); });
+    return (id, look) => {
+      const a = FT.JOB_ATTACKS[id], typeId = g.run.heroId, x = a.shot ? 22 : 30;
+      const type = { ...FT.UNIT_TYPES[typeId], attackProfile: a, weapon: a.weapon, ranged: !!a.shot, range: a.range };
+      const hero = { id: 0, isHero: true, team: 'ally', typeId, type, facing: 0, x, px: x, y: 44, py: 44 };
+      view.b = { def: { jobId: id, jobLook: look, armed: true }, hero, controlled: hero };
+      $('job-range').textContent = (a.shot ? '원거리' : '근접') + ' 기본 공격';
+      $('job-weapon').textContent = a.name;
+      $('job-motion').textContent = a.verb;
+      restart();
+    };
+  }
+  FT.extend(FT.Screens, {
+    jobBadge(run) {
+      const { id, levels, look, original } = run.jobs;
+      const target = FT.Game.mode === 'choose' ? 'go' : 'fight';
+      $(target).before($('change-job'));
+      const body = original ? FT.Icons.face(run.heroId) : icon(id, look);
+      $('change-job').innerHTML = body + `<span>${jobs[id].name} Lv.${levels[id]}<small>직업 변경  ›</small></span>`;
+    },
+    setupJobs() {
+      const g = FT.Game, modal = $('job-dialog'), list = $('job-list'), apply = $('apply-job');
+      const preview = attackPreview(g, modal);
+      const canChange = () => g.mode === 'brief' || g.mode === 'choose';
+      let pick, look, original;
+      const render = () => {
+        $('job-detail').scrollTop = 0;
+        const run = g.run, profile = run.jobs, levels = profile.levels, job = jobs[pick], ok = run.jobOpen(pick);
+        $('job-count').textContent = ids.filter(k => run.jobOpen(k)).length + ' / ' + ids.length;
+        for (const el of list.children) el.setAttribute('aria-pressed', el.dataset.job === pick);
+        const hero = FT.HEROES[run.heroId].name;
+        $('job-current').textContent = hero + ' · ' + jobs[profile.id].name + ' Lv.' + levels[profile.id];
+        $('job-looks').innerHTML = [0, 1].map(n =>
+          `<button aria-label="외형 ${n + 1}" aria-pressed="${!original && n === look}" data-look="${n}">${icon(pick, n)}<small>외형 ${n + 1}</small></button>`
+        ).join('') + `<button aria-label="${hero} 원래 모습" aria-pressed="${original}" data-look="hero">${FT.Icons.face(run.heroId)}<small>${hero}</small></button>`;
+        $('job-title').textContent = job.name + (ok ? '  Lv.' + levels[pick] : '  · 잠김');
+        preview(pick, original ? -1 : look);
+        $('job-skill').textContent = 'X  ' + job.skill + '  ·  ' + job.cd + '초';
+        $('job-info').textContent = job.desc;
+        $('job-needs').innerHTML = Object.entries(job.needs).map(([k, v]) =>
+          `<button data-need="${k}" class="small${levels[k] >= v ? ' met' : ''}">${levels[k] >= v ? '✓' : '›'} ${jobs[k].name} ${run.jobOpen(k) ? levels[k] : 0}/${v}</button>`).join('') || '기본 직업';
+        apply.disabled = !ok;
+        apply.textContent = !ok ? '조건 미달' : pick === profile.id && profile.armed ? '외형 적용' : job.name + ' 전직';
+      };
+      $('change-job').onclick = () => {
+        if (!canChange()) return;
+        const r = g.run;
+        ({ id: pick, look, original } = r.jobs);
+        list.innerHTML = ids.map(k => `<button data-job="${k}" class="${r.jobOpen(k) ? '' : 'locked'}">${icon(k, r.jobs.look)}
+          <span>${jobs[k].name}<small>${r.jobOpen(k) ? (k === pick ? '★ ' : '') + 'Lv.' + r.jobs.levels[k] : '잠김'}</small></span></button>`).join('');
+        modal.showModal();
+        render();
+        list.querySelector('[aria-pressed=true]').focus();
+      };
+      modal.addEventListener('click', e => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const { job, look: n, need } = btn.dataset;
+        if (job || need) {
+          pick = job || need;
+          original = false;
+          render();
+          if (need) list.querySelector('[aria-pressed=true]').focus();
+        } else if (n != null) {
+          original = n === 'hero';
+          if (!original) look = Number(n);
+          render();
+          $('job-looks').querySelector('[aria-pressed=true]').focus();
+          for (const el of list.children) el.firstElementChild.outerHTML = icon(el.dataset.job, look);
+        }
+      });
+      $('close-jobs').onclick = () => modal.close();
+      apply.onclick = () => {
+        if (!canChange() || !g.run.changeJob(pick, look, original)) return;
+        g.loadStage();
+        this.jobBadge(g.run);
+        if (g.mode === 'brief' && g.battle.def.boss) {
+          $('brief-lineup').firstElementChild.outerHTML = FT.Icons.portrait(g.run.heroId, g.battle.def);
+        }
+        g.persist();
+        modal.close();
+        $(g.mode === 'choose' ? 'go' : 'fight').focus({ preventScroll: true });
+      };
+      $('job-action').onclick = () => { if (g.mode === 'playing') g.journal.job(); };
+    }
+  });
+})();

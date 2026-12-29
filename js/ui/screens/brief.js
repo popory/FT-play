@@ -9,7 +9,7 @@
       $('brief-lineup').dataset.map = run.option.map;
       $('brief-lineup').classList.toggle('duel', !!boss);
       $('brief-lineup').innerHTML = boss
-        ? Icons.portrait(run.heroId) + Icons.img('laststand') + Icons.portrait(b.def.boss)
+        ? Icons.portrait(run.heroId, b.def) + Icons.img('laststand') + Icons.portrait(b.def.boss)
         : lineup(run.option);
       $('brief-track').innerHTML = track(run.stage);
       $('brief-stage').textContent = `스테이지 ${run.stage} / ${FT.LAST_STAGE}`;
@@ -25,6 +25,7 @@
       const tip = [note, boss && boss.tip].filter(Boolean).join(' ');
       $('brief-tip').hidden = !tip;
       $('brief-tip').textContent = tip;
+      this.jobBadge(run);
       this.showPath(run);
       this.show('brief');
     }

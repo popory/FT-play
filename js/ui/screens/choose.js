@@ -10,6 +10,7 @@
 
   FT.extend(FT.Screens, {
     choose(run) {
+      this.jobBadge(run);
       $('choose-track').innerHTML = track(run.stage);
       const path = FT.PATHS[run.path], rank = FT.pathRank(run.stage);
       $('choose-party').textContent = condition(run) + ' · ' + path.name + ' ' + rank + '단계' +
@@ -17,7 +18,8 @@
       redraw($('choose-cards'), run.options.map((o, i) => {
         const map = FT.MAP_KINDS[o.map];
         return `<button class="pick ${o.tier}" data-act="stage" data-arg="${i}" data-focus="s${i}" data-key="${i + 1}" aria-pressed="${o === run.option}">
-          <span class="lineup" data-map="${o.map}">${lineup(o)}</span><span class="kind">${FT.TIERS[o.tier].name}</span><b>${FT.GOALS[o.goal].name}</b><span class="desc">${FT.GOALS[o.goal].brief}</span>
+          <span class="lineup" data-map="${o.map}">${lineup(o)}</span>
+          ${this.choiceContent(FT.GOALS[o.goal].name, FT.TIERS[o.tier].name, FT.GOALS[o.goal].brief)}
           <dl><dt>지형</dt><dd>${map.name} <i>${map.hint}</i></dd>
           <dt>적</dt><dd>${o.enemies}명, ${FT.THEMES[o.theme].name}${levelText(o)} <i>${rosterText(FT.enemyRoster(o))}</i></dd>
           <dt>악조건</dt><dd>${perilText(o)}</dd>

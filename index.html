@@ -17,6 +17,9 @@
   <link rel="stylesheet" href="css/pixel-theme.css">
   <link rel="stylesheet" href="css/story.css">
   <link rel="stylesheet" href="css/touch.css">
+  <link rel="stylesheet" href="css/roster.css">
+  <link rel="stylesheet" href="css/jobs.css">
+  <link rel="stylesheet" href="css/choice-cards.css">
 </head>
 <body class="modal">
   <canvas id="view"></canvas>
@@ -28,6 +31,7 @@
       <div class="stat"><label>피로</label><div class="bar ft big"><em id="me-ft"></em></div><span id="me-ft-text"></span></div>
       <div id="me-skill"><kbd>E</kbd><span id="me-skill-text"></span><i id="recharge" class="recharge" aria-hidden="true"></i></div>
       <div id="me-roll"><kbd>C</kbd><span id="me-roll-text"></span><i id="roll-recharge" class="recharge" aria-hidden="true"></i></div>
+      <button id="job-action" hidden></button>
       <div id="me-ground" hidden></div>
       <div id="me-relics" hidden></div>
     </section>
@@ -104,15 +108,28 @@
       <button aria-haspopup="dialog" aria-controls="collection"><i data-icon="crest"></i>해금 도감 <i id="title-unlock-count"></i></button>
       <button aria-haspopup="dialog" aria-controls="options"><i data-icon="gear"></i>설정</button>
     </nav>
-    <dialog id="company" class="sheet" aria-labelledby="company-heading">
-      <button class="close" aria-label="닫기" data-icon="close"></button>
-      <h1 id="company-heading">영웅과 부대</h1>
-      <div id="title-heroes" role="group" aria-label="이끌 영웅"></div>
-      <p id="title-hero-info" aria-live="polite"></p>
-      <div id="title-parties"></div>
-      <div class="foot-row">
-        <label for="seed">원정 시드</label><input id="seed" inputmode="numeric" maxlength="10" placeholder="무작위" autocomplete="off">
+    <dialog id="company" class="sheet roster" aria-labelledby="company-heading">
+      <header class="camp-top">
+        <h1 id="company-heading">영웅과 부대</h1>
+        <span id="company-current"></span>
+        <b id="company-count"></b>
+        <button class="close" aria-label="닫기" data-icon="close"></button>
+      </header>
+      <div id="company-body">
+        <section>
+          <h2 id="hero-heading">영웅 선택</h2>
+          <div id="title-heroes" class="roster-cards" role="group" aria-labelledby="hero-heading"></div>
+          <div id="title-hero-info" aria-live="polite"></div>
+        </section>
+        <section>
+          <h2 id="party-heading">시작 부대</h2>
+          <div id="title-parties" class="roster-cards" role="group" aria-labelledby="party-heading"></div>
+        </section>
       </div>
+      <footer>
+        <label for="seed">원정 시드</label><input id="seed" inputmode="numeric" maxlength="10" placeholder="무작위" autocomplete="off">
+        <button id="company-done" class="primary">선택 완료</button>
+      </footer>
     </dialog>
     <dialog id="options" class="sheet" aria-labelledby="options-heading">
       <button class="close" aria-label="닫기" data-icon="close"></button>
@@ -133,6 +150,7 @@
           <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>이동 (방향키 또는 전장 왼쪽 클릭)</dd>
           <dt><kbd>Space</kbd></dt><dd>공격, 누르고 있으면 연속 공격</dd>
           <dt><kbd>C</kbd></dt><dd>영웅 구르기: 구르는 동안은 맞지 않고, 적 사이로 빠져나갑니다</dd>
+          <dt><kbd>X</kbd></dt><dd>직업 기술 · 영웅을 조작할 때 왼쪽 위 버튼으로도 사용합니다. 출전 전 직업 변경에서 기술과 전직 조건을 확인하세요.</dd>
           <dt><kbd>E</kbd></dt><dd>영웅 스킬: 영웅마다 다르며, 맞은 적의 공격을 끊습니다</dd>
           <dt><kbd>Tab</kbd></dt><dd>조작할 아군 바꾸기</dd>
           <dt><kbd>Q</kbd></dt><dd>명령 대상 바꾸기: 1군, 2군, 전체</dd>
@@ -171,9 +189,34 @@
         <section id="path-picker" aria-label="영웅의 길"></section>
         <p id="brief-tip" class="warn" hidden></p>
       </div>
-      <footer class="sheet-actions"><button id="fight" class="primary">출전</button></footer>
+      <footer class="sheet-actions"><button id="change-job" aria-haspopup="dialog"></button><button id="fight" class="primary">출전</button></footer>
     </div>
   </div>
+
+  <dialog id="job-dialog" class="sheet roster" aria-labelledby="job-heading">
+    <header class="camp-top">
+      <h1 id="job-heading">직업 변경</h1>
+      <span id="job-current"></span>
+      <b>전직 가능 <span id="job-count"></span></b>
+    </header>
+    <p id="job-hint">승리마다 직업 레벨 +1 · 최대 8 · 모든 영웅이 공유</p>
+    <div id="job-body">
+      <div id="job-list" class="roster-cards"></div>
+      <div id="job-side">
+        <div id="job-detail">
+          <h2 id="job-title"></h2>
+          <div id="job-looks" class="roster-cards" aria-label="외형 선택"></div>
+          <div id="job-attack">
+            <canvas id="job-preview" width="160" height="112" aria-hidden="true"></canvas>
+            <div><small id="job-range"></small><b id="job-weapon"></b><span id="job-motion"></span></div>
+          </div>
+          <b id="job-skill"></b><p id="job-info"></p>
+          <strong>전직 조건 · 현재 / 필요</strong><div id="job-needs"></div>
+        </div>
+        <footer><button id="close-jobs" class="small">닫기</button><button id="apply-job" class="primary"></button></footer>
+      </div>
+    </div>
+  </dialog>
 
   <div id="result" class="dialog" hidden>
     <div class="sheet">
@@ -192,7 +235,11 @@
   <div id="reward" class="dialog" hidden>
     <div class="sheet wide">
       <div class="sheet-body">
-        <h1>전리품 선택</h1>
+        <div class="camp-top" aria-live="polite">
+          <h1>전리품 선택</h1>
+          <span id="reward-size"></span>
+          <b id="reward-gold"></b>
+        </div>
         <p id="reward-sub"></p>
         <div id="reward-cards" class="picks"></div>
       </div>
@@ -236,8 +283,10 @@
   <div id="choose" class="dialog" hidden>
     <div class="sheet wide">
       <div class="sheet-body">
-        <ol id="choose-track" class="track"></ol>
-        <h1>다음 전장 선택</h1>
+        <div class="camp-top">
+          <h1>다음 전장 선택</h1>
+          <ol id="choose-track" class="track"></ol>
+        </div>
         <p>어려운 곳은 보상이 좋은 대신 악조건이 붙습니다. 지금 부대가 견딜 수 있는 곳을 고르세요.</p>
         <p class="condition"><b>지금 부대</b> <span id="choose-party"></span></p>
         <div id="choose-cards" class="picks"></div>
@@ -273,6 +322,8 @@
   <script src="js/data/config.js"></script>
   <script src="js/data/units.js"></script>
   <script src="js/data/heroes.js"></script>
+  <script src="js/data/jobs.js"></script>
+  <script src="js/data/job-attacks.js"></script>
   <script src="js/data/relics.js"></script>
   <script src="js/data/upgrades.js"></script>
   <script src="js/data/unlocks.js"></script>
@@ -314,6 +365,8 @@
   <script src="js/sim/battle/condition.js"></script>
   <script src="js/sim/stage.js"></script>
   <script src="js/sim/run.js"></script>
+  <script src="js/sim/jobs.js"></script>
+  <script src="js/sim/combat/jobs.js"></script>
   <script src="js/sim/upgrades.js"></script>
   <script src="js/sim/journal.js"></script>
 
@@ -331,6 +384,7 @@
   <script async src="js/data/clips/drums.js"></script>
   <script async src="js/data/clips/brass.js"></script>
   <script src="js/ui/sprites.js"></script>
+  <script src="js/ui/job-weapons.js"></script>
   <script src="js/ui/icons.js"></script>
   <script src="js/ui/reels.js"></script>
   <script src="js/ui/terrain.js"></script>
@@ -339,6 +393,8 @@
   <script src="js/ui/renderer/units.js"></script>
   <script src="js/ui/renderer/status.js"></script>
   <script src="js/ui/renderer/effects.js"></script>
+  <script src="js/ui/renderer/jobs.js"></script>
+  <script src="js/ui/renderer/job-attacks.js"></script>
   <script src="js/ui/renderer/skills.js"></script>
   <script src="js/ui/renderer/events.js"></script>
   <script src="js/ui/renderer/guide.js"></script>
@@ -352,6 +408,8 @@
   <script src="js/ui/screens/settings.js"></script>
   <script src="js/ui/screens/brief.js"></script>
   <script src="js/ui/screens/result.js"></script>
+  <script src="js/ui/choice-emblems.js"></script>
+  <script src="js/ui/screens/choice.js"></script>
   <script src="js/ui/screens/reward.js"></script>
   <script src="js/ui/screens/camp.js"></script>
   <script src="js/ui/screens/choose.js"></script>
@@ -367,6 +425,7 @@
   <script src="js/main/keyboard.js"></script>
   <script src="js/main/touch.js"></script>
   <script src="js/main/loop.js"></script>
+  <script src="js/ui/screens/jobs.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

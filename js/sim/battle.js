@@ -18,6 +18,8 @@
       this.commandReady = 0;
       this.grid = new FT.Grid(this.map.width, this.map.height, 48);
       this.time = 0;
+      this.jobReady = 0;
+      this.jobField = null;
       this.status = 'playing';
       this.units = [];
       this.projectiles = [];
@@ -61,7 +63,15 @@
     }
 
     // 아군의 지금 수치. u는 { typeId, level, member }다.
-    typeFor(u) { return FT.veteranType(FT.typeOf({ type: u.typeId, level: u.level }, this.skills, this.upgrades), u.member); }
+    typeFor(u) {
+      const t = FT.veteranType(FT.typeOf({ type: u.typeId, level: u.level }, this.skills, this.upgrades), u.member);
+      const a = this.def.armed && FT.isHero(u.typeId) && FT.JOB_ATTACKS[this.def.jobId];
+      if (!a) return t;
+      // 공용 병종과 영웅의 고유 기술은 유지하고 호환되는 무기에만 기본 공격 특성을 물려준다.
+      return { ...t, attackProfile: a, weapon: a.weapon, range: a.range, ranged: !!a.shot,
+        cleave: a.sweep ? t.cleave : undefined, blast: a.shot === 'fire' ? t.blast : undefined,
+        pierce: a.shot === 'arrow' ? t.pierce : undefined, shotSpeed: a.shot === 'fire' ? t.shotSpeed : undefined };
+    }
     makeUnit(spec, team, extra) {
       const type = team === 'ally' ? this.typeFor({ typeId: spec.type, level: spec.level, member: spec.member }) : FT.typeOf({ type: spec.type, level: this.def.level });
       const x = spec.at[0] * this.map.tile, y = spec.at[1] * this.map.tile;
@@ -95,6 +105,8 @@
       if (this.status !== 'playing') return;
       this.time += dt;
       this.grid.rebuild(this.units);
+      if (this.input.job) { this.input.job = false; this.castJob(); }
+      if (this.jobField) this.updateJob();
       this.updateGroups();
       this.updateSlot();
       this.updateAwareness(dt);

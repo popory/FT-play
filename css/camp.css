@@ -12,7 +12,7 @@
 .camp-top { display: flex; align-items: baseline; gap: 16px; margin-bottom: 12px; }
 .camp-top h1 { margin: 0; }
 .camp-top span { color: #d9cfc0; }
-#camp-gold { margin-left: auto; font-size: 18px; color: var(--gold); }
+#camp-gold, #reward-gold { margin-left: auto; font-size: 18px; color: var(--gold); }
 .camp-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 18px; }
 .camp-grid section { min-width: 0; }
 h2.s1 { color: var(--squad1); }
@@ -51,7 +51,7 @@ h2.s2 { color: var(--squad2); }
 @media (max-width: 560px) {
   .camp-grid { grid-template-columns: 1fr; }
 }
-#camp .sheet { width: min(1050px, 100%); padding-block: 22px; }
+:is(#camp, #reward, #choose) .sheet { width: min(1050px, 100%); padding-block: 22px; }
 .camp-top {
   --scene-y: 99.8%; align-items: center; min-height: clamp(56px, 10vh, 92px); padding: 6px 14px;
   border-block: 1px solid #d0a56161; text-shadow: 0 1px 4px #020819, 0 1px 2px #020819;
@@ -83,7 +83,7 @@ h2.s2 { color: var(--squad2); }
   .camp-grid { gap: 9px; margin-bottom: 12px; }
   .camp-grid section { padding: 9px; }
   .man { padding-block: 3px; }
-  #camp .sheet { padding-block: 16px; }
+  :is(#camp, #reward, #choose) .sheet { padding-block: 16px; }
 }
 .man { padding-block: 5px; border: 1px solid #abc9f51f; border-radius: 1px; }
 .man .face { width: 38px; height: 38px; }
@@ -93,7 +93,7 @@ h2.s2 { color: var(--squad2); }
 #pull:not([aria-disabled=true]) { background: linear-gradient(#ffeaa9, #d8a153); }
 @media (max-width: 580px) {
   .camp-top { gap: 9px; }
-  .camp-top h1, #camp-gold { font-size: 16px; }
+  .camp-top h1, #camp-gold, #reward-gold { font-size: 16px; }
   .camp-top h1::before, .camp-top h1::after { display: none; }
   .camp-grid section { padding: 8px; }
   .man { gap: 4px; }

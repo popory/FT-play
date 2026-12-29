@@ -46,7 +46,7 @@
           el.onpointerenter = e => { if (e.pointerType === 'mouse') this.inspect(u, el); };
           el.onpointerleave = el.onblur = () => { if (this.inspected === u) this.inspect(null); };
           el.onfocus = () => { if (el.matches(':focus-visible')) this.inspect(u, el); };
-          el.innerHTML = `${FT.Icons.portrait(u.typeId)}<span class="who"><b>${u.name}</b><i>${u.type.name}${u.level > 1 ? ' ' + u.level : ''}</i></span>
+          el.innerHTML = `${FT.Icons.portrait(u.typeId, b.def)}<span class="who"><b>${u.name}</b><i>${u.type.name}${u.level > 1 ? ' ' + u.level : ''}</i></span>
             <span class="bar hp"><em></em></span><span class="bar ft"><em></em></span>
             <span class="foot"><i class="pers">${FT.AI.personalityOf(u).name}</i><i class="state"></i></span>`;
           el.onclick = () => this.actions.control(u);
@@ -105,16 +105,24 @@
       const b = this.b, c = b.controlled;
       const F = FT.CONFIG.fatigue;
 
-      if (this.portrait !== c.typeId) {
-        this.portrait = c.typeId;
-        $('me-face').innerHTML = FT.Icons.portrait(c.typeId);
+      if (this.portrait !== c) {
+        this.portrait = c;
+        $('me-face').innerHTML = FT.Icons.portrait(c.typeId, b.def);
       }
       $('me-name').textContent = c.name;
-      $('me-type').textContent = `${c.squad}군 ${c.isHero ? FT.PATHS[b.path].name : c.type.name}`;
+      $('me-type').textContent = `${c.squad}군 ${c.isHero ? FT.PATHS[b.path].name + ' · ' + (FT.JOBS[b.def.jobId]?.name || '') : c.type.name}`;
       $('me-hp').style.width = pct(c.hp / c.type.hp);
       $('me-hp-text').textContent = `${Math.ceil(c.hp)} / ${c.type.hp}`;
       $('me-ft').style.width = pct(c.fatigue / 100);
       $('me-ft-text').textContent = c.fatigue >= F.exhausted ? '탈진: 공격·이동 절반' : c.fatigue >= F.tired ? '지침: 공격 느려짐' : `${Math.round(c.fatigue)}`;
+      const action = $('job-action'), job = FT.JOBS[b.def.jobId];
+      action.hidden = !job || !c.isHero;
+      if (!action.hidden) {
+        const back = b.jobField?.id === 'ninja', wait = Math.ceil(b.jobReady - b.time);
+        action.disabled = !back && wait > 0;
+        action.textContent = 'X · ' + (back ? '잔상으로 복귀' : job.skill) + (action.disabled ? ' ' + wait + '초' : '');
+        action.title = job.name + ' · ' + job.desc;
+      }
       const sk = c.type.skill;
       $('recharge').hidden = !sk;
       if (sk) $('recharge').style.setProperty('--ready', pct(1 - c.skillCd / sk.cooldown));
@@ -180,7 +188,7 @@
       this.inspected = unit;
       tip.hidden = !unit;
       if (!unit) return;
-      tip.innerHTML = `${FT.Icons.portrait(unit.typeId)}
+      tip.innerHTML = `${FT.Icons.portrait(unit.typeId, this.b.def)}
         <b>${unit.name} · ${unit.type.name} Lv.${unit.level}</b>
         <span>${FT.AI.personalityOf(unit).name} · <i></i></span>
         <span class="vitals"></span>`;

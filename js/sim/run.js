@@ -18,6 +18,7 @@
   FT.Run = class {
     // stage를 넘기면 그 앞까지 손실 없이 깬 것으로 치고 시작한다(확인용).
     constructor(seed, { party = 'militia', hero = 'hero', pool = FT.makePool(), stage = 1 } = {}) {
+      this.jobs = FT.jobProfile();
       this.seed = seed;
       this.partyId = party;
       this.heroId = hero; // 이끄는 영웅(data/heroes.js)
@@ -40,10 +41,11 @@
     // 저장할 내용. 스테이지 후보와 전장은 시드로 다시 만들 수 있으므로 고른 번호만 남긴다.
     toSave() {
       const { seed, partyId, pool, stage, phase, relics, skills, upgrades, gold, history, party, reward, camp } = this;
-      return { path: this.path, heroId: this.heroId, seed, partyId, pool, stage, phase, relics, skills, upgrades, gold, history, party, reward, camp, option: this.option.index };
+      return { jobs: this.jobs, path: this.path, heroId: this.heroId, seed, partyId, pool, stage, phase, relics, skills, upgrades, gold, history, party, reward, camp, option: this.option.index };
     }
     static restore({ option, ...fields }) {
       const run = Object.assign(Object.create(FT.Run.prototype), fields, { status: 'active' });
+      run.jobs = FT.jobProfile(run.jobs);
       if (run.camp && run.camp.pulls === undefined) Object.assign(run.camp, { pulls: 0, last: null }); // 뽑기가 없던 때의 저장
       if (!FT.isHero(run.heroId)) run.heroId = run.party.find(m => FT.isHero(m.type)).type; // 영웅이 로웬뿐이던 때의 저장
       if (!run.upgrades) run.upgrades = {};                                     // 업그레이드가 없던 때의 저장
@@ -67,9 +69,9 @@
     choose(i) { this.option = this.options[i]; }
     peril(id) { return this.option.perils.includes(id); }
 
-    newBattle() {
+    newBattle(armed = this.jobs.armed) {
       const def = FT.makeStage(this.seed, this.option, this.party);
-      return new FT.Battle({ ...def, path: this.path, relics: this.relics, skills: this.skills, upgrades: this.upgrades }, FT.hash(this.seed, this.stage, 3, this.option.index));
+      return new FT.Battle({ ...def, armed, ...this.outfit, path: this.path, relics: this.relics, skills: this.skills, upgrades: this.upgrades }, FT.hash(this.seed, this.stage, 3, this.option.index));
     }
 
     // 끝난 전투를 반영하고, 결과 화면에 보여줄 내용을 돌려준다.
@@ -79,6 +81,7 @@
         stage: this.stage, goal: o.goal, tier: o.tier, boss: o.boss, won, time: b.time, gold: won ? o.gold : 0,
         fallen: b.fallen.filter(u => !u.isHero).map(u => u.name), kills: b.enemyTotal - b.enemiesLeft(), called: b.allies.filter(u => u.summoned).length
       };
+      if (won) record.job = this.trainJob();
       record.honors = FT.Honors.record(b, won);
       this.history.push(record);
       this.gold += record.gold;

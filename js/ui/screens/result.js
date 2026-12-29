@@ -381,6 +381,7 @@
         ['전투 시간', FT.clockText(record.time)],
         ['생존자 평균 체력', before === after ? after : `${before} → ${after}`],
         ...(record.called ? [['지원병', `${record.called}명을 부름 <span>부대에는 남지 않습니다</span>`]] : []),
+        ...(record.job ? [['직업 성장', record.job]] : []),
         ['얻은 금화', `${record.gold} (모두 ${run.gold})`],
         ...(unlocks.length ? [['원정 종료 시 해금', unlocks.join('　')]] : []),
         ...this.taleRow(tales)
@@ -426,6 +427,7 @@
       if (ranks.length) gains.push(`병과 강화 ${ranks.length}종`);
       $('over-rows').innerHTML = rows([
         ...this.taleRow(tales),
+        ...(H.at(-1)?.job ? [['직업 성장', H.at(-1).job]] : []),
         ['돌파한 스테이지', `${H.filter(r => r.won).length} / ${FT.LAST_STAGE}`],
         ['마지막 부대', Object.entries(count).map(([t, n]) => `${typeName(t)} ${n}`).join(', ')],
         ['유물과 강화', gains.join(', ') || '없음'],

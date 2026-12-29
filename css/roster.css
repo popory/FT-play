@@ -1,0 +1,184 @@
+/* 영웅과 부대, 직업 변경에서 같은 양피지 창과 선택 표시를 쓴다. */
+dialog.roster {
+  position: fixed; inset: 0; width: min(1050px, 100vw - 32px);
+  padding-block: 22px; overflow: hidden; font-size: 15px; scrollbar-color: #a76b43 #e9c796;
+}
+.roster[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.roster::backdrop { background: #1613278c; }
+.roster .camp-top { margin: 0; }
+.roster .camp-top h1 { flex: none; margin: 0; font-size: 28px; }
+.roster .camp-top b { margin-left: auto; color: #ffdc89; font-size: 18px; white-space: nowrap; }
+.roster .roster-cards > button {
+  position: relative; min-width: 0; color: #48242a; background: #fff4d9;
+  border: 1px solid #be8b57; border-radius: 5px; box-shadow: 0 2px #854c2c38;
+}
+.roster-cards > button:is(.locked, :disabled) { background: #fffaea70; border-color: #ac774557; }
+.roster-cards > button:enabled:hover { background: #ffedbd; border-color: #9a4728; }
+.roster .roster-cards > button[aria-pressed=true] {
+  background: #ffdf9f; border-color: #993927; box-shadow: inset 0 0 0 1px #993927, inset 0 0 0 3px #ffeaaf, 0 2px #99433355;
+}
+.roster-cards > button[aria-pressed=true]::after {
+  content: "✓"; position: absolute; top: 6px; right: 6px; width: 17px;
+  font: 700 13px/17px sans-serif; color: #fff1c7; background: var(--pine); text-align: center;
+  border-radius: 3px; box-shadow: 0 0 0 1px #163a38, 0 0 0 2px #ffe6ac;
+}
+.roster button:focus-visible:not(.primary, .close) {
+  outline: 2px dashed var(--pine); outline-offset: 1px;
+}
+#job-preview, .hero-scene {
+  background: url(../assets/backgrounds/landscapes.png) center 59.96% / auto 612%;
+  border-radius: 3px; box-shadow: 0 0 0 1px var(--wood);
+}
+
+@media (max-width: 940px) {
+  dialog.roster { padding-inline: 18px; }
+  .roster .camp-top h1 { font-size: 22px; }
+  .roster .camp-top b { font-size: 15px; }
+}
+@media (max-width: 740px), (max-height: 740px) {
+  dialog.roster { padding-block: 15px; }
+  .roster[open] { gap: 7px; }
+}
+@media (max-width: 740px), (max-height: 660px) {
+  dialog.roster { font-size: 13px; }
+}
+@media (max-width: 740px), (max-height: 540px) {
+  .roster .camp-top { min-height: 46px; gap: 6px; }
+  .roster .camp-top h1 { font-size: 19px; }
+}
+@media (max-width: 660px) {
+  dialog.roster { width: calc(100vw - 16px); max-width: none; padding-inline: 12px; }
+  .roster-cards > button[aria-pressed=true]::after { top: 4px; right: 4px; width: 12px; font-size: 10px; line-height: 12px; }
+  .roster .camp-top b { font-size: 13px; }
+}
+@media (max-width: 510px) {
+  .roster .camp-top { display: grid; grid-template-columns: 1fr auto; gap: 2px; padding-inline: 8px; }
+  .roster .camp-top h1 { grid-column: 1 / -1; font-size: 17px; }
+  .roster .camp-top span, .roster .camp-top b { font-size: 12px; }
+}
+
+/* 영웅과 시작 부대는 나란히 비교하고, 좁은 화면에서는 한 열로 읽는다. */
+#company[open] { grid-template-rows: auto minmax(0, 1fr) auto; }
+#company .close { position: static; flex: none; color: #ffedc6; border-radius: 4px; }
+#company .close:hover { background: #ffdfa12e; }
+#company-body {
+  display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr); gap: 14px;
+  overflow-y: auto; scrollbar-width: thin; scroll-padding: 8px; text-align: left;
+}
+#company-body section {
+  container-type: inline-size; display: flex; flex-direction: column; padding: 12px;
+  border: 1px solid var(--line); border-radius: 5px; background: #ae6a2910;
+}
+#company-body h2 { padding-left: 8px; border-left: 3px solid; font-size: 17px; margin-bottom: 11px; }
+#title-heroes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+.hero-card { display: grid; justify-items: center; gap: 2px; padding: 12px 2px 9px; }
+.hero-card .portrait { width: min(66px, 6.4vw); height: auto; aspect-ratio: 1; margin-bottom: 5px; }
+.hero-card span:last-child { color: var(--pine); font-size: 12px; }
+#title-hero-info { margin-top: 14px; line-height: 1.6; font-size: 14px; }
+.hero-intro {
+  display: grid; grid-template-columns: 43% 1fr; align-items: center; gap: 15px;
+  background: #fffaea80; border: 1px solid var(--line); border-radius: 5px; padding: 6px 12px 6px 6px;
+}
+.hero-intro b { display: block; font-size: 20px; }
+.hero-intro strong { display: block; color: var(--pine); margin: 1px 0 5px; }
+.hero-scene { display: grid; place-items: center; position: relative; min-height: 142px; height: 100%; image-rendering: pixelated; }
+.hero-scene .face { position: relative; width: 128px; height: 128px; }
+.hero-scene::before { content: ""; position: absolute; top: 80%; width: 44%; height: 11%; background: #281d3580; border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-scene .face { animation: hero-walk .68s step-end infinite; }
+}
+.hero-skill { padding: 12px 3px 0; }
+.hero-skill b { color: var(--wine); }
+.hero-skill kbd { background: var(--wine); color: #fff4d9; border-color: #662925; text-align: center; }
+.hero-skill p { margin-top: 4px; }
+#title-parties { flex: 1; grid-auto-rows: 1fr; }
+#title-parties .party { padding-inline: 10px; gap: 12px; word-break: keep-all; }
+#title-parties .party b { font-size: 15px; margin-bottom: 3px; }
+#title-parties .party i { font-size: 13px; text-wrap: balance; }
+#title-parties .party .face { border-radius: 2px; }
+#title-parties .party[aria-pressed=true] { padding-right: 36px; }
+#title-parties .party[aria-pressed=true]::after { top: 50%; right: 11px; transform: translateY(-50%); }
+#company footer { display: flex; gap: 10px; align-items: center; padding-top: 2px; }
+#company footer label { color: var(--wood); font-size: 14px; white-space: nowrap; }
+#company-done { margin-left: auto; }
+
+@media (max-width: 970px) {
+  #company-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  #company-body section { padding: 9px; }
+  #title-heroes { gap: 5px; }
+  .hero-card b { font-size: 13px; }
+  .hero-card span:last-child { font-size: 11px; }
+  .hero-intro { gap: 10px; }
+  .hero-intro b { font-size: 17px; }
+  .hero-scene .face { width: 112px; height: 112px; }
+  #title-hero-info { font-size: 13px; }
+  #title-parties .party { gap: 8px; padding-inline: 7px; }
+  #title-parties .party b { font-size: 14px; }
+  #title-parties .party i { font-size: 12px; }
+  .party-line { gap: 5px; }
+  #title-parties .party-line .portrait { width: 25px; height: 25px; }
+}
+@media (max-width: 810px) {
+  #company-body section { padding: 7px; }
+  #company-body h2 { font-size: 15px; margin-bottom: 8px; }
+  #company .camp-top { gap: 8px; }
+  #company .close { padding: 6px; }
+  .hero-card { padding-block: 7px 5px; }
+  .hero-card .portrait { width: min(58px, 10vw); margin-bottom: 2px; }
+  #title-hero-info { margin-top: 9px; line-height: 1.45; }
+  .hero-intro { grid-template-columns: 34% 1fr; padding-right: 6px; }
+  .hero-intro b, .hero-intro strong { display: inline; }
+  .hero-intro strong { margin-left: 8px; }
+  .hero-intro p { margin-top: 3px; }
+  .hero-scene { min-height: 95px; }
+  .hero-scene .face { width: 86px; height: 86px; }
+  .hero-skill { padding-top: 8px; }
+  #title-parties { gap: 6px; }
+  #company-done { width: min(210px, 42%); min-height: 43px; padding-inline: 8px; font-size: 14px; }
+}
+@media (max-width: 675px) {
+  #company-body { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 570px) {
+  #company .camp-top { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 6px; padding: 7px 10px; }
+  #company-heading { grid-column: 1 / 3; text-align: left; }
+  #company .close { grid-column: 3; grid-row: 1 / 3; }
+  #company-current, #company #company-count { font-size: 12px; }
+  #company-current { text-align: left; }
+  #company footer { gap: 6px; }
+  #company footer label { font-size: 12px; }
+  #company #seed { width: 110px; padding-inline: 5px; }
+  #company-done { min-height: 39px; }
+}
+/* 부대와 영웅 카드의 크기는 각 칸의 실제 너비를 따른다. */
+@container (max-width: 380px) {
+  #title-heroes { gap: 4px; }
+  .hero-card .portrait { width: min(42px, 12cqw); }
+  .hero-card[aria-pressed=true]::after { top: 4px; right: 4px; width: 12px; font-size: 10px; line-height: 12px; }
+  #title-parties .party-line .portrait { width: 23px; height: 23px; }
+  #title-parties .party { padding: 6px 7px; }
+  .party-line .company-tag { width: 24px; padding-inline: 2px; font-size: 11px; }
+  .company-hp { width: 38px; gap: 2px; font-size: 12px; }
+  #title-parties .party[aria-pressed=true] { padding-right: 25px; }
+  #title-parties .party[aria-pressed=true]::after { right: 7px; }
+}
+@container (max-width: 325px) {
+  #title-heroes { gap: 3px; }
+  .hero-card b { font-size: 12px; }
+  .hero-card span:last-child { font-size: 10px; }
+  #title-hero-info { font-size: 12px; }
+  .hero-intro { gap: 7px; }
+  .hero-intro strong { display: block; margin: 1px 0; }
+  .hero-scene .face { width: 76px; height: 76px; }
+  #title-parties .party { gap: 5px; padding-inline: 5px; }
+  #title-parties .party-line .portrait { width: 19px; height: 19px; }
+  #title-parties .party b { font-size: 13px; margin-bottom: 1px; }
+  #title-parties .party i { font-size: 11px; }
+}
+@media (max-width: 390px) {
+  #company #seed { width: 101px; }
+}
+@media (max-height: 480px) {
+  #company-done { min-height: 38px; font-size: 14px; }
+  #company .camp-top { min-height: 42px; padding-block: 3px; }
+}

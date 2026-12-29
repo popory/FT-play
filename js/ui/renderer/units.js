@@ -3,11 +3,17 @@
   const { SQUAD_COLOR, ENEMY_COLOR } = FT;
   const UPRIGHT = ['staff', 'censer', 'sprig', 'orb'];
 
+  // 전직 시 영웅 외형과 직업 무기를 따로 고른다. 쓰러진 뒤에도 출전한 모습으로 남는다.
+  function spriteId(u, def) {
+    const n = u.isHero ? FT.Sprites.outfit(u.typeId, def) : -1;
+    return n < 0 ? u.typeId : 'job-' + n;
+  }
+
   FT.extend(FT.Renderer, class {
     // e: 쓰러졌다는 이벤트, t: 쓰러진 뒤로 지난 시간
     corpse(e, t = 0) {
       const u = e.unit;
-      return { x: e.x, y: e.y, typeId: u.typeId, scale: u.type.scale || 1, flip: Math.cos(u.facing) < 0, team: u.team, t };
+      return { x: e.x, y: e.y, typeId: spriteId(u, this.b.def), scale: u.type.scale || 1, flip: Math.cos(u.facing) < 0, team: u.team, t };
     }
 
     drawCorpses(ctx, dt) {
@@ -86,41 +92,58 @@
     }
 
     drawUnit(ctx, u, x, y) {
+      if (u.stone) return this.drawStone(ctx, u, x, y);
       const S = FT.Sprites;
       const deg = u.spin > 0 ? u.facing + u.spin / 0.35 * Math.PI * 4 : u.facing;
       const cos = Math.cos(deg), sin = Math.sin(deg);
       const dir = Math.abs(cos) > 0.7 ? 'right' : sin > 0 ? 'down' : 'up';
       const flip = dir === 'right' && cos < 0;
       const moving = Math.hypot(u.x - u.px, u.y - u.py) > 0.25;
-      const frame = S.pose(u, moving, this.clock);
+      const id = spriteId(u, this.b.def);
+      const action = u.isHero && this.b.jobReady > 0 && !u.roll && !u.flash && !u.spin && !u.cast
+        ? this.jobMotion() : null;
+      const frame = action ? action.frame : S.pose(u, moving, this.clock);
       const style = u === this.b.controlled ? 'gold' : u.isHero ? 'hero'
         : u.type.boss ? (u.typeId === 'bossVarg' ? 'frost' : 'fire') : '';
       const cheer = this.b.status === 'won' && u.team === 'ally' ? Math.abs(Math.sin(this.clock * 13 + u.id)) * 6 : 0; // 이기면 모두 뛰며 기뻐한다
       const bob = cheer || (frame === 1 || frame === 2 ? 0.6 : 0);
       const scale = u.type.scale || 1;
 
+      if (u.isHero && this.b.jobField?.id === 'dragon') {
+        y -= 32 * Math.sin(Math.PI * (this.b.jobField.until - this.b.time) / FT.JOBS.dragon.duration);
+      }
       if (u.roll) { // 몸을 말아 한 바퀴 돈다. 무기는 잠시 보이지 않는다
         const turn = Math.min(1, u.roll.t / u.type.roll.time) * Math.PI * 2 * (u.roll.x < 0 ? -1 : 1), lift = 13 * scale;
         ctx.save();
         ctx.translate(x, y - lift + 3);
         ctx.rotate(turn);
         ctx.scale(flip ? -scale : scale, scale * 0.86);
-        ctx.drawImage(S.get(u.typeId, dir, frame, style), -S.footX, -S.footY + lift / scale, S.drawSize, S.drawSize);
+        ctx.drawImage(S.get(id, dir, frame, style), -S.footX, -S.footY + lift / scale, S.drawSize, S.drawSize);
         ctx.restore();
         return;
       }
+      const attack = u.type.attackProfile;
+      if (attack && u.swing && !action && !u.flash && !u.spin) {
+        const s = u.swing, progress = s.t / s.windup;
+        const weight = progress < 1 ? -Math.sin(progress * Math.PI) : Math.max(0, 1 - (s.t - s.windup) / 0.16);
+        const step = weight * scale * (attack.shot ? -1.5 : attack.thrust ? 4 : 2);
+        const angle = s.angle ?? u.facing;
+        x += Math.cos(angle) * step;
+        y += Math.sin(angle) * step;
+        if (attack.motion === 'pick' || attack.motion === 'chop') y -= 3 * scale * Math.sin(Math.min(1, progress) * Math.PI);
+      }
       const weaponBehind = dir === 'up';
-      if (weaponBehind) this.drawWeapon(ctx, u, x, y - bob, scale);
+      if (weaponBehind) this.drawWeapon(ctx, u, x, y - bob, scale, action);
       ctx.save();
       ctx.translate(Math.round(x * this.k) / this.k, Math.round((y - bob) * this.k) / this.k);
       ctx.scale(flip ? -scale : scale, scale);
-      ctx.drawImage(S.get(u.typeId, dir, frame, style), -S.footX, -S.footY, S.drawSize, S.drawSize);
+      ctx.drawImage(S.get(id, dir, frame, style), -S.footX, -S.footY, S.drawSize, S.drawSize);
       if (u.flash > 0.05) {
         ctx.globalAlpha = 0.9;
-        ctx.drawImage(S.get(u.typeId, dir, frame, 'flash'), -S.footX, -S.footY, S.drawSize, S.drawSize);
+        ctx.drawImage(S.get(id, dir, frame, 'flash'), -S.footX, -S.footY, S.drawSize, S.drawSize);
       }
       ctx.restore();
-      if (!weaponBehind) this.drawWeapon(ctx, u, x, y - bob, scale);
+      if (!weaponBehind) this.drawWeapon(ctx, u, x, y - bob, scale, action);
       if (u.ward && this.b.time < u.ward.until) this.drawWard(ctx, u, x, y);
     }
 
@@ -133,27 +156,29 @@
       ctx.beginPath(); ctx.ellipse(x, y - 11, u.r + 7, 19, 0, 0, 7); ctx.fill(); ctx.stroke();
     }
 
-    drawWeapon(ctx, u, x, y, scale) {
-      const name = u.typeId === 'bossVarg' ? 'varg' : u.typeId === 'bossGordan' ? 'gordan' : u.type.weapon;
+    drawWeapon(ctx, u, x, y, scale, action) {
+      if (u.type.attackProfile && !action && !u.spin) return this.drawBasicWeapon(ctx, u, x, y, scale);
+      const name = u.typeId === 'bossVarg' ? 'varg' : u.typeId === 'bossGordan' ? 'gordan' : action?.weapon || (u.spin ? FT.UNIT_TYPES[u.typeId].weapon : u.type.weapon);
+      if (name === 'bare') return;
       const img = FT.Sprites.weapon(name);
-      const s = u.swing;
+      const s = action || u.swing;
       ctx.save();
       const reach = s ? (s.done ? 3 : -2) : 0;
       ctx.translate(x + Math.cos(u.facing) * reach * scale, y + (Math.sin(u.facing) * reach - 9) * scale);
       ctx.scale(scale, scale);
-      if (UPRIGHT.includes(u.type.weapon)) { // 세워 들었다가 쓸 때 앞으로 뻗는다
+      if (UPRIGHT.includes(name)) { // 세워 들었다가 쓸 때 앞으로 뻗는다
         ctx.translate(Math.cos(u.facing) < 0 ? -9 : 9, s ? -5 : 0);
         ctx.rotate(-Math.PI / 2 + (s ? Math.cos(u.facing) * 0.5 : 0));
         ctx.drawImage(img, -9, -7);
-      } else if (u.type.weapon === 'lute') { // 몸 앞에 비스듬히 안고 켠다
+      } else if (name === 'lute') { // 몸 앞에 비스듬히 안고 켠다
         const side = Math.cos(u.facing) < 0 ? -1 : 1;
         ctx.scale(side, 1);
         ctx.rotate(-0.55 + (s ? Math.sin(s.t * 26) * 0.14 : 0));
         ctx.drawImage(img, -7, -5);
-      } else if (u.type.weapon === 'bow') {
+      } else if (name === 'bow') {
         ctx.rotate(u.facing);
         ctx.drawImage(img, s && !s.done ? 0 : 2, -7);
-      } else if (u.type.weapon === 'spear') { // 휘두르지 않고 찌른다
+      } else if (name === 'spear') { // 휘두르지 않고 찌른다
         ctx.rotate(u.facing);
         ctx.drawImage(img, s ? (s.done ? 10 : -7 * Math.min(1, s.t / s.windup)) - 2 : -4, -7);
       } else {
@@ -171,6 +196,10 @@
     drawProjectiles(ctx, alpha) {
       const img = FT.Sprites.weapon('arrow');
       for (const p of this.b.projectiles) {
+        if (p.shot && p.shot !== 'arrow') {
+          this.drawJobShot(ctx, p, alpha);
+          continue;
+        }
         if (p.blast) { // 불덩이
           const x = p.px + (p.x - p.px) * alpha, y = p.py + (p.y - p.py) * alpha - 8;
           ctx.fillStyle = '#ff7a3d'; ctx.beginPath(); ctx.arc(x, y, 5.5 + Math.sin(this.clock * 30), 0, 7); ctx.fill();

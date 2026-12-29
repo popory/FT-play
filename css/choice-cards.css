@@ -1,0 +1,230 @@
+/* 양피지, 야영지 머리글, 확인 버튼은 부대 정비와 같은 스타일을 쓴다. */
+:is(#reward, #choose).dialog {
+  padding: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+:is(#reward, #choose).dialog > .sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+  min-width: 0;
+}
+:is(#reward, #choose) .sheet-body {
+  display: block;
+  min-height: 0;
+  overflow: auto;
+  margin: -4px -8px 0;
+  padding: 4px 8px 0;
+  scrollbar-width: thin;
+  scroll-padding: 6px;
+}
+:is(#reward, #choose) .sheet-actions { flex: none; padding-top: 12px; }
+:is(#reward, #choose) .camp-top h1 { flex: none; margin: 0; }
+#reward-sub, #job-hint, #choose .condition {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #ae6a2910;
+  font-size: 13px;
+}
+#reward-sub, #job-hint { color: var(--wine); }
+#choose .condition { margin-top: 8px; }
+#choose .condition b { color: var(--pine); }
+#choose .track { flex: 1; margin: 0 0 0 auto; text-shadow: none; }
+
+/* 정비 창의 야영 계획과 같은 금색 선택 상태에 번호와 체크를 더한다. */
+:is(#reward, #choose) .picks {
+  gap: 14px;
+  margin: 14px 0 6px;
+  justify-content: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+:is(#reward, #choose) .picks:not(:has(> :nth-child(3))) {
+  grid-template-columns: repeat(auto-fit, minmax(0, 310px));
+}
+:is(#reward, #choose) button.pick {
+  --rim: #b17d4b;
+  --panel: #fff4d9;
+  --stamp: #75392a;
+  --stone: #452831;
+  --gleam: #884535;
+  min-width: 0;
+  border: 1px solid var(--rim);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px #b576343f, 0 3px #854c2c42;
+  background: linear-gradient(180deg, #deb06b35, transparent 42%, #d09d5110), var(--panel);
+  color: #422626;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: center;
+  gap: 0;
+  padding: 18px;
+  overflow-wrap: anywhere;
+}
+:is(#reward, #choose) button.pick::before {
+  top: 12px; left: 12px; width: 23px;
+  font: 700 13px/22px var(--pixel);
+  text-align: center;
+  background: #fff3d3;
+  border: 1px solid #b88351;
+  border-radius: 4px;
+  color: #693c26;
+  box-shadow: 0 2px #af7745;
+}
+:is(#reward, #choose) button.pick:hover {
+  --panel: #ffedbd;
+  --rim: #9a4728;
+  filter: none;
+}
+:is(#reward, #choose) button.pick:focus-visible {
+  outline: 2px dashed var(--pine);
+  outline-offset: 2px;
+}
+:is(#reward, #choose) button.pick[aria-pressed=true] {
+  --panel: #ffdf9f;
+  --rim: #993927;
+  box-shadow: inset 0 0 0 1px var(--rim), inset 0 0 0 4px #ffeaaf,
+    inset 0 0 0 5px #bd742c, 0 3px #99433355;
+}
+:is(#reward, #choose) button.pick[aria-pressed=true]::after {
+  top: 10px; right: 10px; width: 26px;
+  background: var(--pine); border-radius: 4px;
+  color: #fff1c7;
+  text-align: center;
+  font: 700 17px/26px sans-serif;
+  box-shadow: 0 0 0 1px #163a38, 0 0 0 3px #ffe6ac;
+}
+:is(#reward, #choose) button.pick > b {
+  font: 700 21px/1.4 var(--pixel);
+  color: #48242a;
+  margin: 0 0 5px;
+  text-shadow: 0 1px #fff9e9;
+}
+:is(#reward, #choose) button.pick > .kind {
+  color: var(--stamp);
+  border: 1px solid color-mix(in srgb, var(--stamp) 44%, transparent);
+  background: color-mix(in srgb, var(--stamp) 8%, #fff6df);
+  border-radius: 3px;
+  font: 700 12px/1.45 var(--pixel);
+  padding: 1px 7px;
+}
+:is(#reward, #choose) button.pick .desc {
+  font-size: 14px; line-height: 1.55;
+  width: 100%; color: #452d2a;
+  text-wrap: balance;
+  margin-top: 12px;
+  padding-top: 12px;
+  border: none;
+  background: linear-gradient(90deg, transparent, #b57a42, transparent) top center / 100% 1px no-repeat;
+}
+:is(#reward, #choose) .desc .effect-health { color: #146334; }
+:is(#reward, #choose) .desc .effect-energy { color: #175982; }
+:is(#reward, #choose) .desc .effect-control { color: #6b3884; }
+:is(#reward, #choose) .desc .effect-power { color: #a12e20; }
+
+/* 금빛 문양은 짙은 바탕과 금테 안에 두어 밝은 종이 위에서도 읽힌다. */
+#reward button.pick {
+  --size: clamp(92px, 15vh, 126px);
+  padding: clamp(20px, 3.7vh, 34px) 20px 24px;
+  min-height: clamp(324px, 49vh, 414px);
+}
+#reward button.pick[data-kind=skill] { --stone: #212a44; --gleam: #495b91; --stamp: #2b4a7b; }
+#reward button.pick[data-kind=recruit], #choose .pick.normal { --stamp: var(--pine); }
+#reward button.pick > :is(.choice-emblem, .faces) {
+  width: var(--size); height: var(--size);
+  display: flex; flex: none; align-items: center; justify-content: center;
+  margin: 0 0 16px;
+}
+#reward .choice-emblem {
+  padding: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 48% 25%, var(--gleam), var(--stone) 72%);
+  border: 2px solid #fbd486;
+  box-shadow: 0 0 0 2px #754130, 0 0 0 4px #edc076, 0 0 0 5px #a56b3980, 0 5px 0 2px #81462452;
+}
+#reward button.pick .faces { gap: 10px; }
+#reward button.pick .faces .face.portrait {
+  width: calc(var(--size) * .72); height: auto; aspect-ratio: 1;
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px #563235, 0 0 0 4px #f5c777, 0 0 0 5px #aa713e, 0 5px 0 2px #81462452;
+}
+#reward button.pick .faces .face:only-child { width: calc(var(--size) * .91); }
+#reward .desc :is(.skill-link, .recruit-stats) { color: #764229; margin-top: 5px; font-size: 13px; }
+#reward .desc svg { background: #352939; border-radius: 3px; }
+#reward button.pick .recruit-title { font-size: 18px; gap: 3px 8px; }
+@media (min-width: 761px) {
+  #reward button.pick .recruit-title { min-height: 29px; align-items: center; }
+}
+#reward .recruit-title small { color: #fff3d2; background: #6e4434; border-color: #5b3327; }
+#reward .recruit-target[data-squad="1"] { color: #254c78; }
+#reward .recruit-target[data-squad="2"] { color: var(--pine); }
+#reward .recruit-target[data-squad="0"] { color: var(--wine); }
+
+/* 전장 카드는 같은 종이 안에서 지형과 적을 먼저 보여 준다. */
+#choose button.pick { padding: 12px 15px 18px; }
+#choose .pick .lineup {
+  height: clamp(58px, 9vh, 86px);
+  margin: 0 -4px 12px;
+  justify-content: center;
+  border: 1px solid #603531;
+  border-radius: 3px;
+}
+#choose .pick .foe { margin: 0 -2px; }
+#choose .pick.hard { --stamp: #884c1b; }
+#choose .pick.deadly { --stamp: var(--wine); }
+#choose button.pick .desc { padding-top: 0; margin-top: 8px; font-size: 13px; background: none; }
+#choose .pick dl {
+  font-size: 13px; line-height: 1.45;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 9px; margin-top: 10px; padding-top: 9px;
+}
+#choose .pick dt, #choose .pick .peril em { color: var(--wine); }
+#choose .pick .peril { color: #6c3027; }
+#choose .sheet-actions #go { flex: 0 1 265px; min-width: 0; }
+#choose .pick dd { text-wrap: pretty; }
+#choose .pick dd i { color: #684734; }
+#choose .pick .gain { color: var(--pine); }
+
+@media (max-height: 760px) {
+  :is(#reward, #choose) .picks { margin-top: 10px; gap: 10px; }
+  #choose .pick dl { row-gap: 3px; margin-top: 6px; padding-top: 6px; }
+  #choose .pick .lineup { height: 52px; margin-bottom: 6px; }
+  #choose button.pick > b { font-size: 18px; margin-bottom: 2px; }
+}
+@media (max-width: 970px) {
+  :is(#reward, #choose).dialog { padding: 12px; }
+  :is(#reward, #choose).dialog > .sheet { padding-inline: 18px; max-height: calc(100dvh - 24px); }
+  #choose .camp-top h1 { font-size: 21px; }
+  #choose .pick .foe .face { width: 30px; height: 30px; }
+  #reward button.pick { padding-inline: 12px; }
+  :is(#reward, #choose) .picks { gap: 10px; }
+}
+@media (max-width: 760px) {
+  :is(#reward, #choose) .sheet-body .picks { grid-template-columns: minmax(0, 1fr); }
+  :is(#reward, #choose) .sheet-actions { padding-top: 6px; }
+  :is(#reward, #choose) button.pick::before { top: 8px; left: 8px; font-size: 11px; line-height: 17px; width: 18px; }
+  :is(#reward, #choose) button.pick[aria-pressed=true]::after { top: 9px; right: 9px; width: 20px; line-height: 20px; font-size: 14px; }
+  #choose .camp-top { flex-direction: column; gap: 8px; padding: 9px; }
+  #choose .camp-top h1 { font-size: 18px; }
+  #choose .track { width: 100%; flex: none; margin: auto; }
+  #choose .sheet-actions #go { flex-basis: 150px; padding-inline: 6px; }
+  #reward button.pick {
+    --size: clamp(50px, 15vw, 78px);
+    display: grid; grid-template-columns: var(--size) minmax(0, 1fr);
+    min-height: 140px; padding: 14px 12px 14px 16px;
+    gap: 4px 16px; text-align: left; justify-items: start;
+  }
+  #reward button.pick > :is(.choice-emblem, .faces) { grid-row: 1 / 4; margin: 0; }
+  #reward button.pick .faces { flex-direction: column; gap: 12px; }
+  #reward button.pick .faces .face.portrait { margin-inline: 0; }
+  #reward button.pick .faces .face.portrait:not(:only-child) { width: min(42px, 80%); }
+  #reward button.pick > b { font-size: 16px; margin: 0; padding-right: 22px; }
+  #reward button.pick .desc { font-size: 13px; background: none; margin: 0; padding: 3px 0 0; text-wrap: pretty; }
+  #reward .desc :is(.skill-link, .recruit-stats) { font-size: 12px; margin-top: 2px; }
+}
+@media (max-width: 580px) {
+  #reward .camp-top { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; text-align: left; padding-inline: 9px; }
+  #reward .camp-top h1 { grid-column: 1 / -1; }
+  #reward .camp-top span, #reward-gold { font-size: 12px; }
+}

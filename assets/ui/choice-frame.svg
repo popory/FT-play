@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="528" viewBox="0 0 320 528" fill="none" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="metal" gradientUnits="userSpaceOnUse" x2="0" y2="528">
+      <stop stop-color="#fff8dd"/>
+      <stop offset=".18" stop-color="#eddfbc"/>
+      <stop offset=".37" stop-color="#c3a489"/>
+      <stop offset=".6" stop-color="#94745d"/>
+      <stop offset=".84" stop-color="#745947"/>
+      <stop offset="1" stop-color="#896951"/>
+    </linearGradient>
+    <linearGradient id="inner" gradientUnits="userSpaceOnUse" x2="0" y2="528">
+      <stop stop-color="#a8785e"/>
+      <stop offset=".29" stop-color="#9f7a5c"/>
+      <stop offset=".56" stop-color="#4f4036"/>
+      <stop offset=".97" stop-color="#947360"/>
+      <stop offset="1" stop-color="#ddba8f"/>
+    </linearGradient>
+    <path id="corner" d="M19 171V30Q19 19 31 19H123L110 31H61L31 61V159Z"/>
+    <path id="inlay" d="M21 166V34Q21 21 34 21H117L109 27H53L27 53V160Z"/>
+    <g id="ornament">
+      <use href="#corner" fill="#8b6f57"/>
+      <use href="#inlay" fill="#405154"/>
+    </g>
+  </defs>
+  <rect x="9" y="9" width="302" height="510" rx="15" stroke="url(#metal)" stroke-width="17"/>
+  <rect x="18" y="18" width="284" height="492" rx="13" stroke="url(#inner)" stroke-width="6"/>
+  <use href="#ornament"/>
+  <use href="#ornament" transform="translate(320 0) scale(-1 1)"/>
+  <use href="#ornament" transform="translate(0 528) scale(1 -1)"/>
+  <use href="#ornament" transform="translate(320 528) scale(-1 -1)"/>
+  <rect x="1" y="1" width="318" height="526" rx="23" stroke="url(#metal)" stroke-opacity=".6"/>
+</svg>

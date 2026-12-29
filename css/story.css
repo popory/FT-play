@@ -46,20 +46,6 @@ button.chapter:hover { background: #ffdf9f; }
 #title-story-count { font-size: 12px; white-space: nowrap; }
 .rows dd .small[data-act="story"] { margin: 1px 0; padding: 4px 11px; font-size: 13px; }
 
-/* 영웅 카드 다섯 장과 고른 영웅의 설명 */
-#title-heroes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
-.hero-card {
-  display: grid; justify-items: center; gap: 2px; padding: 8px 3px 7px;
-  background: #ae6a2910; border: 1px solid var(--line); border-radius: 5px;
-}
-.hero-card .portrait { width: 44px; height: 44px; }
-.hero-card b { color: var(--wine); font-size: 14px; margin-top: 3px; }
-.hero-card span:last-child { font-size: 12px; color: #563933; }
-.hero-card:hover { background: #d9974433; }
-.hero-card[aria-pressed=true] { background: #f7d18b; border-color: #994333; box-shadow: inset 0 0 0 1px #ba7034; }
-#title-hero-info { min-height: 5.6em; margin: 9px 0 14px; padding: 8px 12px; text-align: left; font-size: 13px; line-height: 1.6; background: #ae6a2910; border-radius: 5px; }
-#title-hero-info b { color: var(--pine); }
-
 @media (max-width: 580px) {
   #story { padding-inline: 12px; }
   #story-body { padding-inline: 3px; }
@@ -67,20 +53,10 @@ button.chapter:hover { background: #ffdf9f; }
   .chapters { grid-template-columns: 1fr; }
   .chapter { min-height: 40px; }
   #title-story-count { display: none; }
-  #title-heroes { gap: 4px; }
-  .hero-card { padding-inline: 1px; }
-  .hero-card .portrait { width: 36px; height: 36px; }
-  .hero-card b { font-size: 13px; }
-  .hero-card span:last-child { font-size: 11px; }
-  #title-hero-info { font-size: 12px; padding: 7px 9px; }
 }
 @media (max-height: 480px) {
   #story-sub { display: none; }
   #story h1 { margin-bottom: 8px; }
-  .hero-card { grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 7px; padding: 4px; }
-  .hero-card .portrait { width: 28px; height: 28px; grid-row: span 2; }
-  .hero-card b { margin-top: 0; }
-  #title-hero-info { min-height: 0; margin: 6px 0 8px; padding: 5px 10px; }
 }
 /* 메뉴가 네 개라 좁은 휴대폰에서는 간격을 줄여 이름이 두 줄로 꺾이지 않게 한다. */
 @media (max-width: 350px) {

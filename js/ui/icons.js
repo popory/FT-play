@@ -39,7 +39,14 @@
       if (slot < 0) return `<span class="art empty" ${label}>×</span>`;
       return `<span class="art" ${label} style="background-position:${position(slot, 4)}"></span>`;
     },
-    portrait(id) {
+    portrait(id, def) {
+      const n = def ? FT.Sprites.outfit(id, def) : -1;
+      if (n >= 0) {
+        // 48칸 안에서 얼굴과 양어깨가 보이는 26칸만 확대한다.
+        const x = (n % 4 * 384 + 11) * 100 / (1536 - 26);
+        const y = (Math.floor(n / 4) * 144 + 2) * 100 / (1440 - 26);
+        return `<span class="face portrait job-face" data-outfit="job-${n}" aria-hidden="true" style="background-position:${x}% ${y}%"></span>`;
+      }
       const raider = raiders.indexOf(id);
       if (raider >= 0) return `<span class="face portrait raider" aria-hidden="true" style="background-position:${position(raider, 3, 2)}"></span>`;
       const support = supports.indexOf(id);
@@ -51,7 +58,11 @@
       return `<span class="face portrait" aria-hidden="true" style="background-position:${position(slot, 3)}"></span>`;
     },
     // 로컬 파일에서도 캔버스의 픽셀을 다시 읽지 않고 첫 칸을 보여 준다.
-    face(typeId) { return `<span class="face" aria-hidden="true" style="background-image:url('${FT.Sprites.portrait(typeId)}')"></span>`; },
+    face(typeId, def) {
+      const n = FT.Sprites.outfit(typeId, def);
+      if (n >= 0) return `<span class="face job-body" aria-hidden="true" style="background-position:${n % 4 * 800 / 31}% ${Math.floor(n / 4) * 300 / 29}%"></span>`;
+      return `<span class="face" aria-hidden="true" style="background-image:url('${FT.Sprites.portrait(typeId)}')"></span>`;
+    },
     // 슬롯의 그림(sim/slot.js의 slotSymbol). 업그레이드는 병사의 얼굴에 화살표를 얹는다.
     symbol(s) {
       if (!s) return this.img('blank', '꽝');

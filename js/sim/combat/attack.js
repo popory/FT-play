@@ -21,7 +21,7 @@
     // 조작 병사의 칼바람만 준비 동작에서 시작한다. 빗나가거나 취소되면 충격음은 나지 않는다.
     if (u === b.controlled && !u.type.ranged && !u.type.support) {
       u.swing.sounded = true;
-      b.emit({ type: 'windup', x: u.x, y: u.y, angle, thrust: u.type.weapon === 'spear', wide: !!u.type.cleave, weapon: u.type.weapon, mine: true });
+      b.emit({ type: 'windup', x: u.x, y: u.y, angle, thrust: u.type.weapon === 'spear' || !!u.type.attackProfile?.thrust, wide: !!u.type.cleave, weapon: u.type.weapon, mine: true });
     }
   };
 
@@ -31,6 +31,14 @@
     s.t += dt;
     if (!s.done && s.t >= s.windup) {
       s.done = true;
+      if (b.def.jobId === 'mime' && u.team === 'ally' && !u.isHero && !u.type.support) b.lastStrike = u.type;
+      if (b.jobField?.id === 'mystic' && b.jobField.center === u) {
+        const j = FT.JOBS.mystic;
+        for (const a of b.livingAllies()) if (FT.dist(a, u) <= j.radius && (!a.ward || a.ward.until <= b.time || a.ward.left < j.ward)) {
+          a.ward = { left: j.ward, until: b.time + j.stay, by: b.hero };
+          b.emit({ type: 'ward', unit: a });
+        }
+      }
       if (u.type.support) Combat.assist(b, u, s.target); else if (u.type.ranged) Combat.shoot(b, u, s); else strike(b, u, s);
     }
     if (s.t >= s.dur) u.swing = null;
@@ -39,7 +47,7 @@
   function strike(b, u, s) {
     let target = s.target;
     if (!target || target.dead) target = Combat.findInFront(b, u, s.angle, 8);
-    b.emit({ type: 'slash', sounded: s.sounded, x: u.x, y: u.y, angle: s.angle, range: u.type.range, team: u.team, thrust: u.type.weapon === 'spear', wide: u.type.cleave && u.type.cleave.arc * DEG, weapon: u.type.weapon, mine: u === b.controlled });
+    b.emit({ type: 'slash', sounded: s.sounded, x: u.x, y: u.y, angle: s.angle, range: u.type.range, team: u.team, thrust: u.type.weapon === 'spear' || !!u.type.attackProfile?.thrust, wide: u.type.cleave && u.type.cleave.arc * DEG, weapon: u.type.weapon, mine: u === b.controlled });
     if (!target || FT.dist(u, target) > Combat.reach(u, target) + 10) {
       Combat.addFatigue(u, 1);
       return;

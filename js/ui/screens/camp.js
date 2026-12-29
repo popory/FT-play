@@ -24,7 +24,7 @@
     const trained = current + (next.hp - t.hp);
     const after = training ? trained / next.hp : Math.min(1, hp + night.heal);
     const tired = training ? m.fatigue : Math.max(0, m.fatigue - night.rest);
-    return `<div class="man ${chosen ? 'chosen' : came.includes(m.name) ? 'joined' : ''}">${Icons.portrait(m.type)}
+    return `<div class="man ${chosen ? 'chosen' : came.includes(m.name) ? 'joined' : ''}">${Icons.portrait(m.type, run.outfit)}
           <span class="man-who"><b>${m.name}${FT.Screens.badge(m)}</b><i>${t.name}${chosen ? '' : levelText(m)} · ${personality(m)}</i>
             <span class="bar hp"><em class="${hp > 0.4 ? '' : hp > 0.2 ? 'warn' : 'bad'}" style="width:${pct(hp)}"></em><u style="left:${pct(hp)};right:${100 - Math.round(after * 100)}%"></u></span>
             <span class="bar ft"><em class="${tired >= 50 ? 'warn' : ''}" style="width:${pct(tired / 100)}"></em></span></span>

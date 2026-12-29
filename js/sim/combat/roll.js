@@ -10,6 +10,7 @@
     const angle = mx || my ? Math.atan2(my, mx) : u.near && !u.near.dead && u.nearD < C.fatigue.safeDist ? Math.atan2(u.y - u.near.y, u.x - u.near.x) : u.facing;
     // 나를 향해 이미 휘두르던 적이 있으면, 닿지 않는 곳으로 벗어나더라도 피한 것으로 친다.
     const aimed = b.units.some(e => e.team !== u.team && !e.dead && !e.type.ranged && e.swing && !e.swing.done && e.swing.target === u && FT.dist(e, u) <= Combat.reach(e, u) + 10);
+    if (b.def.jobId === 'ninja' && u === b.hero) b.lastRoll = { x: u.x, y: u.y, time: b.time };
     u.roll = { t: 0, x: Math.cos(angle), y: Math.sin(angle), dodged: false };
     u.rollCd = R.cooldown;
     u.facing = angle;

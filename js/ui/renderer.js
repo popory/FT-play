@@ -166,6 +166,7 @@
       this.drawCorpses(ctx, dt);
       this.drawHoldSpots(ctx);
       this.drawBlueWaves(ctx, dt);
+      this.drawJobField(ctx);
       this.drawTelegraphs(ctx);
       this.drawWalk(ctx, alpha);
 

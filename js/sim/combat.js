@@ -41,6 +41,16 @@
   Combat.damage = function (b, attacker, target, atk, fromX, fromY, knock, melee) {
     if (target.dead) return;
     if (target.roll) { Combat.dodge(b, target); return false; }
+    if (target === b.hero && b.jobField?.id === 'dragon') return false;
+    if (target === b.hero && b.jobField?.id === 'samurai' && attacker.team === 'enemy') {
+      b.jobField = null;
+      const j = FT.JOBS.samurai;
+      target.facing = Math.atan2(attacker.y - target.y, attacker.x - target.x);
+      for (const u of b.units) if (!u.dead && u.team === 'enemy' && FT.dist(u, target) <= j.radius &&
+        Math.abs(FT.angleDiff(Math.atan2(u.y - target.y, u.x - target.x), target.facing)) <= Math.PI / 2)
+        Combat.damage(b, target, u, target.type.atk * j.power, target.x, target.y, 0);
+      return false;
+    }
     atk *= attacker.boost.attack;
     if (attacker.hidden || b.time < attacker.ambushUntil) {
       atk *= 1.3;

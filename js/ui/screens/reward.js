@@ -2,25 +2,6 @@
 (function () {
   const { $, Icons, redraw, typeName } = FT.ScreenParts;
 
-  // 공통 회전베기 그림에 덧붙이는 도트 문양. 칼끝과 겹치지 않는 오른쪽 아래를 쓴다.
-  const seals = {
-    wide: ['#7fd9ff', 'M6 5h2v10H6v-2H4v-2H2V9h2V7h2zm8 0h-2v10h2v-2h2v-2h2V9h-2V7h-2z', 'M4 9h3v2H4zm9 0h3v2h-3z'],
-    quick: ['#ffd373', 'M10 3h5v2h-2v3h-2v1h5v2h-2v2h-2v2h-2v2H6v-2h1v-3h1v-1H4V9h2V7h2V5h2z', 'M10 5h2v2h-2zm-2 2h2v2H8z'],
-    twice: ['#c2acff', 'M3 15v-5h2V8h2V6h2V4h4v2h-2v2H9v2H7v2H5v3zm5 2v-5h2v-2h2V8h2V6h3v3h-2v2h-2v2h-2v2H9v2z', 'M5 8h2v2H5zm2-2h2v2H7zm5 2h2v2h-2zm-2 2h2v2h-2z'],
-    daze: ['#ffe18a', 'M9 3h2v3h2v2h2v1h2v2h-3v2h-2v1h-1v3H9v-3H8v-1H6v-2H3V9h2V8h2V6h2zM4 4h2v2H4zm10 10h2v2h-2z', 'M9 7h2v2h2v2h-2v2H9v-2H7V9h2z'],
-    leech: ['#ff8190', 'M5 5h4v2h2V5h4v2h2v4h-2v2h-2v2h-2v2H9v-2H7v-2H5v-2H3V7h2z', 'M5 7h3v2H7v1H5z'],
-    cheer: ['#81e6b7', 'M5 4h7v1h4v3h-2v2h2v2h-5v-1H7v5H5z', 'M5 4h2v12H5zm3 1h3v2H8z']
-  };
-
-  function skillSeal(id) {
-    const [color, main, light] = seals[id];
-    return `<svg class="skill-seal" viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true">
-      <path fill="#1c192d" d="M5 0h10v2h3v3h2v10h-2v3h-3v2H5v-2H2v-3H0V5h2V2h3z"/>
-      <path fill="none" stroke="${color}" d="M5.5 1.5h9v2h2v2h2v9h-2v2h-2v2h-9v-2h-2v-2h-2v-9h2v-2h2z"/>
-      <path fill="${color}" d="${main}"/><path fill="#fff7df" d="${light}"/>
-    </svg>`;
-  }
-
   // 같은 축척의 두 원으로 회전베기의 반경을 비교한다. 적의 몸집은 원의 면적에 넣지 않는다.
   function radiusPreview() {
     const base = FT.UNIT_TYPES.hero.skill.radius, wide = FT.SKILLS.wide.change.radius;
@@ -65,11 +46,12 @@
   }
 
   // 카드를 고른 순서대로 합류시키고 자리가 없어 바뀐 금화까지 정비 직전의 합계에 넣는다.
-  function partyBudget(run, picked) {
+  function showBudget(run, picked) {
     const { party, gold } = previewParty(run, picked);
-    const when = picked.length ? '선택 후' : '현재';
+    const when = picked.length ? '선택 후' : '인원';
     const bonus = gold ? ` (+${gold})` : '';
-    return `${when} ${party.length}/${FT.CONFIG.run.maxParty}명 · 금화 ${run.gold + gold}${bonus}`;
+    $('reward-size').textContent = `${when} ${party.length} / ${FT.CONFIG.run.maxParty}명`;
+    $('reward-gold').textContent = `금화 ${run.gold + gold}${bonus}`;
   }
 
 
@@ -266,16 +248,11 @@
         const other = cards.findIndex((_, i) => !picked.includes(i));
         sub.textContent = `${other + 1}번을 고르면 ${picked[0] + 1}번이 빠집니다.`;
       } else sub.textContent = `${chosen} 선택 · 다시 누르면 취소됩니다.`;
-      if (cards.some(c => c.kind === 'recruit')) {
-        const summary = document.createElement('span');
-        summary.className = 'skill-link';
-        summary.textContent = partyBudget(run, picked);
-        sub.append(summary);
-      }
+      showBudget(run, picked);
       take.disabled = left > 0;
       take.textContent = left ? `받기 (${picked.length}/${picks})` : `${chosen} 받기`;
       redraw($('reward-cards'), cards.map((c, i) => {
-        const on = picked.includes(i), head = kind => `<span class="kind">${kind}</span>`;
+        const on = picked.includes(i);
         const open = `<button class="pick" data-kind="${c.kind}" data-act="pick" data-arg="${i}" data-focus="r${i}" data-key="${i + 1}" aria-pressed="${on}">`;
         // 교체를 가정할 때는 먼저 고른 카드부터 빠진다.
         const keep = on ? picked : [...picked, i].slice(-picks);
@@ -284,14 +261,14 @@
           const desc = c.id === 'ember' ? emberPreview() :
             formationRelicText(run, c.id, keep, on) || orderRelicText(run, c.id, keep, on) || recoveryText(run, c.id) || r.desc;
           const hint = text ? `<span class="skill-link">${text}</span>` : '';
-          return `${open}${Icons.img(c.id)}${head(`유물 · ${r.style}`)}<b>${r.name}</b><span class="desc">${desc}${hint}</span></button>`;
+          return `${open}${FT.choiceEmblem(c.id)}${this.choiceContent(r.name, `유물 · ${r.style}`, desc + hint)}</button>`;
         }
         if (c.kind === 'skill') {
           const s = FT.skillCard(c.id, run.heroId);
           const others = keep.filter(j => j !== i && cards[j].kind === 'skill').map(j => cards[j].id);
           const link = skillLink(c.id, run.skills, others, on);
           const hint = link ? `<span class="skill-link">${FT.heroText(link, run.heroId)}</span>` : '';
-          return `${open}${Icons.img('skill')}${head(`스킬 강화 · ${FT.UNIT_TYPES[run.heroId].skill.name}`)}<b>${s.name}</b><span class="desc">${skillText(run, c.id, keep)}${hint}</span></button>`;
+          return `${open}${FT.choiceEmblem(c.id)}${this.choiceContent(s.name, `스킬 강화 · ${FT.UNIT_TYPES[run.heroId].skill.name}`, skillText(run, c.id, keep) + hint)}</button>`;
         }
         const preview = previewParty(run, keep.slice(0, keep.indexOf(i)));
         preview.gold = 0; // 카드에는 이 카드에서만 받는 금화를 표시한다.
@@ -307,13 +284,8 @@
           ? `자리 부족 · 금화 ${preview.gold}` : '자리 부족 · 일부 영입';
         const titles = c.members.map(m =>
           `<span>${typeName(m.type)} <small>레벨 ${m.level || 1}</small></span>`).join(' ');
-        return `${open}<span class="faces">${c.members.map(m => Icons.portrait(m.type)).join('')}</span>${head(kind)}<b class="recruit-title">${titles}</b>
-          <span class="desc">${lines.join('')}</span></button>`;
+        return `${open}<span class="faces">${c.members.map(m => Icons.portrait(m.type)).join('')}</span>${this.choiceContent(titles, kind, lines.join(''), true)}</button>`;
       }).join(''));
-      for (const card of $('reward-cards').querySelectorAll('[data-kind="skill"]')) {
-        const id = cards[card.dataset.arg].id;
-        if (seals[id]) card.querySelector('.art').insertAdjacentHTML('beforeend', skillSeal(id));
-      }
       if ($('reward').hidden) this.show('reward');
     }
   });

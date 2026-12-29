@@ -45,6 +45,7 @@
   };
   G.finishBattle = function () {
     const { run, battle } = G, record = run.finish(battle);
+    if (record.won && !G.testing && !FT.Save.saveJobs(run.jobs, run.heroId)) FT.Meta.saved = false;
     const tales = G.testing ? [] : FT.Tales.record(run); // 이번에 새로 열린 이야기
     G.hud.clearBanner();
     if (run.status === 'active') { G.mode = 'result'; FT.Screens.result(run, record, battle, tales); G.persist(); return; }

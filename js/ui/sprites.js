@@ -15,7 +15,7 @@
     return c;
   }
 
-  function load(group, name, target) {
+  function load(group, name, target, cols = 8, lines = 3) {
     const path = 'assets/' + group + '/' + name + '.png';
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -31,8 +31,8 @@
         setTimeout(() => { img.src = path + '?retry=' + tries; }, delay);
       };
       img.onload = () => {
-        if (target === characters && (img.naturalWidth !== size * 8 || img.naturalHeight !== size * 3)) {
-          reject(new Error('캐릭터 그림은 384×144 픽셀이어야 합니다. ' + path));
+        if (group === 'characters' && (img.naturalWidth !== size * cols || img.naturalHeight !== size * lines)) {
+          reject(new Error(`캐릭터 그림은 ${size * cols}×${size * lines} 픽셀이어야 합니다. ` + path));
           return;
         }
         target[name] = img;
@@ -46,6 +46,7 @@
     const types = Object.keys(FT.UNIT_TYPES);
     const gear = new Set(['arrow', 'varg', 'gordan', ...types.map(id => FT.UNIT_TYPES[id].weapon)]);
     return Promise.all([
+      load('characters', 'jobs', scenery, 32, 30),
       ...types.map(id => load('characters', id, characters)),
       ...Array.from(gear, id => load('weapons', id, weapons)),
       ...[...tiles, ...bushes, ...flowers, 'grassland', 'objects'].map(id => load('backgrounds', id, scenery))
@@ -72,7 +73,10 @@
     if (cache.has(key)) return cache.get(key);
     const out = canvas(size, size), g = out.getContext('2d');
     if (!style) {
-      g.drawImage(characters[id], frame * size, rows[dir] * size, size, size, 0, 0, size, size);
+      if (id.startsWith('job-')) {
+        const n = Number(id.slice(4));
+        g.drawImage(scenery.jobs, (n % 4 * 8 + frame) * size, (Math.floor(n / 4) * 3 + rows[dir]) * size, size, size, 0, 0, size, size);
+      } else g.drawImage(characters[id], frame * size, rows[dir] * size, size, size, 0, 0, size, size);
     } else {
       const base = get(id, dir, frame);
       const outline = style !== 'flash';
@@ -112,8 +116,14 @@
 
   FT.Sprites = {
     footX: 18, footY: 32, drawSize: 36, canvas, get, pose, prepare,
+    // 영웅 선택, 전장, 상태창에서 같은 외형 번호를 쓴다. -1은 원래 영웅이다.
+    outfit(id, def) {
+      if (!def || !FT.isHero(id) || ![0, 1].includes(def.jobLook)) return -1;
+      const i = FT.JOB_IDS.indexOf(def.jobId);
+      return i < 0 ? -1 : i * 2 + def.jobLook;
+    },
     portrait: id => characters[id].src,
-    weapon: name => weapons[name],
+    weapon: name => weapons[name] || FT.jobWeapon(name),
     terrain(g) {
       const patterns = {};
       for (const name of tiles) patterns[name] = g.createPattern(scenery[name], 'repeat');

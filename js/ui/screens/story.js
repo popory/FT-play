@@ -2,8 +2,37 @@
 (function () {
   const { $, Icons } = FT.ScreenParts;
 
+  // 같은 게임 창에서만 읽던 자리를 기억한다. 화면 폭이 달라지면 같은 문단을 기준으로 맞춘다.
+  const places = new Map();
+  function remember(dialog) {
+    const id = dialog.dataset.chapter;
+    if (!dialog.open || !id) return;
+    const body = $('story-body'), top = body.getBoundingClientRect().top;
+    if (body.scrollTop <= 1 || body.scrollTop + body.clientHeight >= body.scrollHeight - 1) {
+      places.delete(id);
+      return;
+    }
+    for (let i = 0; i < body.children.length; i++) {
+      const box = body.children[i].getBoundingClientRect();
+      if (box.bottom <= top) continue;
+      // 문단 사이 여백은 거리로, 본문 안의 위치는 문단에서 읽은 비율로 남긴다.
+      const gap = Math.max(0, box.top - top);
+      const part = Math.max(0, top - box.top) / box.height;
+      places.set(id, { i, gap, part });
+      break;
+    }
+  }
+
+  function restorePlace(body, id) {
+    body.scrollTop = 0;
+    const place = places.get(id);
+    if (!place) return;
+    const box = body.children[place.i].getBoundingClientRect();
+    body.scrollTop = box.top - body.getBoundingClientRect().top - place.gap + box.height * place.part;
+  }
+
   const chapterButton = c => c.open
-    ? `<button class="chapter" data-act="story" data-arg="${c.id}" data-focus="s-${c.id}"><small>${c.name}</small><b>${c.title}</b>${FT.Tales.isNew(c) ? '<em>새 글</em>' : ''}</button>`
+    ? `<button class="chapter" data-act="story" data-arg="${c.id}" data-focus="s-${c.id}"><small>${c.name}</small><b>${c.title}</b>${places.has(c.id) ? '<em>이어 읽기</em>' : FT.Tales.isNew(c) ? '<em>새 글</em>' : ''}</button>`
     : `<span class="chapter locked">${Icons.mark('lock')}<small>${c.name}</small><i>${c.need}</i></span>`;
 
   function contents(list) {
@@ -32,10 +61,12 @@
   FT.extend(FT.Screens, {
     setupStory() {
       const dialog = $('story');
-      dialog.querySelector('.close').onclick = () => dialog.close();
+      const close = () => { remember(dialog); dialog.close(); };
+      dialog.addEventListener('cancel', () => remember(dialog));
+      dialog.querySelector('.close').onclick = close;
       dialog.onclick = e => {
         const r = dialog.getBoundingClientRect();
-        if (e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dialog.close();
+        if (e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) close();
       };
     },
 
@@ -43,6 +74,7 @@
     story(id) {
       const dialog = $('story'), body = $('story-body'), list = FT.Tales.list();
       const c = list.find(c => c.id === id && c.open);
+      remember(dialog);
       const from = dialog.dataset.chapter;
       dialog.dataset.chapter = c ? c.id : '';
       $('story-heading').textContent = c ? c.title : FT.STORY.title;
@@ -52,7 +84,7 @@
       body.innerHTML = c ? prose(c.text) : contents(list);
       $('story-pages').innerHTML = c ? pages(list, c) : '';
       if (!dialog.open) dialog.showModal();
-      body.scrollTop = 0;
+      restorePlace(body, c?.id);
       // 본문에서는 방향키로 바로 읽어 내리고, 목차로 돌아오면 읽던 장에 초점을 둔다.
       const last = !c && from && body.querySelector(`[data-arg="${from}"]`);
       if (last) { last.focus({ preventScroll: true }); last.scrollIntoView({ block: 'center' }); } else body.focus({ preventScroll: true });

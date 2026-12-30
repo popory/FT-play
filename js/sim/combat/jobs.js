@@ -72,7 +72,7 @@
       h.stun = j.duration;
       h.swing = null;
     },
-    samurai() {},
+    samurai(b, h, j, list, f) { f.center = h; },
     dancer(b, h, j, list, f) { f.trail = [pos(h)]; },
     black(b, h, j, list, f) { f.next = b.time; },
     white(b, h, j) {
@@ -87,7 +87,7 @@
     summon(b, h, j) {
       const at = b.besideMe(0, FT.UNIT_TYPES.heavy.radius);
       const pet = b.makeUnit({ type: 'heavy', name: '돌짐승', at: [at.x / b.map.tile, at.y / b.map.tile] }, 'ally',
-        { squad: h.squad, personality: 'loyal', summoned: true, stone: true, leaveAt: b.time + j.duration, hp: j.hp });
+        { squad: h.squad, personality: 'loyal', summoned: true, stone: true, calledAt: b.time, leaveAt: b.time + j.duration, hp: j.hp });
       pet.type = { ...pet.type, hp: j.hp, armor: j.armor };
       b.allies.push(pet);
       b.units.push(pet);
@@ -95,7 +95,7 @@
       b.emit({ type: 'rally', unit: pet });
     },
     orator(b, h, j, list) {
-      const e = list.filter(u => !u.type.boss).pop();
+      const e = list.filter(u => !u.type.boss && u.typeId !== FT.CONFIG.morale.leader).pop();
       if (!e) return '범위에 일반병이 없습니다';
       slide(b, e, h, j.pull);
       e.cd = Math.max(e.cd, j.delay);
@@ -106,13 +106,18 @@
       const a = b.lastStrike;
       if (!a) return '병사의 첫 공격을 기다리세요';
       if (a.ranged) {
+        // 완벽 회피의 반격은 기본 공격의 몫이다. 피해를 병사의 공격으로 바꾸므로 쏘는 동안 치워 두어 헛되이 쓰지 않는다.
+        const { counterUntil } = h;
+        h.counterUntil = -1;
         C.shoot(b, h, { target: e, angle: Math.atan2(e.y - h.y, e.x - h.x) });
+        h.counterUntil = counterUntil;
         Object.assign(b.projectiles.at(-1), { atk: a.atk * j.power, left: j.range, blast: a.blast, shot: undefined });
       } else C.damage(b, h, e, a.atk * j.power, h.x, h.y, 0, true);
     },
     bard(b, h, j, list, f) {
       const r = b.rotate();
       if (!r) return '교대할 부대가 없습니다';
+      f.center = b.camp;
       f.out = r.out;
       f.next = r.next;
     },
@@ -140,7 +145,8 @@
         return true;
       }
       if (this.time < this.jobReady) return false;
-      const list = j.range ? foes(this).filter(e => d(h, e) <= j.range).sort(near(h)) : [];
+      // 수풀에 숨어 보이지 않는 적은 겨누지 못한다. 범위에 휩쓸리는 것은 막지 않는다.
+      const list = j.range ? foes(this).filter(e => !e.hidden && d(h, e) <= j.range).sort(near(h)) : [];
       if (j.range && !list.length) return fail('기술 사거리 안에 적이 없습니다');
       const f = { id, center: pos(h), until: this.time + (j.duration || 0) };
       const reason = casts[id](this, h, j, list, f);

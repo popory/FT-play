@@ -198,8 +198,8 @@
     }
     if (id === 'drum') {
       const { attackMult, speedMult } = FT.CONFIG.rally;
-      return effect(`교대 시 전투 부대에 기세 ${r.time}초<br>공격력 ${attackMult}배 · 공격 속도 ${speedMult}배`,
-        `직접 조작 병사 제외 · 재사용 ${r.cooldown}초`);
+      return effect(`교대 시 기세 ${r.time}초<br>새로 투입되거나 남아서 싸우는 부대<br>공격력 ${attackMult}배 · 공격 속도 ${speedMult}배`,
+        `직접 조작 제외 · 재사용 ${r.cooldown}초`);
     }
     if (id !== 'boots' && id !== 'stakes') return '';
     const reduction = Math.round((1 - r.taken) * 100);

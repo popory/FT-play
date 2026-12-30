@@ -29,6 +29,7 @@ FT.TIERS = {
 // 악조건: 어려운 곳을 고른 대가. 부대의 상태에 따라 무엇이 아픈지가 달라져야 고르는 재미가 있다.
 // when: fight(싸우는 동안) | after(이긴 뒤), except: 뜻이 없어서 붙지 않는 승리 조건
 // range는 아군 원거리 공격의 사거리 배율, tire는 아군의 피로가 쌓이는 배율이다(sim/perils.js).
+// sight는 안개 속에서 아군이 보는 거리, high는 언덕과 차지한 거점에서 보는 거리(px), linger는 한번 드러난 적이 더 보이는 시간(초), ambush는 드러난 적의 첫 타격이 강한 시간(초)이다(sim/fog.js).
 FT.PERILS = {
   ambush: { name: '매복',   when: 'fight', loss: 0.25, desc: '모두 체력의 1/4을 잃고 시작' },
   elite:  { name: '정예병', when: 'fight', captains: 1, desc: '약탈대장이 1명 더 있음' },
@@ -36,6 +37,7 @@ FT.PERILS = {
   cutoff: { name: '고립',   when: 'fight', desc: '소환 슬롯을 쓸 수 없음' },
   wind:   { name: '맞바람', when: 'fight', range: 0.7, desc: '아군의 활과 마법 사거리가 30% 짧아짐' },
   heat:   { name: '폭염',   when: 'fight', tire: 1.3, desc: '아군의 피로가 30% 빨리 쌓임' },
+  fog:    { name: '안개',   when: 'fight', sight: 120, high: 250, linger: 1.5, ambush: 1.25, desc: '적이 가까이 와야 보이고, 갓 나타난 적의 첫 타격이 강함' },
   wounds: { name: '험로',   when: 'after', night: 0.5, desc: '이겨도 회복 없음, 휴식은 절반' },
   barren: { name: '폐허',   when: 'after', desc: '다음 정비에 용병이 없음' }
 };

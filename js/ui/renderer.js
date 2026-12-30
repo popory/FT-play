@@ -198,6 +198,7 @@
       this.drawProjectiles(ctx, alpha);
       this.drawBirds(ctx, alpha);
       this.drawFuses(ctx, alpha);
+      this.drawFog(ctx, dt);
       this.drawWeather(ctx);
       const urgent = [];
       for (const o of list) {

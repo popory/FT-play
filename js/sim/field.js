@@ -29,6 +29,7 @@
           u.hidden = !u.isTarget && b.time >= u.markUntil && u.ground === T.FOREST && u.nearD > 125 && !u.swing && b.time - u.lastCombat > 2;
         }
       }
+      FT.Fog.update(b);
       if (!b.points.length) return;
       for (const u of b.units) u.outpost = false;
       for (const p of b.points) {

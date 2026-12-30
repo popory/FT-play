@@ -1,5 +1,5 @@
 // 작전 지도: 전장을 고르고 출전하기 전에 실제 지형과 거점, 처음부터 보이는 적의 위치를 보여준다.
-// 전투를 시작했을 때의 미니맵보다 많이 알려주지 않는다. 나중에 오는 무리와 수풀에 숨은 적은 그리지 않는다.
+// 전투를 시작했을 때의 미니맵보다 많이 알려주지 않는다. 나중에 오는 무리와 수풀이나 안개에 가려진 적은 그리지 않는다.
 (function () {
   const T = FT.TILE, PX = 4; // 지도에서 한 칸의 크기
   const COLOR = {
@@ -57,6 +57,7 @@
     if (radius) ring(goal.x, goal.y, radius, GOAL);
 
     const seen = def.groups.filter(q => q.arriveAt === undefined).flatMap(q => q.units)
+      .filter(u => u.target || !def.perils.includes('fog') || def.allies.some(a => Math.hypot(a.at[0] - u.at[0], a.at[1] - u.at[1]) * def.tile <= FT.PERILS.fog.sight))
       .filter(u => u.target || def.mapKind !== 'forest' || field.map.at(Math.floor(u.at[0]), Math.floor(u.at[1])) !== T.FOREST);
     mark(seen.filter(u => !u.target), 1.4, FOE);
     mark(def.allies, 1.4, ALLY);
@@ -87,7 +88,7 @@
   const key = (cls, text) => `<span><i class="${cls}"></i>${text}</span>`;
   FT.ScreenParts.mapLegend = options => {
     const has = f => options.some(f);
-    const unseen = [has(o => FT.GOALS[o.goal].radius) && '나중에 오는 적', has(o => o.map === 'forest') && '수풀에 숨은 적'].filter(Boolean).join(', ');
+    const unseen = [has(o => FT.GOALS[o.goal].radius) && '나중에 오는 적', has(o => o.map === 'forest') && '수풀에 숨은 적', has(o => o.perils.includes('fog')) && '안개 속의 적'].filter(Boolean).join(', ');
     return key('ally', '우리 부대') + key('foe', '적') + (has(o => o.goal === 'slay') ? key('chief', '적장') : '') +
       (has(o => o.map === 'river' || o.map === 'hills') ? key('point', '거점') : '') + (has(o => FT.GOALS[o.goal].radius) ? key('flag', [has(o => o.goal === 'defend') && '군기', has(o => o.goal === 'breakthrough') && '목표 지점'].filter(Boolean).join(', ')) : '') +
       (unseen ? `<span>표시하지 않음: ${unseen}</span>` : '');

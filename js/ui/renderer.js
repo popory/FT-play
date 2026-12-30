@@ -174,6 +174,7 @@
       this.drawZone(ctx);
       this.drawCover(ctx, alpha);
       this.drawField(ctx);
+      this.drawCurrent(ctx);
       this.drawCorpses(ctx, dt);
       this.drawHoldSpots(ctx);
       this.drawBlueWaves(ctx, dt);
@@ -190,7 +191,7 @@
         if (u.hidden && u.team === 'enemy') continue;
         if (seen(x, y)) list.push({ u, x, y });
       }
-      for (const o of list) this.drawFoot(ctx, o.u, o.x, o.y);
+      for (const o of list) if (!o.u.adrift) this.drawFoot(ctx, o.u, o.x, o.y);
       this.drawDownhill(ctx, list);
       for (const p of this.terrain.props) if (seen(p.x, p.y)) list.push({ prop: p, y: p.y });
       if (FT.GOALS[b.goal.kind].radius) list.push({ flag: b.goal, y: b.goal.y });
@@ -276,6 +277,7 @@
 
     drawObject(ctx, o) {
       if (o.flag) this.drawFlag(ctx, o.flag);
+      else if (o.u?.adrift) this.drawAdrift(ctx, o.u, o.x, o.y);
       else if (o.u) this.drawUnit(ctx, o.u, o.x, o.y);
       else this.drawProp(ctx, o.prop);
     }

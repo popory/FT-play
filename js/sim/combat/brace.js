@@ -14,6 +14,7 @@
 
   // 근접 공격이 닿는 순간의 배율. 창벽도, 고지에서 달려온 첫 타격(sim/downhill.js)도 아니면 null이다.
   Combat.brace = function (b, u, target) {
+    FT.River.strike(b, u, target); // 다리를 지키던 병사면 물에 빠뜨린다(sim/river.js). 배율에는 영향이 없다
     if (!Combat.bracing(b, u)) return FT.Downhill.strike(b, u, target);
     if (closing(u, target) < B.closing) return null;
     if (!b.braced) {

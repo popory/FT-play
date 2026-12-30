@@ -178,7 +178,9 @@
   // 쓰러진 자리를 기억해 둔다. 대장과 보스, 통째로 날아갈 화약꾼의 혼은 부르지 못한다.
   Combat.bury = function (b, e) {
     if (e.type.boss || e.type.horn || e.type.keg) return;
-    b.graves.push({ x: e.x, y: e.y, type: e.typeId, at: b.time });
+    // 급류 한가운데 쓰러진 적의 혼령은 물속에 갇히지 않도록 떠내려가던 물가에서 부른다.
+    const spot = e.adrift && FT.tileBlocked(b.map.groundAt(e.x, e.y)) ? e.adrift.path.at(-1) : e;
+    b.graves.push({ x: spot.x, y: spot.y, type: e.typeId, at: b.time });
     if (b.graves.length > REST) b.graves.shift();
   };
 

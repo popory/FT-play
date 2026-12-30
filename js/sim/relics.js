@@ -40,6 +40,8 @@
         m.tire = b.has('banner') && FT.dist(u, hero) < R.banner.radius ? R.banner.tire : 1;
         m.tempo = 1;
         if (b.time < u.songUntil) { m.attack *= 1 + u.songPower; m.tempo = u.songTempo; }
+        // 빠르게 찌르는 영웅도 원거리 직업 무기는 천천히 쏜다.
+        if (u.type.shotInterval && u.type.attackProfile?.shot) m.tempo *= u.type.interval / u.type.shotInterval;
         if (u !== b.controlled) {
           if (o.name === 'charge' && b.time < o.rushUntil) {
             m.speed = Math.max(m.speed, 1.25);
@@ -58,7 +60,8 @@
       let m = flank ? C.combat.flankMult : 1;
       if (attacker.team === 'ally') {
         if (b.has('dagger')) m = flank ? R.dagger.flank : R.dagger.front;
-        if (flank && attacker.type.backstab) m *= attacker.type.backstab;
+        // 원거리 무기로는 스킬이 닿을 만큼 가까운 적에게만 옆과 뒤의 추가 피해가 붙는다.
+        if (flank && attacker.type.backstab && (!attacker.type.ranged || FT.dist(attacker, target) <= attacker.type.skill.radius + target.r)) m *= attacker.type.backstab;
         if (attacker.opening) { attacker.opening = false; m *= R.horn.opening; }
       } else {
         const o = b.orders[target.squad];

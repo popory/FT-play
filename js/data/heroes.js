@@ -25,10 +25,11 @@
       skill: skill({ name: '빛의 세례', mult: 1.2, knockback: 260, bless: 0.14 })
     },
     // backstab: 측면과 후면을 때리면 원래의 배율에 이만큼 더 곱한다. blink: 고른 적의 등 뒤로 옮겨 가 그 자리에서 스킬을 쓴다.
+    // shotInterval: 원거리 직업 무기를 들었을 때의 공격 간격. 붙어서 찌르는 속도가 먼 거리로 옮겨 가지 않게 한다.
     // 구르기도 남보다 자주 쓴다. nerve: 맡겨 두었을 때 체력이 이 비율 아래면 뛰어들지 않는다.
     assassin: {
       name: '암살자', hp: 220, atk: 17, armor: 8, range: 24, speed: 118, interval: 0.42,
-      radius: 9, mass: 1, weapon: 'dagger', backstab: 1.4, roll: { ...roll, cooldown: 1.6 },
+      radius: 9, mass: 1, weapon: 'dagger', backstab: 1.4, shotInterval: 1.05, roll: { ...roll, cooldown: 1.6 },
       skill: skill({ name: '그림자 베기', aim: 200, mult: 2, knockback: 60, blink: true, nerve: 0.65 })
     }
   });

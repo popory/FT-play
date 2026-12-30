@@ -47,7 +47,8 @@
       view.b = { def: { jobId: id, jobLook: look, armed: true }, hero, controlled: hero };
       $('job-range').textContent = (a.shot ? '원거리' : '근접') + ' 기본 공격';
       $('job-weapon').textContent = a.name;
-      $('job-motion').textContent = a.verb;
+      // 녹스가 원거리 무기를 들면 달라지는 점을 함께 알린다.
+      $('job-motion').textContent = a.verb + (a.shot && type.shotInterval ? ` · 기본 ${type.shotInterval}초 간격 · 녹스의 측후방 보너스는 근거리만` : '');
       restart();
     };
   }

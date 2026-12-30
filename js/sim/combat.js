@@ -69,6 +69,7 @@
       if (order.name === 'hold' && !flank && !b.has('stakes') && FT.dist(target, order.spots.get(target) || target) < 20) dmg *= 0.8;
       if (order.name === 'retreat' && !b.has('boots') && b.time < order.coverUntil) dmg *= 0.75;
     }
+    dmg *= FT.coverMult(b, target);
     const a = Math.atan2(target.y - fromY, target.x - fromX);
     target.kx += Math.cos(a) * knock / target.type.mass;
     target.ky += Math.sin(a) * knock / target.type.mass;

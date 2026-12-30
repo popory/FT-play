@@ -172,6 +172,7 @@
       ctx.drawImage(this.terrain.ground, 0, 0);
       this.drawRipples(ctx);
       this.drawZone(ctx);
+      this.drawCover(ctx, alpha);
       this.drawField(ctx);
       this.drawCorpses(ctx, dt);
       this.drawHoldSpots(ctx);

@@ -24,6 +24,14 @@
 
   FT.mastered = (b, key) => b.def?.training?.[key] === cap;
 
+  // 단련한 영웅 곁의 병사는 덜 다친다. 혼령과 영웅 자신은 제외한다.
+  FT.coverMult = function (b, u) {
+    const rank = b.def?.training?.vitality;
+    if (!rank || u.team !== 'ally' || u.isHero || u.spirit || b.hero.dead) return 1;
+    const { radius, cut } = training.vitality.cover;
+    return FT.dist(u, b.hero) < radius ? 1 - cut * rank : 1;
+  };
+
   // 기존 보호막으로 막고 남은 피해가 위험 구간에 닿으면 그 타격부터 흡수한다.
   FT.guardHero = function (b, u, damage) {
     if (!u.isHero || !FT.mastered(b, 'vitality') || damage <= 0) return damage;

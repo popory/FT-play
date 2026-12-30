@@ -5,7 +5,7 @@ FT.GROWTH = {
   cap: 3,
   training: {
     power: { name: '무예', effect: '영웅 공격력', amount: 2, art: 'dagger' },
-    vitality: { name: '단련', effect: '최대·현재 체력', amount: 16, art: 'charm' },
+    vitality: { name: '단련', effect: '최대·현재 체력', amount: 16, cover: { radius: 160, cut: 0.06 }, art: 'charm' },
     aid: { name: '원군', effect: '지원병 체류 시간', amount: 5, art: 'horn' }
   },
   mastery: {

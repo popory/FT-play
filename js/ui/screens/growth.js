@@ -18,6 +18,9 @@
     return `<b>${title}</b> · 명성 ${score} <span class="growth-next">${remaining}</span>`;
   }
 
+  const percent = (cover, n) => Math.round(cover.cut * n * 100);
+  const coverText = t => `곁의 병사 보호 · 단계당 ${percent(t.cover, 1)}%`;
+
   function preview(run, key, n, left) {
     const m = run.party.find(u => FT.isHero(u.type));
     const type = run.typeOf(m);
@@ -26,8 +29,16 @@
       key === 'power' ? type.atk : type.hp;
     const unit = aid ? '초' : '';
     const amount = training[key].amount;
+    const cover = training[key].cover;
     const after = n || (left && run.training[key] < cap ? 1 : 0);
-    return `${base}${unit}${after ? ' → <strong>' + (base + amount * after) + unit + '</strong>' : run.training[key] >= cap ? ' · 최대' : ''}`;
+    // 단련은 곁의 병사가 덜 받는 피해도 함께 보여 준다.
+    let guard = '';
+    if (cover) {
+      const now = run.training[key];
+      const next = after ? ` → <strong>${percent(cover, now + after)}%</strong>` : '';
+      guard = `<small class="growth-cover">피해 감소 ${percent(cover, now)}%${next}</small>`;
+    }
+    return `${base}${unit}${after ? ' → <strong>' + (base + amount * after) + unit + '</strong>' : run.training[key] >= cap ? ' · 최대' : ''}${guard}`;
   }
 
   FT.extend(FT.Screens, {
@@ -81,8 +92,10 @@
           const detail = card.querySelector('.growth-mastery');
           detail.textContent = (used >= cap ? '적용 중' : full ? '해금 예정' : '3단계') + ' · ' + FT.GROWTH.mastery[key].text;
           detail.classList.toggle('ready', full);
+          const protection = training[key].cover ? ' · ' + coverText(training[key]) + ' · ' +
+            (count ? '선택 후' : '현재') + ' 병사가 받는 피해 ' + percent(training[key].cover, used + count) + '% 감소' : '';
           card.setAttribute('aria-label', training[key].name + ' · ' + training[key].effect + ' +' + training[key].amount +
-            (key === 'aid' ? '초' : '') + ' · ' + (used + count) + '/' + cap + '단계 · ' + detail.textContent);
+            (key === 'aid' ? '초' : '') + protection + ' · ' + (used + count) + '/' + cap + '단계 · ' + detail.textContent);
         }
         $('growth-help').textContent = !g.points ? (g.next ? '전장에서 승리하면 경험치를 얻습니다. 레벨마다 1점을 받습니다.' : '최고 레벨에 도달했습니다.') :
           (left ? '능력을 눌러 1점씩 선택하세요.' : '선택한 능력을 확인하세요.') + ' 확정한 강화는 이번 원정이 끝날 때까지 유지됩니다.';
@@ -97,7 +110,7 @@
         options.innerHTML = Object.entries(training).map(([id, t]) => `
           <button data-train-hero="${id}"><span class="growth-emblem">${FT.choiceEmblem(t.art)}</span>
           <b>${t.name}</b><span class="growth-pips"></span>
-          <span class="growth-effect">${t.effect} +${t.amount}${id === 'aid' ? '초' : ''}</span>
+          <span class="growth-effect">${t.effect} +${t.amount}${id === 'aid' ? '초' : ''}${t.cover ? `<small>${coverText(t)}</small>` : ''}</span>
           <span class="growth-value"></span><span class="growth-add"></span><small class="growth-mastery"></small></button>`).join('');
         render();
         modal.showModal();

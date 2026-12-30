@@ -33,7 +33,7 @@
     setBattle(b) {
       this.inspect(null);
       this.b = b;
-      this.warningUntil = 0;
+      this.resetToast();
       this.cards = new Map();
       for (const s of [1, 2]) {
         const own = b.allies.filter(a => !a.summoned), list = $(`squad${s}-list`), members = own.filter(a => a.squad === s);
@@ -70,7 +70,8 @@
       this.update();
     }
 
-    tick(dt) {
+    // fighting: 전투가 진행 중인가. 멈춰 있으면 알림도 기다린다.
+    tick(dt, fighting) {
       const p = this.b.slot.spin;
       if (p && (p !== this.reels.spin || !this.rolled)) {
         if (p !== this.reels.spin) this.reels.set(p, this.symbols);
@@ -78,6 +79,7 @@
       }
       this.timer -= dt;
       if (this.timer <= 0) { this.update(); this.hint(); }
+      this.turnToast(dt, fighting); // hud/toast.js
     }
 
     // 놓치기 쉬운 것을 알려준다: 아직 굴러 보지 않았는데 영웅이 위험할 때, 슬롯이 처음 찼을 때, 자리만 지켜서 남은 적과 끝이 나지 않을 때
@@ -88,15 +90,18 @@
       this.touchHint();
       if (!this.knowsRoll && !this.warned && c.type.roll && c.nearD < 60 && (c.surrounded || c.hp < c.type.hp * 0.6)) {
         this.warned = true;
-        this.toast(`위험할 때는 ${this.touching ? '피할 쪽을 빠르게 두 번 누르세요' : 'C로 구르세요'}. 구르는 동안은 맞지 않습니다`);
+        this.notify(`위험할 때는 ${this.touching ? '피할 쪽을 빠르게 두 번 누르세요' : 'C로 구르세요'}. 구르는 동안은 맞지 않습니다`, FT.CONFIG.notice.news);
         return;
       }
-      if (b.canSummon && !b.slot.used && !this.told) { this.told = true; this.toast(`슬롯 준비! ${this.touching ? '소환을' : 'F를'} 누르면 지원병이나 업그레이드가 나옵니다`); }
+      if (b.canSummon && !b.slot.used && !this.told) {
+        this.told = true;
+        this.notify(`슬롯 준비! ${this.touching ? '소환을' : 'F를'} 누르면 지원병이나 업그레이드가 나옵니다`, Infinity, () => b.canSummon && !b.slot.used);
+      }
       if (left !== this.left) { this.left = left; this.leftAt = b.time; }
       const still = [1, 2].every(s => ['hold', 'retreat'].includes(b.orders[s].name)) && b.groups.every(g => g.active || g.advanceAt === Infinity);
       if (b.goal.kind === 'annihilate' && still && b.time - this.leftAt > 20) {
         this.leftAt = b.time;
-        this.toast('남은 적에게 다가가 1번으로 돌격을 지시하세요');
+        this.notify('남은 적에게 다가가 1번으로 돌격을 지시하세요', FT.CONFIG.notice.news);
       }
     }
 
@@ -245,14 +250,7 @@
       });
     }
 
-    toast(text, priority = 0) {
-      // 회피가 필요한 동안에는 증원과 같은 일반 알림으로 경고를 덮지 않는다.
-      if (!priority && this.b.time < this.warningUntil) return;
-      this.warningUntil = this.b.time + priority;
-      $('toast').style.animationDuration = priority ? (priority + 0.35) + 's' : '';
-      $('toast').textContent = text;
-      replay($('toast'), 'show');
-    }
+    replay(el, cls) { replay(el, cls); }
 
     // 보스 안내는 목표판 아래에 초상화와 함께 띄운다.
     banner(title, sub = '', kind = '', boss = null) {

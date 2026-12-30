@@ -8,17 +8,17 @@
   function react(e, now) {
     const { hud } = G;
     const stop = sec => { if (now - lastFreeze > 0.3) { G.freeze = sec; lastFreeze = now; } }; // 연달아 멈춰 답답해지지 않게 한다
-    if (e.type === 'notice') hud.toast(e.text, e.priority);
-    else if (e.type === 'capture') hud.toast(e.point.name + (e.team === 'ally' ? ' 확보!' : ' 적군 점령'));
+    if (e.type === 'notice') { if (e.priority || e.reply) hud.toast(e.text, e.priority); else hud.notify(e.text, e.within); }
+    else if (e.type === 'capture') hud.notify(e.point.name + (e.team === 'ally' ? ' 확보!' : ' 적군 점령'), FT.CONFIG.notice.news);
     else if (e.type === 'dodge' && G.mode === 'playing' && !matchMedia('(prefers-reduced-motion: reduce)').matches) G.slow = 0.23;
-    else if (e.type === 'arrive') hud.toast('적 증원!');
+    else if (e.type === 'arrive') hud.notify('적 증원!', FT.CONFIG.notice.news);
     else if (e.type === 'summon') {
       const who = `${FT.UNIT_TYPES[e.unitType].name} ${e.count}명`;
-      if (e.jackpot) hud.banner('잭팟!', `지원병 ${who}${e.level > 1 ? `, 레벨 ${e.level}` : ''}`); else hud.toast(`지원병 ${who} 합류!`);
+      if (e.jackpot) hud.banner('잭팟!', `지원병 ${who}${e.level > 1 ? `, 레벨 ${e.level}` : ''}`); else hud.notify(`지원병 ${who} 합류!`, FT.CONFIG.notice.news);
     }
     else if (e.type === 'upgrade') {
       const text = `${FT.UNIT_TYPES[e.unitType].name} 업그레이드 ${e.rank}단계`;
-      if (e.jackpot) hud.banner('잭팟!', `${text}, 이번 전투 동안`); else hud.toast(`${text}!`);
+      if (e.jackpot) hud.banner('잭팟!', `${text}, 이번 전투 동안`); else hud.notify(`${text}!`, FT.CONFIG.notice.news);
     }
     else if (e.type === 'advance' && e.boss) hud.banner(e.boss.name, e.boss.type.tip, 'boss', e.boss.typeId);
     else if (e.type === 'counter') stop(0.07);
@@ -78,7 +78,7 @@
     // 전장 위의 장면에서는 전투가 멈춰 있어도 병사들이 숨을 쉰다.
     const running = ['playing', 'ending', 'scene'].includes(mode);
     if (!FT.Scene.covers) renderer.draw(mode === 'playing' ? Math.min(1, G.acc / STEP) : 1, running ? real * pace : 0, real, speed);
-    hud.tick(real);
+    hud.tick(real, mode === 'playing');
     if (G.debug) showDebug();
     requestAnimationFrame(frame);
   }

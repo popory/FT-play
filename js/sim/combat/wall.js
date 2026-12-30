@@ -38,7 +38,7 @@
     b.emit({ type: 'crash', x: e.x, y: e.y, unit: e });
     if (!b.wallTold) {
       b.wallTold = true;
-      b.emit({ type: 'notice', text: '벽에 부딪힌 적 기절! 방어력이 없는 지금 몰아치세요' });
+      b.emit({ type: 'notice', text: '벽에 부딪힌 적 기절! 방어력이 없는 지금 몰아치세요', within: W.stun });
     }
     Combat.hurt(b, t.by, e, W.damage);
   };

@@ -19,6 +19,6 @@
     const near = crew.reduce((a, e) => (FT.dist(e, lead) < FT.dist(a, lead) ? e : a));
     b.emit({ type: 'block', unit: lead, broken: true });
     b.emit({ type: 'shout', unit: near, text: '대장이 당했다!' });
-    b.emit({ type: 'notice', text: `대장이 쓰러져 부하 ${crew.length}명 기절! 지금 몰아치세요` });
+    b.emit({ type: 'notice', text: `대장이 쓰러져 부하 ${crew.length}명 기절! 지금 몰아치세요`, within: M.stun });
   };
 })();

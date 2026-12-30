@@ -10,7 +10,7 @@
       if (b.walk) this.knowsWalk = true;
       if (!this.touching || this.knowsWalk || b.auto || b.time < 2.5) return;
       this.knowsWalk = true;
-      this.toast('가고 싶은 곳을 누르세요. 빠르게 두 번 누르면 구릅니다');
+      this.notify('가고 싶은 곳을 누르세요. 빠르게 두 번 누르면 구릅니다');
     }
   });
 })();

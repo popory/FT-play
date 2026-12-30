@@ -133,7 +133,7 @@
   FT.extend(FT.Battle, class {
     castJob() {
       const id = this.def.jobId, j = FT.JOBS[id], h = this.hero;
-      const fail = text => { this.emit({ type: 'notice', text }); return false; };
+      const fail = text => { this.emit({ type: 'notice', text, reply: true }); return false; };
       if (!j || this.status !== 'playing' || h.dead) return false;
       if (h !== this.controlled) return fail('영웅을 선택하세요');
       if (h.stun > 0 || h.roll) return fail('동작이 끝나면 사용하세요');

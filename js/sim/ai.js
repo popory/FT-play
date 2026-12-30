@@ -82,7 +82,7 @@
       if (FT.dist(u, lead) > 300 && u.nearD > Combat.rangeOf(u) + 10) {
         if (!b.warnedLeash) {
           b.warnedLeash = true;
-          b.emit({ type: 'notice', text: '선두가 멀어졌습니다. 2로 집결하거나 함께 전진하세요' });
+          b.emit({ type: 'notice', text: '선두가 멀어졌습니다. 2로 집결하거나 함께 전진하세요', within: C.notice.news });
         }
         return planGather(b, u);
       }

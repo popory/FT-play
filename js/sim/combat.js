@@ -73,6 +73,7 @@
     target.kx += Math.cos(a) * knock / target.type.mass;
     target.ky += Math.sin(a) * knock / target.type.mass;
     Combat.addFatigue(target, C.fatigue.perHit);
+    dmg = Combat.creditMark(b, target, attacker, dmg);
     Combat.creditSong(b, attacker, dmg);
     Combat.hurt(b, attacker, target, dmg, flank);
     FT.Relics.afterHit(b, attacker, target, melee);
@@ -86,7 +87,8 @@
     target.hitBy = attacker;
     const dmg = Combat.absorb(b, target, Math.max(1, Math.round(amount)));
     if (dmg <= 0) return;
-    attacker.damage += Math.min(dmg, target.hp);
+    const by = attacker.master || attacker; // 혼령의 공은 불러낸 강령술사에게 돌린다
+    by.damage += Math.min(dmg, target.hp);
     target.hp -= dmg;
     target.flash = 0.1;
     b.stats.damage[attacker.team] += dmg;
@@ -96,7 +98,7 @@
     target.hp = 0;
     target.dead = true;
     b.emit({ type: 'death', unit: target, x: target.x, y: target.y, mine });
-    if (target.team === 'enemy') { FT.Honors.kill(b, attacker); Combat.leaderFell(b, target); }
+    if (target.team === 'enemy') { FT.Honors.kill(b, by); Combat.bury(b, target); Combat.leaderFell(b, target); }
     if (target.team === 'enemy' && attacker.type.skill) attacker.skillCd = Math.max(0, attacker.skillCd - attacker.type.skill.refund);
     FT.Relics.onDeath(b, attacker, target);
   };

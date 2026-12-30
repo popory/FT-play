@@ -80,7 +80,7 @@
       const won = b.status === 'won', o = this.option;
       const record = {
         stage: this.stage, goal: o.goal, tier: o.tier, boss: o.boss, won, time: b.time, gold: won ? o.gold : 0,
-        fallen: b.fallen.filter(u => !u.isHero).map(u => u.name), kills: b.enemyTotal - b.enemiesLeft(), called: b.allies.filter(u => u.summoned).length
+        fallen: b.fallen.filter(u => !u.isHero).map(u => u.name), kills: b.enemyTotal - b.enemiesLeft(), called: b.allies.filter(u => u.summoned && !u.spirit).length
       };
       if (won) record.job = this.trainJob();
       record.honors = FT.Honors.record(b, won);

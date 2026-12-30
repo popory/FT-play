@@ -104,6 +104,7 @@
       const hp = u.hp / u.type.hp;
       const veteran = ally && FT.service(u.member) >= 4;
       this.drawRoused(ctx, u, x, top);
+      this.drawMarked(ctx, u, x, top);
       if (veteran) {
         ctx.save();
         ctx.translate(x - 14, top + 1);
@@ -151,7 +152,7 @@
           }
         }
       }
-      if (u.summoned && ally && !u.dead && this.b.status === 'playing') {
+      if (u.summoned && !u.spirit && ally && !u.dead && this.b.status === 'playing') {
         const left = u.leaveAt - this.b.time;
         // 틱 누적 오차로 숫자가 한 초 커지지 않게 하고, 실제 복귀 전에는 0을 표시하지 않는다.
         const n = Math.max(1, Math.ceil(left - 1e-8));

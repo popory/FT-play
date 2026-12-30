@@ -51,7 +51,7 @@
       if ((inp.attack || auto) && Combat.canAttack(u)) {
         const t = Combat.findInFront(this, u, u.facing, 2);
         if (t) Combat.startAttack(this, u, t, Math.atan2(t.y - u.y, t.x - u.x));
-        else if (inp.attack && !u.type.ranged) Combat.startAttack(this, u, null, u.facing);
+        else if (inp.attack && (!u.type.ranged || u.type.tactic === 'trap')) Combat.startAttack(this, u, null, u.facing);
       }
     }
   });

@@ -18,6 +18,10 @@
       : `다친 아군 한 명의 체력을 ${t.atk} 회복합니다.`;
     if (t.support === 'song') return `주변 아군의 공격력을 ${t.songTime}초 동안 ${t.atk}% 높입니다.`;
     if (t.support === 'ward') return `아군 한 명에게 ${t.wardTime}초 동안 피해 ${t.atk}을 막는 보호막을 씌웁니다.`;
+    if (t.tactic === 'falcon') return `매를 날려 뒷줄에 선 적까지 할큅니다. 할퀸 적은 ${t.markTime}초 동안 피해를 ${Math.round((t.expose - 1) * 100)}% 더 받습니다.`;
+    if (t.tactic === 'trap') return `적이 다가올 길에 덫을 놓습니다. 밟은 적은 ${t.hold}초 동안 묶여 방어력이 사라집니다.`;
+    if (t.tactic === 'hook') return '멀리서 쏘는 적을 사슬로 끌어옵니다. 끌려온 적은 잠시 비틀거려 방어력이 사라집니다.';
+    if (t.tactic === 'raise') return `곁에 쓰러진 적의 혼을 불러 ${t.spiritTime}초 동안 함께 싸우게 합니다. 한 번에 ${t.spirits}명까지 거느립니다.`;
     if (t.blast) return `기본 공격력 ${t.atk}의 불덩이로 뭉친 적을 한꺼번에 공격합니다.`;
     return `기본 체력 ${t.hp} · 공격력 ${t.atk} · 방어력 ${t.armor}`;
   }

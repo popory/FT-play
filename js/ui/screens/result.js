@@ -249,7 +249,7 @@
     const groups = new Map();
     const total = { count: 0, damage: 0, healed: 0, kills: 0 };
     for (const u of b.allies) {
-      if (!u.summoned) continue;
+      if (!u.summoned || u.spirit) continue;
       if (!groups.has(u.typeId)) groups.set(u.typeId, { count: 0, damage: 0, healed: 0, kills: 0 });
       for (const row of [groups.get(u.typeId), total]) {
         row.count++;

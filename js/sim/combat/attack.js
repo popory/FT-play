@@ -39,7 +39,7 @@
           b.emit({ type: 'ward', unit: a });
         }
       }
-      if (u.type.support) Combat.assist(b, u, s.target); else if (u.type.ranged) Combat.shoot(b, u, s); else strike(b, u, s);
+      if (u.type.support) Combat.assist(b, u, s.target); else if (u.type.tactic) Combat.perform(b, u, s); else if (u.type.ranged) Combat.shoot(b, u, s); else strike(b, u, s);
     }
     if (s.t >= s.dur) u.swing = null;
   };

@@ -2,8 +2,8 @@
 (function () {
   const made = new WeakMap(); // 같은 수치를 여러 번 만들지 않는다
 
-  // 바람에 막히는 병과인가. 치유와 노래, 보호막은 바람을 타지 않는다.
-  FT.windy = t => !!t.ranged && !t.support;
+  // 바람에 막히는 병과인가. 치유와 노래, 보호막, 그리고 매와 덫, 사슬은 바람을 타지 않는다.
+  FT.windy = t => !!t.ranged && !t.support && t.wind !== false;
 
   FT.perilType = function (base, perils = []) {
     const active = perils.map(id => FT.PERILS[id]).filter(p => (p.range && FT.windy(base)) || p.tire);

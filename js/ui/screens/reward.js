@@ -42,6 +42,7 @@
     if (t.support === 'heal') power = `치유 ${t.atk}`;
     if (t.support === 'song') power = `아군 공격 +${t.atk}%`;
     if (t.support === 'ward') power = `보호막 ${t.atk}`;
+    if (t.way) power += ` · ${t.way}`;
     return `<small class="recruit-stats">체력 ${t.hp} <span>· ${power}</span></small>`;
   }
 

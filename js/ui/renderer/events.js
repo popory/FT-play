@@ -29,6 +29,7 @@
     },
     death(r, e) {
       const u = e.unit, big = u.type.scale;
+      if (u.spirit) { r.addFx('soul', 0.6, { x: e.x, y: e.y }); return; } // 혼령은 쓰러진 몸을 남기지 않는다
       r.corpses.push(r.corpse(e));
       r.sparks(big ? 34 : 9, e.x, e.y - 8, i => (big && i % 2 ? '#ffd95a' : '#e8e2d2'));
       r.dusts(4, e.x, e.y);
@@ -58,6 +59,28 @@
       if (!r.fx.some(f => f.linger && FT.dist(f, e.unit) < 90)) r.addFx('num', 0.9, { x: e.unit.x, y: e.unit.y - 40, text: `+${e.time}초`, color: '#fff3c4', linger: true });
     },
     mirage(r, e) { r.addFx('wave', 0.45, { x: e.x, y: e.y, r: e.radius, color: '#c9a4ff' }); },
+
+    // ── 제 방법으로 싸우는 병과. 그림은 renderer/tactics.js에 있다 ──
+    falcon(r, e) { for (let i = 0; i < 3; i++) r.spark(e.x, e.y - 20, i % 2 ? '#f3e6c8' : '#b98a55'); }, // 깃털
+    mark(r, e) { r.addFx('impact', 0.16, { x: e.unit.x, y: e.unit.y - 12, r: 12, spin: 0.6 }); },
+    snap(r, e) {
+      r.addFx('snap', 0.7, { x: e.x, y: e.y });
+      r.sparks(6, e.x, e.y - 3, i => (i % 2 ? '#f1f0f4' : '#c9b57a'));
+      r.dusts(3, e.x, e.y);
+      if (e.radius) r.addFx('wave', 0.3, { x: e.x, y: e.y, r: e.radius, color: '#d7d5e2' });
+      if (e.mine) r.shake = Math.max(r.shake, 3);
+    },
+    hook(r, e) {
+      r.addFx('tether', 0.4, { from: e.from, unit: e.unit });
+      r.dusts(3, e.unit.x, e.unit.y);
+      if (e.mine) r.shake = Math.max(r.shake, 3);
+    },
+    raise(r, e) {
+      const near = r.corpses.filter(c => FT.dist(c, e) < 20).sort((p, q) => FT.dist(p, e) - FT.dist(q, e))[0];
+      if (near) r.corpses.splice(r.corpses.indexOf(near), 1); // 쓰러진 몸이 일어난다
+      r.addFx('soul', 0.7, { x: e.x, y: e.y });
+      if (!r.fx.some(f => f.raise && FT.dist(f.unit, e.from) < 90)) r.shout(e.from, '일어나라!', 1, { raise: true });
+    },
 
     // ── 영웅 ──
     spin(r, e) {
@@ -138,6 +161,7 @@
       }
     },
     leave(r, e) {
+      if (e.unit.spirit) { r.addFx('soul', 0.6, { x: e.unit.x, y: e.unit.y }); return; }
       r.addFx('beam', 0.5, { unit: e.unit });
       if (!r.fx.some(f => f.leave && FT.dist(f.unit, e.unit) < 120)) r.shout(e.unit, '이만 돌아간다!', 1.3, { leave: true });
     },
@@ -170,7 +194,7 @@
       const c = this.b.controlled, color = squads.length > 1 ? '#ffd95a' : SQUAD_COLOR[squads[0]];
       this.addFx('wave', 0.5, { x: c.x, y: c.y, r: 190, color, order: name });
       for (const u of this.b.allies) {
-        if (!u.dead && u !== c && squads.includes(u.squad)) this.addFx('mark', FT.CONFIG.cues.command, { unit: u, color: SQUAD_COLOR[u.squad] });
+        if (!u.dead && !u.spirit && u !== c && squads.includes(u.squad)) this.addFx('mark', FT.CONFIG.cues.command, { unit: u, color: SQUAD_COLOR[u.squad] });
       }
     }
   });

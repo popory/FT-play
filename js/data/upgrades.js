@@ -9,5 +9,9 @@ FT.UPGRADES = {
   cleric:    { name: '깊은 기도',   mult: { atk: 0.2 }, add: { range: 8 }, top: { spread: 40, share: 0.5 }, desc: '치유 +20%, 사거리 +8', topDesc: '대상 곁의 아군도 절반만큼 치유한다' },
   herbalist: { name: '진한 약초',   mult: { atk: 0.2 }, add: { spread: 6 }, top: { tonic: 6 }, desc: '치유 +20%, 범위 +6', topDesc: '치유받은 병사의 피로를 6 덜어 준다' },
   bard:      { name: '우렁찬 노래', mult: { atk: 0.15 }, add: { range: 10 }, top: { tempo: 1.1 }, desc: '노래 +15%, 범위 +10', topDesc: '공격 속도도 10% 올린다' },
-  warden:    { name: '굳은 맹세',   mult: { atk: 0.2 }, add: { range: 8 }, top: { targets: 2 }, desc: '보호막 +20%, 사거리 +8', topDesc: '한 번에 두 명을 보호한다' }
+  warden:    { name: '굳은 맹세',   mult: { atk: 0.2 }, add: { range: 8 }, top: { targets: 2 }, desc: '보호막 +20%, 사거리 +8', topDesc: '한 번에 두 명을 보호한다' },
+  falconer:  { name: '매의 눈',     mult: { atk: 0.15 }, add: { markTime: 0.6 }, top: { strikes: 2 }, desc: '공격 +15%, 표적 +0.6초', topDesc: '매가 곁의 적 하나를 더 할퀸다' },
+  trapper:   { name: '톱니 덫',     mult: { atk: 0.15 }, add: { hold: 0.2 }, top: { snare: 34 }, desc: '공격 +15%, 묶는 시간 +0.2초', topDesc: '덫 곁에 붙어 있던 적도 함께 묶는다' },
+  chainer:   { name: '굵은 사슬',   mult: { atk: 0.12 }, add: { range: 10 }, top: { links: 2 }, desc: '공격 +12%, 사거리 +10', topDesc: '한 번에 두 명을 끌어온다' },
+  necromancer: { name: '깊은 부름', mult: { atk: 0.12 }, add: { spiritTime: 2 }, top: { spirits: 3 }, desc: '공격 +12%, 혼령 +2초', topDesc: '혼령을 한 명 더 거느린다' }
 };

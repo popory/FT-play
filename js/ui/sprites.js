@@ -89,10 +89,10 @@
         }
       } else g.drawImage(base, 0, 0);
       g.globalCompositeOperation = 'source-in';
-      g.fillStyle = { gold: '#ffdf60', hero: '#8ce7ff', frost: '#8adfff', fire: '#ff8351', flash: '#fff4de' }[style];
+      g.fillStyle = { gold: '#ffdf60', hero: '#8ce7ff', frost: '#8adfff', fire: '#ff8351', spirit: '#54d6a8', flash: '#fff4de' }[style];
       g.fillRect(0, 0, size, size);
       g.globalCompositeOperation = 'source-over';
-      if (!outline) g.globalAlpha = 0.55;
+      if (!outline || style === 'spirit') g.globalAlpha = 0.55;
       g.drawImage(base, 0, 0);
     }
     cache.set(key, out);

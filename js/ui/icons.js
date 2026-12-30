@@ -3,6 +3,7 @@
   const portraits = ['hero', 'sword', 'heavy', 'archer', 'spear', 'mage', 'cleric', 'bossVarg', 'bossGordan'];
   const raiders = ['raider', 'raiderArcher', 'raiderSpear', 'raiderShield', 'captain'];
   const supports = ['herbalist', 'bard', 'warden'];
+  const crafty = ['falconer', 'trapper', 'chainer', 'necromancer']; // characters/tactics.png
   const heroes = ['flame', 'ranger', 'paladin', 'assassin']; // 로웬은 portraits에 있다
   const folk = ['osval', 'severin', 'scribe', 'ringer', 'child', 'sigur', 'runner', 'blade', 'elder'];
   const treasures = [
@@ -55,6 +56,8 @@
       if (raider >= 0) return `<span class="face portrait raider" aria-hidden="true" style="background-position:${position(raider, 3, 2)}"></span>`;
       const support = supports.indexOf(id);
       if (support >= 0) return `<span class="face portrait support" aria-hidden="true" style="background-position:${support * 50}% 0"></span>`;
+      const craft = crafty.indexOf(id);
+      if (craft >= 0) return `<span class="face portrait crafty" aria-hidden="true" style="background-position:${craft * 100 / 3}% 0"></span>`;
       const hero = heroes.indexOf(id);
       if (hero >= 0) return `<span class="face portrait heroes" aria-hidden="true" style="background-position:${hero * 100 / 3}% 0"></span>`;
       const slot = portraits.indexOf(id);

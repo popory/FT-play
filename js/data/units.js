@@ -53,6 +53,28 @@ FT.UNIT_TYPES = {
     radius: 9, mass: 1, weapon: 'orb', ranged: true, support: 'ward', wardTime: 6, cost: 70
   },
 
+  // tactic이 있으면 칼과 화살 대신 제 방법으로 싸운다(sim/combat/tactics.js). wind가 false면 맞바람을 타지 않는다.
+  // 매가 앞줄을 넘어 고른 적만 할퀸다. 그 적은 markTime초 동안 표적이 되어 아군에게 expose배의 피해를 받고 숲에 숨지 못한다.
+  falconer: {
+    name: '매사냥꾼', way: '매로 표적 지정', hp: 60, atk: 11, armor: 2, range: 230, speed: 85, interval: 2.6,
+    radius: 8, mass: 0.8, weapon: 'falcon', ranged: true, tactic: 'falcon', wind: false, shotSpeed: 320, markTime: 4, expose: 1.2, cost: 70
+  },
+  // 덫은 놓은 지 arm초 뒤부터 trapTime초까지 남고, 한 사람이 traps개까지 깐다. 밟은 적은 hold초 동안 묶인다.
+  trapper: {
+    name: '덫꾼', way: '덫으로 묶기', hp: 70, atk: 16, armor: 3, range: 150, speed: 85, interval: 3.2,
+    radius: 8, mass: 0.8, weapon: 'trap', ranged: true, tactic: 'trap', wind: false, arm: 0.5, trapTime: 12, traps: 3, hold: 1.4, cost: 60
+  },
+  // 적을 pull만큼 끌어당긴다. 무거울수록 덜 끌려오고, 끌려온 적은 stagger초 동안 비틀거린다.
+  chainer: {
+    name: '사슬잡이', way: '적 끌어오기', hp: 110, atk: 13, armor: 6, range: 130, speed: 78, interval: 2.8,
+    radius: 10, mass: 1.6, weapon: 'hook', ranged: true, tactic: 'hook', wind: false, pull: 90, stagger: 0.5, cost: 60
+  },
+  // graveTime초 안에 쓰러진 적을 최대 체력의 spiritHp만큼을 지닌 혼령으로 불러 spiritTime초 동안 부린다. 한 사람이 spirits명까지 거느린다.
+  necromancer: {
+    name: '강령술사', way: '쓰러진 적 부리기', hp: 50, atk: 13, armor: 1, range: 170, speed: 72, interval: 2.4,
+    radius: 8, mass: 0.8, weapon: 'lantern', ranged: true, tactic: 'raise', shot: 'soul', shotSpeed: 260, graveTime: 8, spirits: 2, spiritTime: 10, spiritHp: 0.45, cost: 70
+  },
+
   // 적은 같은 체계에 수치만 낮춘다.
   raider: {
     name: '약탈병', hp: 108, atk: 9, armor: 3, range: 24, speed: 82, interval: 1.0,

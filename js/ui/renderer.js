@@ -120,7 +120,7 @@
       this.b = b;
       this.terrain = FT.buildTerrain(b.map, b.def.roads, b.seed, b.def.mapKind);
       this.fx = [];
-      this.corpses = deaths.map(e => this.corpse(e, 9));
+      this.corpses = deaths.filter(e => !e.unit.spirit).map(e => this.corpse(e, 9));
       this.pings = [];
       this.dustT = 0;
       this.shake = 0;
@@ -168,6 +168,7 @@
       this.drawHoldSpots(ctx);
       this.drawBlueWaves(ctx, dt);
       this.drawJobField(ctx);
+      this.drawTraps(ctx);
       this.drawTelegraphs(ctx);
       this.drawWalk(ctx, alpha);
 
@@ -192,6 +193,7 @@
       if (lead >= 0 && !c.dead) this.revealLead(ctx, list, lead);
       this.drawArrowTrails(ctx, alpha);
       this.drawProjectiles(ctx, alpha);
+      this.drawBirds(ctx, alpha);
       this.drawWeather(ctx);
       const urgent = [];
       for (const o of list) {
@@ -244,7 +246,7 @@
     // 본체와 같은 보간 위치에서 회전하되 화살과 상태 표시보다 먼저 그린다.
     drawArrowTrails(ctx, alpha) {
       for (const p of this.b.projectiles) {
-        if (p.blast) continue;
+        if (p.blast || p.shot === 'soul') continue;
         const x = p.px + (p.x - p.px) * alpha, y = p.py + (p.y - p.py) * alpha - 8;
         const img = arrowTrail(p.team === 'enemy' ? 'enemy' : p.frost ? 'frost' : 'ally');
         ctx.save();

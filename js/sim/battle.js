@@ -23,6 +23,9 @@
       this.status = 'playing';
       this.units = [];
       this.projectiles = [];
+      this.birds = [];                // 날아다니는 매, 깔아 둔 덫, 갓 쓰러진 적의 자리(combat/tactics.js)
+      this.traps = [];
+      this.graves = [];
       this.events = [];
       this.fallen = [];
       this.telegraphs = [];           // 보스 기술의 예고 범위
@@ -82,7 +85,7 @@
         hp: type.hp, fatigue: 0, cd: this.rng() * 0.3, skillCd: 0, swing: null, spin: 0, flash: 0, stun: 0,
         roll: null, rollCd: 0, counterUntil: -1,
         kills: 0, damage: 0, healed: 0, lastKill: -Infinity,
-        boost: { speed: 1, attack: 1, tire: 1, tempo: 1 }, chill: 0, ward: null, songUntil: -1, songPower: 0, songTempo: 1, songBy: null, opening: false, lastCast: -99,
+        boost: { speed: 1, attack: 1, tire: 1, tempo: 1 }, chill: 0, ward: null, songUntil: -1, songPower: 0, songTempo: 1, songBy: null, markUntil: -1, exposed: 1, markBy: null, opening: false, lastCast: -99,
         lastCombat: -99, hitBy: null, dead: false, surrounded: false, attackers: 0,
         near: null, nearD: Infinity, senseT: 0,
         thinkT: this.rng() * 0.2, plan: { kind: 'goto', x, y, stop: 10 }, target: null, state: 'follow',
@@ -144,6 +147,7 @@
       this.telegraphs = this.telegraphs.filter(t => t.t < t.dur && !t.owner.dead);
       this.move(dt);
       Combat.updateProjectiles(this, dt);
+      Combat.updateTactics(this, dt);
       this.updateRest(dt);
       this.cleanUp();
       this.judge(dt);

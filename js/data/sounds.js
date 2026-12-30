@@ -60,6 +60,13 @@
     block:  { gain: 0.27, gap: 0.07, takes: 6, vary: 0.08, wet: 0.16, layers: [clip(CLANK, 0.9, 0.3, { rate: 0.9, skip: 2 }), clip(HAFT, 0.6, 0.25, { rate: 0.7 }), clip(THUD, 0.6, 0.3)] },
     shatter: { gain: 0.38, gap: 0.12, takes: 4, vary: 0.08, wet: 0.22, layers: [clip(RING, 0.8, 0.4), clip(HAFT, 0.7, 0.3, { rate: 0.75 }), clip(['coins1', 'coins3'], 0.45, 0.45, { at: 0.02, rate: 1.25 }), clip(STONES, 0.5, 0.5, { at: 0.03, rate: 1.2 }), clip(THUD, 0.5, 0.3)] },
 
+    // 제 방법으로 싸우는 병과. 옷자락은 날갯짓, 걸쇠와 쇠붙이는 덫, 동전과 사슬 갑옷은 쇠사슬이 된다.
+    falcon: { gain: 0.3, gap: 0.09, takes: 4, vary: 0.08, wet: 0.08, layers: [0, 0.11, 0.22].map((at, i) => clip(CLOTH, 1 - i * 0.2, 0.2, { at, rate: 1.05 + i * 0.08, skip: i, z: 0.1 })).concat(clip(SWEEP, 0.5, 0.4, { at: 0.04, rate: 1.05 })) },
+    trap:   { gain: 0.24, gap: 0.09, takes: 4, vary: 0.08, wet: 0.06, layers: [clip(all('latch', 2), 1, 0.3, { rate: 0.85 }), clip(GEAR, 0.5, 0.35, { at: 0.03 }), clip(THUD, 0.5, 0.25, { at: 0.09 })] },
+    snap:   { gain: 0.52, gap: 0.07, takes: 6, vary: 0.07, wet: 0.14, drive: 1.3, first: 2, layers: [clip(CLASH, 1, 0.35, { rate: 0.82 }), clip(CLANK, 0.8, 0.3, { rate: 0.75, skip: 2 }), clip(HAFT, 0.5, 0.2, { rate: 0.8 }), clip(THUD, 0.6, 0.3)] },
+    hook:   { gain: 0.42, gap: 0.08, takes: 6, vary: 0.08, wet: 0.1, layers: [clip(SWEEP, 0.8, 0.4, { rate: 0.85 }), clip(['mail1', 'mail2'], 0.9, 0.45, { at: 0.02, rate: 1.1 }), clip(all('coins', 4), 0.35, 0.4, { at: 0.05, rate: 0.8 }), clip(CLANK, 0.7, 0.3, { at: 0.12, rate: 0.85 })] },
+    raise:  { gain: 0.42, gap: 0.2, takes: 3, vary: 0, wet: 0.4, first: 2, layers: [clip(FIRE, 0.8, 0.9, { rate: 0.6, a: 0.08, z: 0.5, lp: 3800 }), ...harp([D3, A3, D4, FS4], 0.09, 1, 0.8), horn('bone', D3, 0.05, 0.9, 0.4)] },
+
     // 영웅의 움직임
     spin:   { gain: 0.6, gap: 0.1, takes: 4, vary: 0.07, wet: 0.16, first: 2, layers: [...[0, 0.12, 0.24].map((at, i) => clip(WHOOSH, 0.75 + i * 0.12, 0.4, { at, rate: 0.75 + i * 0.1, skip: i * 2 })), clip(CLOTH, 0.3, 0.3, { at: 0.1 }), clip(all('draw', 2), 0.16, 0.5, { at: 0.05 })] },
     tumble: { gain: 0.38, gap: 0.1, takes: 5, vary: 0.08, wet: 0.07, first: 2, layers: [clip(CLOTH, 1, 0.35, { rate: 0.8 }), clip(CLOTH, 0.7, 0.3, { at: 0.17, skip: 1 }), clip(THUD, 0.8, 0.3, { at: 0.2, rate: 0.8 }), clip(GEAR, 0.4, 0.35, { at: 0.21 }), clip(STONES, 0.2, 0.4, { at: 0.2, lp: 4000 })] },

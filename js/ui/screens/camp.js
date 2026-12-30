@@ -91,7 +91,7 @@
 
   function market(run) {
     redraw($('market'), run.camp.market.map((o, i) => `<div class="man">${Icons.portrait(o.member.type)}
-        <span class="man-who"><b>${typeName(o.member.type)}${levelText(o.member)}</b><i>${o.member.name} · ${personality(o.member)}</i></span>
+        <span class="man-who"><b>${typeName(o.member.type)}${levelText(o.member)}</b><i>${o.member.name} · ${personality(o.member)}</i>${FT.UNIT_TYPES[o.member.type].way ? `<i>${FT.UNIT_TYPES[o.member.type].way}</i>` : ''}</span>
         <button class="small" data-act="hire" data-arg="${i}" data-focus="h${i}" ${run.canHire(i) ? '' : 'disabled'}>${o.sold ? '고용함' : `금화 ${o.cost}`}</button></div>`).join('') || '<p class="none">고용할 용병이 없습니다.</p>');
   }
 

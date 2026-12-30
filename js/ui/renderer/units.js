@@ -1,7 +1,7 @@
 // 병사와 무기, 쓰러진 병사, 화살.
 (function () {
   const { SQUAD_COLOR, ENEMY_COLOR } = FT;
-  const UPRIGHT = ['staff', 'censer', 'sprig', 'orb'];
+  const UPRIGHT = ['staff', 'censer', 'sprig', 'orb', 'lantern'];
 
   // 전직 시 영웅 외형과 직업 무기를 따로 고른다. 쓰러진 뒤에도 출전한 모습으로 남는다.
   function spriteId(u, def) {
@@ -67,13 +67,13 @@
         ctx.globalAlpha = 0.3;
         ctx.beginPath(); ctx.ellipse(x, y + 1, u.r + grow, (u.r + grow) * 0.52, 0, 0, 7); ctx.stroke();
         ctx.globalAlpha = 1;
-        ctx.strokeStyle = '#fff3c4';
+        ctx.strokeStyle = u.spirit ? '#7ff0c4' : '#fff3c4';
         left = Math.PI * 2 * this.b.stayLeft(u);
       }
       ctx.beginPath(); ctx.ellipse(x, y + 1, u.r + grow, (u.r + grow) * 0.52, 0, -Math.PI / 2, left - Math.PI / 2); ctx.stroke();
 
       // 지시를 따를 병사에게만 부대색으로 끊긴 도트 테두리를 찍는다. 지원병의 남은 시간 고리는 비운다.
-      if (!mine && !u.dead && u.team === 'ally' && (!this.b.orderTarget || this.b.orderTarget === u.squad)) {
+      if (!mine && !u.dead && !u.spirit && u.team === 'ally' && (!this.b.orderTarget || this.b.orderTarget === u.squad)) {
         const mid = Math.round(x), base = Math.round(y) + 1, d = Math.round(u.r) + 4;
         for (const side of [-1, 1]) {
           const edge = mid + side * d;
@@ -103,10 +103,10 @@
       const action = u.isHero && this.b.jobReady > 0 && !u.roll && !u.flash && !u.spin && !u.cast
         ? this.jobMotion() : null;
       const frame = action ? action.frame : S.pose(u, moving, this.clock);
-      const style = u === this.b.controlled ? 'gold' : u.isHero ? 'hero'
+      const style = u === this.b.controlled ? 'gold' : u.spirit ? 'spirit' : u.isHero ? 'hero'
         : u.type.boss ? (u.typeId === 'bossVarg' ? 'frost' : 'fire') : '';
       const cheer = this.b.status === 'won' && u.team === 'ally' ? Math.abs(Math.sin(this.clock * 13 + u.id)) * 6 : 0; // 이기면 모두 뛰며 기뻐한다
-      const bob = cheer || (frame === 1 || frame === 2 ? 0.6 : 0);
+      const bob = cheer || (u.spirit ? 3 + Math.sin(this.clock * 4 + u.id) * 1.5 : 0) || (frame === 1 || frame === 2 ? 0.6 : 0);
       const scale = u.type.scale || 1;
 
       if (u.isHero && this.b.jobField?.id === 'dragon') {
@@ -160,6 +160,7 @@
       if (u.type.attackProfile && !action && !u.spin) return this.drawBasicWeapon(ctx, u, x, y, scale);
       const name = u.typeId === 'bossVarg' ? 'varg' : u.typeId === 'bossGordan' ? 'gordan' : action?.weapon || (u.spin ? FT.UNIT_TYPES[u.typeId].weapon : u.type.weapon);
       if (name === 'bare') return;
+      if (name === 'falcon') return this.drawFalcon(ctx, u, x, y, scale);
       const img = FT.Sprites.weapon(name);
       const s = action || u.swing;
       ctx.save();
@@ -196,6 +197,7 @@
     drawProjectiles(ctx, alpha) {
       const img = FT.Sprites.weapon('arrow');
       for (const p of this.b.projectiles) {
+        if (p.shot === 'soul') { this.drawSoulBolt(ctx, p, alpha); continue; }
         if (p.shot && p.shot !== 'arrow') {
           this.drawJobShot(ctx, p, alpha);
           continue;

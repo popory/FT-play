@@ -26,7 +26,7 @@
       if (b.def.mapKind === 'forest') {
         for (const u of b.units) {
           if (u.hidden) u.ambushUntil = b.time + 1.25;
-          u.hidden = !u.isTarget && u.ground === T.FOREST && u.nearD > 125 && !u.swing && b.time - u.lastCombat > 2;
+          u.hidden = !u.isTarget && b.time >= u.markUntil && u.ground === T.FOREST && u.nearD > 125 && !u.swing && b.time - u.lastCombat > 2;
         }
       }
       if (!b.points.length) return;

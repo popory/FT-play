@@ -22,6 +22,7 @@
     if (others >= A.crowdLimit) s += A.crowdPenalty;
     if (e.state === 'retreat' || e.state === 'rest') s += A.fleePenalty;
     if (u.target === e) s -= 25;
+    if (u.type.tactic) s += Combat.TACTICS[u.type.tactic].prefer(b, u, e, d);
     if (!u.type.ranged && d > 60 && !b.map.lineClear(u.x, u.y, e.x, e.y, 6)) s += 150;
     if (u.team === 'ally' && u.personality === 'loyal' && FT.dist(e, b.controlled) < 130) s -= 90;
     return s;
@@ -65,6 +66,7 @@
   AI.personalityOf = u => C.personality[u.isHero ? 'cautious' : u.personality];
 
   function thinkAlly(b, u) {
+    if (u.spirit) return planSpirit(b, u);
     const pers = AI.personalityOf(u);
     const order = b.orders[u.squad];
     const hp = u.hp / u.type.hp;
@@ -113,6 +115,13 @@
       }
     }
     if (order.name === 'hold') planHold(b, u, order); else planGather(b, u);
+  }
+
+  // 혼령은 명령을 듣지 않는다. 가까이에서 싸우는 적에게 달려들고, 없으면 불러낸 강령술사를 따라다닌다.
+  function planSpirit(b, u) {
+    const lead = u.master.dead ? b.controlled : u.master;
+    const t = pickTarget(b, u, 320, e => b.groups[e.group].active && FT.dist(e, lead) < 320);
+    if (t) fight(u, t); else goTo(u, lead.x, lead.y, 40);
   }
 
   // 성직자와 음유시인처럼 아군을 돕는 병과는 싸우는 대신 도울 아군을 찾아간다. 사수 중에는 자리에서 닿는 아군만 돌본다.
@@ -242,7 +251,7 @@
       if (d <= reach * (leash ? 1 : 0.96)) {
         face(u, t, dt);
         if (Combat.canAttack(u)) Combat.startAttack(b, u, t, angleTo(u, t));
-        else if (!leash && !u.swing && u.nearD < 55) stepAway(b, u, u.near);
+        else if (!leash && !u.swing && u.nearD < 55 && u.type.tactic !== 'hook') stepAway(b, u, u.near);
       } else if (!leash || inLeash(u, t, leash)) AI.moveToward(b, u, t.x, t.y, reach * 0.85, dt);
       return;
     }

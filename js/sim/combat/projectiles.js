@@ -15,11 +15,11 @@
       angle += (b.rng() - 0.5) * 7 * DEG;
     }
     Combat.addFatigue(u, C.fatigue.perAttack);
-    b.emit({ type: 'shoot', x: u.x, y: u.y, fire: !!u.type.blast || u.type.attackProfile?.shot === 'fire', mine: u === b.controlled });
+    b.emit({ type: 'shoot', x: u.x, y: u.y, fire: !!u.type.blast || !!u.type.shot || u.type.attackProfile?.shot === 'fire', mine: u === b.controlled });
     b.projectiles.push({
       x: u.x + Math.cos(angle) * 10, y: u.y + Math.sin(angle) * 10,
       px: u.x, py: u.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-      angle, team: u.team, owner: u, shot: u.type.attackProfile?.shot, atk: u.type.atk * Combat.riposte(b, u, u), left: Combat.rangeOf(u) * 1.25, blast: u.type.blast,
+      angle, team: u.team, owner: u, shot: u.type.shot || u.type.attackProfile?.shot, atk: u.type.atk * Combat.riposte(b, u, u), left: Combat.rangeOf(u) * 1.25, blast: u.type.blast,
       hits: Math.max(u.type.pierce || 1, arrow && b.has('pierce') ? FT.RELICS.pierce.hits : 1), seen: [], frost: arrow && b.has('frost')
     });
   };

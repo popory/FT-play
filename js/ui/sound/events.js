@@ -1,8 +1,8 @@
 // 전투에서 일어난 일을 소리로 바꾼다. 새 이벤트의 소리는 HEAR에 항목을 더하면 된다. 전투 상태는 읽지 않고 이벤트만 받는다.
 (function () {
   // 무기마다 다른 타격음. 단단한 갑옷에 맞으면 날붙이는 쨍하게, 나머지는 둔하게 울린다.
-  const HIT = { sword: 'cut', dagger: 'cut', axe: 'chop', spear: 'stab', mace: 'bash', bow: 'arrow' };
-  const EDGED = { sword: true, dagger: true, axe: true, spear: true };
+  const HIT = { sword: 'cut', dagger: 'cut', axe: 'chop', spear: 'stab', mace: 'bash', bow: 'arrow', falcon: 'cut', hook: 'stab' };
+  const EDGED = { sword: true, dagger: true, axe: true, spear: true, hook: true };
   const HEAVY = { axe: true, mace: true };
   // 스킬이 터지는 소리 [이름, 크기, 높이]. 여기 없는 영웅은 회전베기 소리를 쓴다.
   const SKILL = {
@@ -16,7 +16,7 @@
     slash(s, e) { if (!e.sounded) HEAR.windup(s, e); },
     hit(s, e) {
       if (e.controlled) s.play('hurt', e);
-      else if (e.weapon === 'staff') return; // 불덩이는 터지는 소리가 따로 난다
+      else if (e.weapon === 'staff' || e.weapon === 'trap') return; // 불덩이와 덫은 터지고 다물리는 소리가 따로 난다
       else if (e.flank) s.play('flank', e, e.mine ? 1.3 : 0.8);
       else s.play(e.metal ? (EDGED[e.weapon] ? 'clang' : 'clank') : HIT[e.weapon] || 'bash', e, e.mine ? 1.5 : 0.8);
     },
@@ -43,6 +43,7 @@
     advance(s, e) { if (e.boss) s.play('roar'); },
     end(s, e) { s.play(e.status === 'won' ? 'win' : 'lose'); }
   };
+  for (const type of ['falcon', 'trap', 'snap', 'hook', 'raise']) HEAR[type] = (s, e) => s.play(type, e, e.mine ? 1.4 : 0.9);
   for (const type of ['blast', 'heal', 'slam', 'crash', 'warn', 'rotate', 'arrive']) HEAR[type] = (s, e) => s.play(type, e);
 
   FT.extend(FT.Sound, {

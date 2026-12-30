@@ -156,7 +156,7 @@
 
       this.updateSlot();
       for (const s of [1, 2]) {
-        const members = b.allies.filter(u => u.squad === s && !u.summoned), called = b.allies.filter(u => u.squad === s && u.summoned && !u.dead).length;
+        const members = b.allies.filter(u => u.squad === s && !u.summoned), called = b.allies.filter(u => u.squad === s && u.summoned && !u.spirit && !u.dead).length;
         $(`squad${s}-order`).textContent = FT.ORDERS[b.orders[s].name].name;
         $(`squad${s}-count`).textContent = `${members.filter(u => !u.dead).length} / ${members.length}명${called ? ` +지원 ${called}` : ''}`;
         $(`squad${s}`).classList.toggle('selected', b.orderTarget === s || b.orderTarget === 0);

@@ -25,7 +25,8 @@
       try {
         const d = JSON.parse(localStorage.getItem(KEY)) || {};
         for (const k in EMPTY) if (Number.isFinite((d.stats || {})[k])) this.stats[k] = d.stats[k];
-        this.done = FT.UNLOCKS.map(u => u.id).filter(id => Array.isArray(d.done) && d.done.includes(id));
+        // 새로 생긴 해금은 이미 채운 조건이면 바로 연다. 다음 원정을 마칠 때까지 기다리게 하지 않는다.
+        this.done = FT.UNLOCKS.filter(u => Array.isArray(d.done) && d.done.includes(u.id) || this.stats[u.stat] >= u.at).map(u => u.id);
       } catch (e) { this.saved = false; }
     },
     save() {

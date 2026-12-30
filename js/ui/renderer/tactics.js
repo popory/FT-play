@@ -1,7 +1,7 @@
 // 제 방법으로 싸우는 병과의 연출: 하늘의 매, 바닥의 덫, 당기는 사슬, 되살아난 혼령. 규칙은 js/sim/combat/tactics.js에 있다.
 (function () {
   const INK = '#19152b', SOUL = '#7ff0c4';
-  const PALETTE = { k: INK, a: '#5a3d2c', b: '#946540', c: '#b98a55', w: '#f3e6c8', y: '#f2b441', s: '#5d5a6b', S: '#a9a7b6', T: '#f1f0f4', r: '#d9774a', g: '#4cbf96', G: '#d8ffe6', o: SOUL };
+  const PALETTE = { k: INK, a: '#5a3d2c', b: '#946540', c: '#b98a55', w: '#f3e6c8', y: '#f2b441', s: '#5d5a6b', S: '#a9a7b6', T: '#f1f0f4', r: '#d9774a', g: '#4cbf96', G: '#d8ffe6', o: SOUL, h: '#70b6d1', H: '#abedff' };
   const tiles = new Map();
   function tile(name, rows) {
     if (tiles.has(name)) return tiles.get(name);
@@ -78,6 +78,18 @@
     'kTskkkkrrrrkkkksTk',
     '.kTsskTkkTkkTssTk.',
     '..kkssTssTssTskk..',
+    '....kkkkkkkkkk....'
+  ];
+  // 사냥터의 덫은 아군 거점과 같은 하늘색 쇠테와 금빛 발판으로 구분한다.
+  const SNARE = [
+    '....kk..kk..kk....',
+    '..kkTkkkTkkkTkkk..',
+    '.kHHTHHHTHHHTHHHk.',
+    'khSkkkkkkkkkkkkShk',
+    'khSkkkkywwykkkkShk',
+    'kHSkkkkyyyykkkkSHk',
+    '.khskHTkkTHkksShk.',
+    '..kkShHhhHhhHSkk..',
     '....kkkkkkkkkk....'
   ];
   const SHUT = [
@@ -188,7 +200,7 @@
         const left = p.until - b.time;
         // 벌어지기 전에는 흐리고, 사라지기 전 2초 동안 깜박인다.
         ctx.globalAlpha = b.time < p.ready ? 0.6 : left < 2 && left % 0.4 < 0.16 ? 0.35 : 1;
-        ctx.drawImage(img, Math.round(p.x) - 9, Math.round(p.y) - 4);
+        ctx.drawImage(p.site ? tile('snare', SNARE) : img, Math.round(p.x) - 9, Math.round(p.y) - 4);
         if (b.time >= p.ready && (this.clock * 0.8 + p.from) % 1.6 < 0.12) { // 이빨이 가끔 번쩍인다
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(Math.round(p.x) - 7, Math.round(p.y) - 6, 1, 3);
@@ -197,6 +209,24 @@
       }
       ctx.globalAlpha = 1;
       this.drawGraves(ctx);
+    }
+
+    // 수풀에 가린 사냥터 덫은 작동할 때 이빨이 보이게 하되 병사나 깃발은 덮지 않는다.
+    revealSnares(ctx, list) {
+      for (const p of this.b.traps) {
+        if (!p.site || this.b.time < p.ready) continue;
+        let covered = false, occupied = false;
+        for (const o of list) {
+          if (o.prop) {
+            const img = this.terrain.sprites[o.prop.kind][o.prop.v];
+            if (Math.abs(o.prop.x - p.x) < img.width / 2 + 9 && o.y >= p.y - 10 && o.y - img.height < p.y) covered = true;
+          } else if (Math.abs((o.flag || o).x - p.x) < 28 && o.y > p.y - 10 && o.y < p.y + 52) {
+            occupied = true;
+            break;
+          }
+        }
+        if (covered && !occupied) ctx.drawImage(tile('snare', SNARE), Math.round(p.x) - 9, Math.round(p.y) - 4);
+      }
     }
 
     // 강령술사가 부를 수 있는 혼은 쓰러진 자리에서 일렁인다.

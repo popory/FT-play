@@ -201,7 +201,8 @@
         if (o.u === c) lead = i;
       }
       if (lead >= 0 && !c.dead) this.revealLead(ctx, list, lead);
-      if (b.def.mapKind === 'canyon') this.drawCliffLabels(ctx);
+      if (b.def.mapKind === 'forest' && b.traps.length) this.revealSnares(ctx, list);
+      if (b.def.mapKind === 'canyon' || b.def.mapKind === 'forest') this.drawPointLabels(ctx);
       this.drawArrowTrails(ctx, alpha);
       this.drawProjectiles(ctx, alpha);
       this.drawBirds(ctx, alpha);

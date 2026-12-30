@@ -153,6 +153,7 @@
     const caught = u.type.snare ? foesNear(b, p, u.type.snare, u.team).filter(e => !e.roll) : [hit];
     b.emit({ type: 'snap', x: p.x, y: p.y, radius: u.type.snare || 0, units: caught, hold: u.type.hold, mine: u === b.controlled });
     for (const e of caught) {
+      if (p.site) { FT.Snares.bite(e); hold(e, u.type.hold); continue; } // 숲의 사냥터가 깐 덫(sim/snares.js)
       // 덫은 발밑에서 닫히므로 측면을 노린 공격으로 치지 않는다.
       Combat.damage(b, u, e, u.type.atk, e.x + Math.cos(e.facing), e.y + Math.sin(e.facing), 0);
       hold(e, u.type.hold);

@@ -17,6 +17,8 @@
 .map-legend .point { width: 12px; height: 12px; border-radius: 50%; background: #6f9150; border: 2px solid #fff8e0; box-shadow: 0 0 0 1px #17131c; }
 .map-legend .flag { width: 12px; height: 9px; background: #ffd95a; border-left-width: 3px; }
 #brief .map-legend { margin: 0 0 8px; }
+/* 새 거점 범례가 적 초상화의 그림자에 가려지지 않게 한다. */
+#brief-lineup[data-map="forest"] + #brief-legend { padding-top: 8px; }
 
 /* 넓은 창에서는 카드를 넓혀 글의 줄을 줄이고 그만큼 지도에 쓴다. */
 @media (min-width: 1200px) {

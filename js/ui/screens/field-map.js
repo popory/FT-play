@@ -90,7 +90,7 @@
     const has = f => options.some(f);
     const unseen = [has(o => FT.GOALS[o.goal].radius) && '나중에 오는 적', has(o => o.map === 'forest') && '수풀에 숨은 적', has(o => o.perils.includes('fog')) && '안개 속의 적'].filter(Boolean).join(', ');
     return key('ally', '우리 부대') + key('foe', '적') + (has(o => o.goal === 'slay') ? key('chief', '적장') : '') +
-      (has(o => ['river', 'canyon', 'hills'].includes(o.map)) ? key('point', '거점') : '') + (has(o => FT.GOALS[o.goal].radius) ? key('flag', [has(o => o.goal === 'defend') && '군기', has(o => o.goal === 'breakthrough') && '목표 지점'].filter(Boolean).join(', ')) : '') +
+      (has(o => ['river', 'canyon', 'forest', 'hills'].includes(o.map)) ? key('point', '거점') : '') + (has(o => FT.GOALS[o.goal].radius) ? key('flag', [has(o => o.goal === 'defend') && '군기', has(o => o.goal === 'breakthrough') && '목표 지점'].filter(Boolean).join(', ')) : '') +
       (unseen ? `<span>표시하지 않음: ${unseen}</span>` : '');
   };
 })();

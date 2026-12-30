@@ -13,6 +13,7 @@
           b.points.push({ x: c * m.tile, y: r * m.tile, radius: FT.CLIFF.radius, name: '벼랑목', owner: '', meter: 0, contested: false });
         }
       }
+      if (kind === 'forest') FT.Snares.setup(b);
       if (kind !== 'river' && kind !== 'hills') return;
       const river = kind === 'river', tiles = [];
       for (let r = 0; r < m.rows; r++) for (let c = 0; c < m.cols; c++) {
@@ -57,11 +58,12 @@
             b.emit({ type: 'notice', text: '벼랑목을 더 많이 차지한 동안 낙석이 적 무리에 떨어집니다', within: FT.CONFIG.notice.news });
           }
         }
-        // 벼랑목은 낙석이 떨어질 곳만 바꾼다. 곁에 선 병사가 강해지지는 않는다.
-        if (owner && b.def.mapKind !== 'canyon') for (const u of b.units) {
+        // 벼랑목은 낙석이 떨어질 곳만 바꾸고 사냥터는 덫만 깐다. 곁에 선 병사가 강해지지는 않는다.
+        if (owner && b.def.mapKind !== 'canyon' && b.def.mapKind !== 'forest') for (const u of b.units) {
           if (u.team === owner && FT.dist(u, p) < p.radius + 46) u.outpost = true;
         }
       }
+      FT.Snares.update(b);
     },
     // 우리가 벼랑목을 적보다 많이 차지했는가
     holdsCliff: b => b.points.reduce((n, p) => n + (p.owner === 'ally' ? 1 : p.owner === 'enemy' ? -1 : 0), 0) > 0,

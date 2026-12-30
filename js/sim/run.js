@@ -12,7 +12,8 @@
       units: open(FT.UNIT_TYPES, 'unit').filter(t => FT.UNIT_TYPES[t].cost),
       relics: open(FT.RELICS, 'relic'),
       parties: open(FT.PARTIES, 'party'),
-      perils: Object.keys(FT.PERILS)
+      perils: Object.keys(FT.PERILS),
+      foes: FT.EXTRA_FOES
     };
   };
 
@@ -70,7 +71,7 @@
     get used() { return new Set([...this.party.map(m => m.name), ...this.history.flatMap(h => h.fallen)]); }
 
     setOptions() {
-      this.options = FT.stageOptions(this.seed, this.stage, this.pool.perils || FT.FIRST_PERILS);
+      this.options = FT.stageOptions(this.seed, this.stage, this.pool.perils || FT.FIRST_PERILS, this.pool.foes || []);
       this.option = this.options[0];
     }
     choose(i) { this.option = this.options[i]; }

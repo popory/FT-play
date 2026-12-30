@@ -1,7 +1,7 @@
 // 그림의 위치는 왼쪽 위부터 행 순서로 센다. 전투용 캐릭터 시트는 별도로 쓴다.
 (function () {
   const portraits = ['hero', 'sword', 'heavy', 'archer', 'spear', 'mage', 'cleric', 'bossVarg', 'bossGordan'];
-  const raiders = ['raider', 'raiderArcher', 'raiderSpear', 'raiderShield', 'captain'];
+  const raiders = ['raider', 'raiderArcher', 'raiderSpear', 'raiderShield', 'captain', 'raiderPowder'];
   const supports = ['herbalist', 'bard', 'warden'];
   const crafty = ['falconer', 'trapper', 'chainer', 'necromancer']; // characters/tactics.png
   const heroes = ['flame', 'ranger', 'paladin', 'assassin']; // 로웬은 portraits에 있다

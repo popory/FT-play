@@ -26,6 +26,7 @@
       this.birds = [];                // 날아다니는 매, 깔아 둔 덫, 갓 쓰러진 적의 자리(combat/tactics.js)
       this.traps = [];
       this.graves = [];
+      this.kegs = [];                 // 불이 붙은 화약통(keg.js)
       this.events = [];
       this.fallen = [];
       this.telegraphs = [];           // 보스 기술의 예고 범위
@@ -149,6 +150,7 @@
       this.move(dt);
       Combat.updateProjectiles(this, dt);
       Combat.updateTactics(this, dt);
+      FT.Keg.update(this);
       this.updateRest(dt);
       this.cleanUp();
       this.judge(dt);

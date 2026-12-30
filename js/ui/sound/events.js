@@ -16,7 +16,7 @@
     slash(s, e) { if (!e.sounded) HEAR.windup(s, e); },
     hit(s, e) {
       if (e.controlled) s.play('hurt', e);
-      else if (e.weapon === 'staff' || e.weapon === 'trap') return; // 불덩이와 덫은 터지고 다물리는 소리가 따로 난다
+      else if (e.weapon === 'staff' || e.weapon === 'trap' || e.weapon === 'torch') return; // 불덩이와 덫, 화약통은 제 소리가 따로 난다
       else if (e.flank) s.play('flank', e, e.mine ? 1.3 : 0.8);
       else s.play(e.metal ? (EDGED[e.weapon] ? 'clang' : 'clank') : HIT[e.weapon] || 'bash', e, e.mine ? 1.5 : 0.8);
     },

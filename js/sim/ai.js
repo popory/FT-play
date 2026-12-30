@@ -23,6 +23,7 @@
     if (e.state === 'retreat' || e.state === 'rest') s += A.fleePenalty;
     if (u.target === e) s -= 25;
     if (u.type.tactic) s += Combat.TACTICS[u.type.tactic].prefer(b, u, e, d);
+    s += FT.Keg.prefer(u, e);
     if (!u.type.ranged && d > 60 && !b.map.lineClear(u.x, u.y, e.x, e.y, 6)) s += 150;
     if (u.team === 'ally' && u.personality === 'loyal' && FT.dist(e, b.controlled) < 130) s -= 90;
     return s;

@@ -5,11 +5,12 @@
 
   // n번째 스테이지의 후보 1~3개. 시드와 n만으로 정해지며, 앞에서 무엇을 골랐는지는 영향을 주지 않는다.
   // 후보끼리는 승리 조건, 지형, 적 부대, 난도, 보상, 악조건이 모두 다르다. 첫 스테이지와 보스는 하나로 고정이다.
-  // allowed는 이 원정에 나올 수 있는 악조건이다.
-  FT.stageOptions = function (seed, n, allowed = Object.keys(FT.PERILS)) {
+  // allowed는 이 원정에 나올 수 있는 악조건이다. foes는 나올 수 있는 추가 병과다.
+  FT.stageOptions = function (seed, n, allowed = Object.keys(FT.PERILS), foes = FT.EXTRA_FOES) {
     const spec = FT.STAGES[n - 1];
+    const extra = Object.fromEntries(Object.entries(spec.extra || {}).filter(([t]) => foes.includes(t)));
     const done = list => list.map((o, index) => ({
-      perils: [], ...o, n, index, level: spec.level || 1, enemies: FT.enemyCount(n, o.goal, o.tier),
+      perils: [], ...o, extra, n, index, level: spec.level || 1, enemies: FT.enemyCount(n, o.goal, o.tier),
       captains: o.boss ? 0 : Math.max(spec.captains, o.goal === 'slay' ? 1 : 0) + ((o.perils || []).includes('elite') ? FT.PERILS.elite.captains : 0),
       gold: Math.round((C.gold + C.goldPerStage * n) * FT.TIERS[o.tier].gold / 5) * 5
     }));
@@ -42,6 +43,11 @@
       const from = Math.round(common * acc / sum);
       acc += w;
       roster[type] = Math.round(common * acc / sum) - from;
+    }
+    for (const [type, n] of Object.entries(o.extra || {})) {
+      const some = Math.min(n, roster.raider);
+      roster.raider -= some;
+      roster[type] = some;
     }
     if (o.captains) roster.captain = o.captains;
     if (o.boss) roster[o.boss] = 1;

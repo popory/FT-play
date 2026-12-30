@@ -8,7 +8,7 @@
   const usable = d => !!d && d.v === FT.Save.VERSION && d.run.stage >= 1 && d.run.stage <= FT.LAST_STAGE &&
     d.run.party.some(m => FT.isHero(m.type)) && d.run.party.every(m => FT.UNIT_TYPES[m.type] && m.hp > 0) &&
     [...d.run.relics, ...d.run.pool.relics].every(id => FT.RELICS[id]) && d.run.skills.every(id => FT.SKILLS[id]) &&
-    d.run.pool.units.every(t => FT.UNIT_TYPES[t]) && (d.run.pool.perils || []).every(id => FT.PERILS[id]) && !!FT.PARTIES[d.run.partyId];
+    d.run.pool.units.every(t => FT.UNIT_TYPES[t]) && (d.run.pool.perils || []).every(id => FT.PERILS[id]) && (d.run.pool.foes || []).every(id => FT.UNIT_TYPES[id]) && !!FT.PARTIES[d.run.partyId];
 
   FT.Save = {
     VERSION: 1, // 저장 형식이 바뀌면 올린다. 예전 형식은 무시한다.

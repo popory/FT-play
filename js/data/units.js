@@ -99,6 +99,12 @@ FT.UNIT_TYPES = {
     name: '약탈 방패병', hp: 162, atk: 9, armor: 9, range: 24, speed: 58, interval: 1.3,
     radius: 11, mass: 2.2, weapon: 'mace', shield: true
   },
+  // 화약통(sim/keg.js). light 안에 아군이 들어오면 불을 붙여 fuse초 뒤에, 그 전에 쓰러지면 drop초 뒤에 터진다. 불붙은 채 쓰러져도 least초는 남는다.
+  // radius 안의 아군은 atk, 적은 방어와 상관없이 atk의 share배만큼 다친다. lure: 활을 든 아군이 이만큼(px) 가까운 적처럼 먼저 노린다.
+  raiderPowder: {
+    name: '약탈 화약꾼', hp: 66, atk: 34, armor: 1, range: 24, speed: 88, interval: 1.4,
+    radius: 9, mass: 1, weapon: 'torch', keg: { light: 44, fuse: 1.3, drop: 1, least: 0.6, radius: 64, share: 1.75, knock: 240, lure: 80 }
+  },
 
   // 보스. stamina는 피로가 쌓이는 배율, moves는 예고 후에 쓰는 큰 기술이다(sim/boss.js).
   bossVarg: {

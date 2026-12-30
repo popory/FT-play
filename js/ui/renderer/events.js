@@ -55,6 +55,10 @@
     blast(r, e) {
       r.addFx('blast', 0.32, { x: e.x, y: e.y - 4, r: e.radius });
       r.sparks(9, e.x, e.y - 6, i => (i % 2 ? '#ffb347' : '#ff7a3d'));
+      if (!e.keg) return;
+      r.addFx('wave', 0.4, { x: e.x, y: e.y, r: e.radius, color: '#ffbc79' });
+      r.dusts(6, e.x, e.y);
+      r.shake = Math.max(r.shake, 5);
     },
 
     snare(r, e) { r.addFx('wave', 0.4, { x: e.x, y: e.y, r: e.radius * 0.6, color: '#e2c48a' }); },

@@ -172,6 +172,7 @@
       this.drawJobField(ctx);
       this.drawTraps(ctx);
       this.drawTelegraphs(ctx);
+      this.drawKegs(ctx);
       this.drawWalk(ctx, alpha);
 
       const seen = (x, y) => x > x0 - 40 && x < x0 + this.viewW + 40 && y > y0 - 20 && y < y0 + this.viewH + 84;
@@ -196,6 +197,7 @@
       this.drawArrowTrails(ctx, alpha);
       this.drawProjectiles(ctx, alpha);
       this.drawBirds(ctx, alpha);
+      this.drawFuses(ctx, alpha);
       this.drawWeather(ctx);
       const urgent = [];
       for (const o of list) {

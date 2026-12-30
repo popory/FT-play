@@ -1,18 +1,21 @@
 // 10스테이지의 구성. 적의 수, 레벨, 비율, 무리 수를 정한다.
 // mix는 병과 비율이고, 실제 후보(승리 조건, 맵, 난도, 보상)는 런 시드로 만든다(sim/stage.js).
+// extra는 전체 인원을 그대로 두고 약탈병 대신 넣는 병과의 수다. 원정을 시작할 때의 목록(pool.foes)에 있는 병과만 나온다.
 FT.STAGES = [
   { size: [48, 32], enemies: 12, groups: 3, gap: 17, captains: 1, mix: { raider: 8, raiderArcher: 3 } },
   { size: [48, 32], enemies: 16, groups: 3, gap: 16, captains: 0, mix: { raider: 8, raiderArcher: 3, raiderSpear: 3 } },
   { size: [48, 32], enemies: 21, groups: 3, gap: 17, captains: 1, mix: { raider: 9, raiderArcher: 4, raiderSpear: 4 } },
-  { size: [48, 32], enemies: 31, groups: 4, gap: 16, captains: 1, mix: { raider: 9, raiderArcher: 5, raiderSpear: 4, raiderShield: 3 } },
+  { size: [48, 32], enemies: 31, groups: 4, gap: 16, captains: 1, extra: { raiderPowder: 2 }, mix: { raider: 9, raiderArcher: 5, raiderSpear: 4, raiderShield: 3 } },
   { size: [54, 36], enemies: 38, groups: 3, gap: 18, boss: 'bossVarg', mix: { raider: 9, raiderArcher: 5, raiderSpear: 4, raiderShield: 3 } },
-  { size: [54, 36], enemies: 40, level: 2, groups: 4, gap: 17, captains: 1, mix: { raider: 10, raiderArcher: 6, raiderSpear: 6, raiderShield: 5 } },
-  { size: [54, 36], enemies: 43, level: 2, groups: 4, gap: 18, captains: 2, mix: { raider: 11, raiderArcher: 7, raiderSpear: 7, raiderShield: 6 } },
-  { size: [54, 36], enemies: 55, level: 2, groups: 5, gap: 17, captains: 2, mix: { raider: 12, raiderArcher: 8, raiderSpear: 8, raiderShield: 7 } },
-  { size: [54, 36], enemies: 60, level: 2, groups: 5, gap: 15, captains: 3, mix: { raider: 14, raiderArcher: 9, raiderSpear: 10, raiderShield: 9 } },
+  { size: [54, 36], enemies: 40, level: 2, groups: 4, gap: 17, captains: 1, extra: { raiderPowder: 3 }, mix: { raider: 10, raiderArcher: 6, raiderSpear: 6, raiderShield: 5 } },
+  { size: [54, 36], enemies: 43, level: 2, groups: 4, gap: 18, captains: 2, extra: { raiderPowder: 3 }, mix: { raider: 11, raiderArcher: 7, raiderSpear: 7, raiderShield: 6 } },
+  { size: [54, 36], enemies: 55, level: 2, groups: 5, gap: 17, captains: 2, extra: { raiderPowder: 4 }, mix: { raider: 12, raiderArcher: 8, raiderSpear: 8, raiderShield: 7 } },
+  { size: [54, 36], enemies: 60, level: 2, groups: 5, gap: 15, captains: 3, extra: { raiderPowder: 4 }, mix: { raider: 14, raiderArcher: 9, raiderSpear: 10, raiderShield: 9 } },
   { size: [54, 36], enemies: 58, level: 2, groups: 4, gap: 20, boss: 'bossGordan', mix: { raider: 14, raiderArcher: 9, raiderSpear: 9, raiderShield: 8 } } // 보스가 16명을 더 부른다
 ];
 FT.MAX_ENEMIES = 72;
+// extra로 나올 수 있는 병과. 이 목록이 없던 때의 원정에는 나오지 않는다.
+FT.EXTRA_FOES = ['raiderPowder'];
 
 // 스테이지 후보의 난도. 어려울수록 적과 금화가 늘고, 신병 카드의 인원과 고를 수 있는 보상 수가 오른다.
 // perils는 붙는 악조건이다. any는 아무거나 하나, fight와 after는 그 때(when)의 것 하나.

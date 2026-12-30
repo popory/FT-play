@@ -235,6 +235,7 @@
   }
 
   // 남은 장면을 건너뛴다. 아직 고르지 않은 것이 있으면 거기서 멈춘다.
+  // 무엇을 고르는지 알 수 있게, 건너뛴 말은 지난 대사에 남기고 말한 사람은 제자리에 세운다.
   function skip() {
     if (!S || S.waiting === 'choose') return;
     hide(card, caption, paper);
@@ -244,7 +245,15 @@
       if (!FT.Saga.fits(step.when, S.ctx)) continue;
       if (step.type === 'choose') { S.tolls = []; PLAY.choose(step); return; }
       if (step.type === 'do' && ['장소', '문', '등장', '퇴장'].includes(step.act) && !S.field) DIRECT[step.act](step);
+      else if (step.type === 'paper') note('', step.lines.join(' / '));
+      else if (step.type === 'say' || step.type === 'tell') pass(step);
     }
+  }
+  function pass(step) {
+    const who = step.who && FT.Saga.who(step.who, S.ctx);
+    if (step.who && !who) return; // 맡을 병사가 없는 줄
+    if (who && !S.field) { enter(step.who, ['이미']); stage.speak(step.who); }
+    note(who ? who.name : '', FT.Saga.fill(step.text, S.ctx));
   }
 
   function finish() {

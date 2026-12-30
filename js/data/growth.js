@@ -6,7 +6,7 @@ FT.GROWTH = {
   training: {
     power: { name: '무예', effect: '영웅 공격력', amount: 2, art: 'dagger' },
     vitality: { name: '단련', effect: '최대·현재 체력', amount: 16, art: 'charm' },
-    aid: { name: '원군', effect: '지원병 체류 시간', amount: 2, art: 'horn' }
+    aid: { name: '원군', effect: '지원병 체류 시간', amount: 5, art: 'horn' }
   },
   mastery: {
     power: { window: 4, time: 4, tempo: 1.2, text: '4초 내 연속 처치 시 4초간 공속 +20%' },

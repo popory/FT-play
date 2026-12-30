@@ -42,6 +42,7 @@
         u.outpost = false;
         if (u.downhill && (u.fleeing || b.time > u.downhill.until)) u.downhill = null;
       }
+      const pace = FT.Beacon.pace(b);
       for (const p of b.points) {
         let allies = false, enemies = false;
         for (const u of b.units) {
@@ -50,12 +51,13 @@
         }
         p.contested = allies && enemies;
         const sign = allies === enemies ? 0 : allies ? 1 : -1;
-        p.meter = FT.clamp(p.meter + sign * dt / 2, -1, 1);
+        p.meter = FT.clamp(p.meter + sign * dt / 2 * (sign > 0 ? pace : 1), -1, 1);
         const owner = p.meter >= 1 ? 'ally' : p.meter <= -1 ? 'enemy' :
           p.owner === 'ally' && p.meter > 0 || p.owner === 'enemy' && p.meter < 0 ? p.owner : '';
         if (owner !== p.owner) {
           p.owner = owner;
           if (owner) b.emit({ type: 'capture', point: p, team: owner });
+          if (owner === 'ally') FT.Beacon.onCapture(b, p);
           if (owner === 'ally' && b.def.mapKind === 'hills') FT.Downhill.tell(b);
           if (owner === 'ally' && b.def.mapKind === 'river') FT.River.tell(b);
           if (b.def.mapKind === 'canyon' && !b.cliffTold && Field.holdsCliff(b)) {

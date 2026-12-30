@@ -25,7 +25,7 @@
       const o = run.option, map = FT.MAP_KINDS[o.map];
       $('choose-legend').innerHTML = mapLegend(run.options);
       $('choose-detail').innerHTML = `<p>${FT.GOALS[o.goal].brief}</p>
-        <dl><dt>지형</dt><dd>${map.name} <i>${map.hint}</i></dd>
+        <dl><dt>지형</dt><dd>${map.name} <i>${FT.Beacon.hint(run, map)}</i></dd>
           <dt>적</dt><dd>${o.enemies}명, ${FT.THEMES[o.theme].name}${levelText(o)}
             <span class="enemies">${lineup(o)} ${rosterText(FT.enemyRoster(o))}</span></dd>
           <dt>악조건</dt><dd>${perilText(o)}</dd>

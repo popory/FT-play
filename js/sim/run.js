@@ -122,8 +122,10 @@
     makeReward() {
       const rng = this.rng(4), tier = FT.TIERS[this.option.tier], main = this.option.reward;
       const other = FT.shuffle(rng, Object.keys(FT.REWARD_KINDS).filter(k => k !== main))[0];
-      const relics = FT.shuffle(rng, Object.keys(FT.RELICS)).filter(id =>
-        this.pool.relics.includes(id) && !this.relics.includes(id) && (!FT.RELICS[id].needs || this.party.some(m => m.type === FT.RELICS[id].needs)));
+      // 봉화가 없던 원정에서는 예전 목록을 섞어야 뒤이어 뽑는 스킬과 신병도 같은 순서로 나온다.
+      const ids = Object.keys(FT.RELICS).filter(id => id !== 'beacon' || this.pool.relics.includes(id));
+      const relics = FT.shuffle(rng, ids).filter(id =>
+        this.pool.relics.includes(id) && !this.relics.includes(id) && this.stage <= (FT.RELICS[id].last || FT.LAST_STAGE) && (!FT.RELICS[id].needs || this.party.some(m => m.type === FT.RELICS[id].needs)));
       const skills = FT.shuffle(rng, Object.keys(FT.SKILLS)).filter(id => !this.skills.includes(id));
       const names = this.freeNames(rng);
       const cards = [main, main, other].map(kind => {

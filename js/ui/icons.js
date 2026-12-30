@@ -41,6 +41,7 @@
       const label = alt ? `role="img" aria-label="${alt}"` : 'aria-hidden="true"';
       const tactic = tactics.indexOf(id);
       if (tactic >= 0) return `<span class="art tactic" ${label} style="background-position:${tactic * 50}% 0"></span>`;
+      if (id === 'beacon') return `<span class="art beacon" ${label}></span>`;
       if (slot < 0) return `<span class="art empty" ${label}>×</span>`;
       return `<span class="art" ${label} style="background-position:${position(slot, 4)}"></span>`;
     },

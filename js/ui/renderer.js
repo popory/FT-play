@@ -175,6 +175,7 @@
       this.drawCover(ctx, alpha);
       this.drawField(ctx);
       this.drawCurrent(ctx);
+      this.drawBeacons(ctx);
       this.drawCorpses(ctx, dt);
       this.drawHoldSpots(ctx);
       this.drawBlueWaves(ctx, dt);

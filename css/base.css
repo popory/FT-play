@@ -79,6 +79,7 @@ button:not(:disabled):active { translate: 0 1px; }
 .face.portrait.crafty { background-image: url("../assets/characters/tactics.png"); background-size: 400% 100%; }
 .art { background-image: url("../assets/ui/treasures.png"); background-size: 400% 400%; aspect-ratio: 1; }
 .art.tactic { background-image: url("../assets/ui/treasures-tactics.png"); background-size: 300% 100%; }
+.art.beacon { background-image: url("../assets/ui/treasure-beacon.png"); background-size: 100% 100%; }
 .art.empty { display: grid; place-items: center; height: var(--h); width: 100%; font-size: 20px; color: #bac6d2; background: none; }
 .face.portrait, #title-unlocks .art, .owned .art, .fresh .art {
   border-radius: 2px; box-shadow: inset 0 0 0 1px #e1c3839c, 0 0 0 1px #030916;

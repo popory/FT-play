@@ -331,12 +331,13 @@
   }
 
   FT.extend(FT.Renderer, class {
-    // 목표가 화면 밖에 있으면 가장자리에 방향을 표시한다.
-    drawPointer(ctx) {
-      const b = this.b, goal = FT.GOALS[b.goal.kind], t = goal.focus && goal.focus(b);
-      if (!t) return;
+    // 화면 밖이나 정보창 뒤에 있는 곳 t를 가리킬 가장자리의 빈자리(화면 기준). 이미 보이거나 자리가 없으면 돌려주지 않는다.
+    // 신호를 그릴 때만 전장 알림과 이미 그린 표시의 자리까지 피한다.
+    edgeSpot(t, cues) {
+      const b = this.b;
       const v = this.view, w = this.viewW, h = this.viewH, scale = h / this.screenH;
-      const panel = (x, y, m) => this.panels.some(p => p.width && p.height &&
+      const panels = cues?.panels ?? this.panels;
+      const panel = (x, y, m) => panels.some(p => p.width && p.height &&
         x >= p.left * scale - m && x <= p.right * scale + m &&
         y >= p.top * scale - m && y <= p.bottom * scale + m);
       const tx = t.x - v.x, ty = t.y - v.y;
@@ -348,26 +349,37 @@
       if (!distance) return;
       const ux = dx / distance, uy = dy / distance, a = Math.atan2(dy, dx);
       const clear = (x, y, m) => x >= m && x <= w - m && y >= m && y <= h - m &&
-        !panel(x, y, m) && (Math.abs(x - cx) > 18 + m || y < cy - 55 - m || y > cy + 7 + m);
+        !panel(x, y, m) && (!cues || cues.taken.every(p => Math.abs(p.x - x) >= m + p.r || Math.abs(p.y - y) >= m + p.r)) &&
+        (Math.abs(x - cx) > 18 + m || y < cy - 55 - m || y > cy + 7 + m);
 
       // 대각선에서도 글자가 문양의 가로 또는 세로 경계 밖에 오도록 거리를 정한다.
       const gap = Math.min(27 / Math.abs(ux), 22 / Math.abs(uy));
+      // 신호의 이름은 목표와 달리 항상 수평으로 붙는다. 위쪽 화살촉이면 아래에 놓인 이름까지 피한다.
+      const shift = uy < -0.5 ? 5 : 0;
+      const fits = cues ? (x, y) => clear(x, y + shift, cues.r) :
+        (x, y) => clear(x, y, 23) && clear(x - ux * gap, y - uy * gap, 15);
       // 병사와 목표를 잇는 선에서 가장 바깥 자리를 찾고, 좁으면 방향을 유지한 채 옆으로 비킨다.
       const locate = (ox, oy, limit, min) => {
         const edgeX = ux ? ((ux > 0 ? w - 28 : 28) - ox) / ux : Infinity;
         const edgeY = uy ? ((uy > 0 ? h - 28 : 28) - oy) / uy : Infinity;
         for (let d = Math.min(limit, edgeX, edgeY); d >= min; d -= 8) {
           const x = ox + ux * d, y = oy + uy * d;
-          if (clear(x, y, 23) && clear(x - ux * gap, y - uy * gap, 15)) return { x, y, d };
+          if (fits(x, y)) return { x, y, d };
         }
       };
       let spot;
       if (cx >= 0 && cx <= w && cy >= 0 && cy <= h) {
-        let near;
+        let near, best = -Infinity;
         for (const offset of [0, 24, -24, 48, -48, 72, -72, 96, -96]) {
           const candidate = locate(cx - offset * uy, cy + offset * ux, distance, -48);
           if (!candidate) continue;
-          if (candidate.d >= 0) { spot = candidate; break; }
+          if (candidate.d >= 0) {
+            if (!cues) { spot = candidate; break; }
+            // 같은 방향의 신호는 난전 한가운데까지 물리지 않고 가장자리 옆 칸을 먼저 쓴다.
+            const score = candidate.d - Math.abs(offset) * 0.5;
+            if (score > best) { spot = candidate; best = score; }
+            continue;
+          }
           // 목표 쪽이 패널로 꽉 찼다면 병사 곁에서 최소한만 물러난다.
           if (!near || candidate.d > near.d) near = candidate;
         }
@@ -380,8 +392,15 @@
           if (spot) break;
         }
       }
+      return spot && { x: spot.x, y: spot.y, ux, uy, a, gap, shift };
+    }
+
+    // 목표가 화면 밖에 있으면 가장자리에 방향을 표시한다.
+    drawPointer(ctx) {
+      const b = this.b, v = this.view, goal = FT.GOALS[b.goal.kind], t = goal.focus && goal.focus(b);
+      const spot = this.pointerSpot = t && this.edgeSpot(t);
       if (!spot) return;
-      const x = v.x + spot.x, y = v.y + spot.y;
+      const { ux, uy, a, gap } = spot, x = v.x + spot.x, y = v.y + spot.y;
       const kind = b.goal.kind, style = pointers[kind];
       // 문양과 글자는 세워 두고 화살촉만 조작 병사에서 목표로 향하게 한다.
       const img = goalBadge(kind === 'breakthrough' ? 'flag' : kind);

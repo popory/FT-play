@@ -223,7 +223,7 @@
       // 위급한 아군 체력은 숫자 위에, 조작 캐릭터는 그보다 위에 둔다.
       for (const o of urgent) this.drawStatus(ctx, o.u, o.x, o.y);
       if (!c.dead) this.drawStatus(ctx, c, cx, cy);
-      if (!this.eye) this.drawPointer(ctx);
+      if (!this.eye) { this.drawPointer(ctx); this.drawEdgeCues?.(ctx); }
       if (this.debug) for (const o of list) if (o.u) this.drawDebug(ctx, o.u, o.x, o.y);
 
       this.miniT -= realDt;

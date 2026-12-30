@@ -1,0 +1,23 @@
+// 지금 알아야 할 전장의 신호. 화면 밖에 있으면 ui/renderer/edge.js가 가장자리에서 방향과 남은 시간을 알려준다.
+// 전투 상태를 읽기만 하고 바꾸지 않는다.
+(function () {
+  const Signals = FT.Signals = {};
+
+  // left는 남은 시간의 비율(1에서 0으로 준다). 조작 캐릭터에게 가까운 것부터 돌려준다.
+  // horn: 끊으러 갈 수 있는 호령. keg: 아군이 휘말릴 화약통. fall: 우리 편 낙석.
+  Signals.list = function (b) {
+    const out = [];
+    if (b.status !== 'playing') return out;
+    const add = (kind, at, left) => out.push({ kind, x: at.x, y: at.y, left: FT.clamp(left, 0, 1), d: FT.dist(at, b.controlled) });
+    for (const u of b.units) {
+      if (u.horn && !u.dead && !u.hidden) add('horn', u, (u.horn.at - b.time) / (u.horn.at - u.horn.from));
+    }
+    // 적만 휘말리는 화약통은 손쓸 일이 없으므로 알리지 않는다. 혼령은 잃어도 되는 병사라 세지 않는다.
+    for (const k of b.kegs) {
+      if (b.units.some(u => u.team === 'ally' && !u.dead && !u.spirit && FT.dist(u, k) <= k.zone.r)) add('keg', k, (k.at - b.time) / k.zone.dur);
+    }
+    const f = b.rockfall;
+    if (f && f.ours && f.wait > 0) add('fall', f, f.wait / f.dur);
+    return out.sort((p, q) => p.d - q.d);
+  };
+})();

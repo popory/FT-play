@@ -1,0 +1,79 @@
+// 가장자리 신호: 화면 밖에서 벌어지는 호령, 화약통, 우리 낙석의 방향과 남은 시간을 알려준다.
+// 무엇을 알릴지는 js/sim/signals.js가 고르고, 여기서는 그리기만 한다. 목표를 가리키는 길잡이(guide.js)와 자리를 나눠 쓴다.
+(function () {
+  const MAX = 3; // 동시에 알리는 신호 수
+  const DARK = '#211c30';
+  // 전장의 예고와 같은 색을 쓴다. 호령은 보라, 화약통은 빨강, 우리 낙석은 하늘색 테두리의 주황이다.
+  const KINDS = {
+    horn: { text: '호령', edge: '#a765c9', back: '#4a2560', ink: '#ffd9ff', rows: [
+      '........##.', '......##+#.', '....##+++#.', '..##+++++#.', '##+++++++#.', '..##+++++#.', '..+#.##++#.', '..+#...#+#.', '...##...##.'] },
+    keg: { text: '화약통', edge: '#ff6a4d', back: '#6d2430', ink: '#ffe2a0', rows: [
+      '........+..', '......+###.', '.....#..+..', '..+++++++..', '.#########.', '.+#++++.++.', '.+#++++.++.', '.+#++++.++.', '.#########.', '..+++++++..'] },
+    fall: { text: '우리 낙석', edge: '#8fe9ff', back: '#7a4426', ink: '#ffe4a3', rows: [
+      '....#....#.', '.#..#..#...', '.#.....#..#', '....##.....', '...####+...', '..###++++..', '.###+++++..', '.##+++++++.', '..+++++++..', '...+++++...'] }
+  };
+
+  const images = {};
+  function badge(kind) {
+    if (images[kind]) return images[kind];
+    const K = KINDS[kind], img = images[kind] = FT.Sprites.canvas(21, 21), g = img.getContext('2d');
+    const plate = (inset, color) => {
+      g.fillStyle = color;
+      g.fillRect(inset + 2, inset, 17 - inset * 2, 21 - inset * 2);
+      g.fillRect(inset, inset + 2, 21 - inset * 2, 17 - inset * 2);
+    };
+    plate(0, DARK); plate(1, K.edge); plate(3, K.back);
+    const top = Math.round((21 - K.rows.length) / 2);
+    K.rows.forEach((row, y) => [...row].forEach((c, x) => {
+      if (c === '.') return;
+      g.fillStyle = c === '#' ? K.ink : K.edge;
+      g.fillRect(5 + x, top + y, 1, 1);
+    }));
+    return img;
+  }
+
+  FT.extend(FT.Renderer, class {
+    drawEdgeCues(ctx) {
+      const signals = FT.Signals.list(this.b);
+      if (!signals.length) return;
+      // 알림은 신호를 놓을 때만 피한다. 카메라가 따라가는 기준은 그대로 둔다.
+      const toast = document.querySelector('#toast.show');
+      const panels = toast ? [...this.panels, toast.getBoundingClientRect()] : this.panels;
+      const v = this.view, p = this.pointerSpot, taken = [];
+      if (p) {
+        taken.push({ x: p.x, y: p.y, r: 23 });
+        taken.push({ x: p.x - p.ux * p.gap, y: p.y - p.uy * p.gap, r: 15 });
+      }
+      const cues = { panels, taken, r: 26 };
+      let shown = 0;
+      for (const s of signals) {
+        if (shown === MAX) break;
+        const spot = this.edgeSpot(s, cues);
+        if (!spot) continue;
+        shown++;
+        taken.push({ x: spot.x, y: spot.y + spot.shift, r: cues.r });
+        this.drawEdgeCue(ctx, s, spot, Math.round(v.x + spot.x), Math.round(v.y + spot.y));
+      }
+    }
+
+    drawEdgeCue(ctx, s, spot, x, y) {
+      const K = KINDS[s.kind], up = spot.shift > 0, tip = 12 + Math.max(0, spot.uy) * 5; // 아래를 가리킬 때는 화살촉을 시간 막대 밖으로 뺀다
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(spot.a);
+      for (const [r, color] of [[8, DARK], [5, K.edge]]) {
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.moveTo(tip, -r); ctx.lineTo(tip + r, 0); ctx.lineTo(tip, r); ctx.fill();
+      }
+      ctx.restore();
+      ctx.drawImage(badge(s.kind), x - 10, y - 10);
+      // 남은 시간은 문양 아래의 막대가 줄어드는 것으로 보인다.
+      ctx.fillStyle = DARK;
+      ctx.fillRect(x - 11, y + 11, 23, 5);
+      ctx.fillStyle = K.ink;
+      ctx.fillRect(x - 10, y + 12, Math.ceil(21 * s.left), 3);
+      // 위를 가리킬 때는 이름을 아래에 써서 화살촉을 가리지 않는다.
+      this.label(ctx, K.text, x, up ? y + 23 : y - 17, 10, '#fff3c4');
+    }
+  });
+})();

@@ -1,0 +1,4 @@
+/* 보스 체력 막대의 고비 눈금. 부하를 부르는 고비는 위에 마름모를 얹는다. */
+#goal .bar { position: relative; overflow: visible; }
+#goal .turn { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: #ffe7a3; box-shadow: 0 0 0 1px #1b1018; }
+#goal .turn.foes::before { content: ""; position: absolute; left: -2px; top: -4px; width: 6px; height: 6px; background: #ffb04b; box-shadow: 0 0 0 1px #1b1018; transform: rotate(45deg); }

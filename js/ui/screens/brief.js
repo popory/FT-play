@@ -22,6 +22,7 @@
         ['지형', `${map.name}. <span>${map.hint}</span>`],
         [`적 ${b.enemyTotal}명${levelText(run.option)}`, rosterText(FT.enemyRoster(run.option))],
         [`아군 ${b.allies.length}명`, [1, 2].map(s => `${s}군 ${b.allies.filter(u => u.squad === s).length}명`).join(', ')],
+        ...(boss ? [['고비', FT.Boss.turns(boss).map(t => `<span>체력 ${Math.round(t.at * 100)}%</span> ${FT.Boss.turnText(t)}`).join('<br>')]] : []),
         ...(run.option.perils.length ? [['악조건', perilText(run.option)]] : []),
         ...(run.stage < FT.LAST_STAGE ? [['보상', this.rewardText(run.option)]] : [])
       ]);

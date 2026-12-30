@@ -126,6 +126,36 @@
     }
   };
 
+  // 고비: 체력이 at 아래로 내려가면 새 기술(moves)을 꺼내거나 부하(foes명)를 부르거나 빨라진다(rage배). 먼저 오는 것부터 돌려준다.
+  // 같은 보스 정보를 매 프레임 다시 모으지 않는다.
+  const byType = new WeakMap();
+  Boss.turns = function (type) {
+    if (byType.has(type)) return byType.get(type);
+    const turns = new Map();
+    const at = hp => { if (!turns.has(hp)) turns.set(hp, { at: hp, foes: 0, moves: [], rage: 0 }); return turns.get(hp); };
+    for (const m of Object.values(type.moves)) if (m.hp) at(m.hp).moves.push(m.hint.split(' · ')[0]);
+    for (const s of type.summons || []) at(s.at).foes += Object.values(s.units).reduce((n, c) => n + c, 0);
+    if (type.enrage) at(type.enrage.at).rage = type.enrage.mult;
+    const sorted = [...turns.values()].sort((a, b) => b.at - a.at);
+    byType.set(type, sorted);
+    return sorted;
+  };
+  Boss.turnText = t => [t.foes && `부하 ${t.foes}명 합류`, ...t.moves.map(name => `새 기술 ${name}`), t.rage && `속도 ${t.rage}배`].filter(Boolean).join(', ');
+
+  // 곧 닥칠 고비. 아직 멀었거나 모두 지났으면 null
+  Boss.nextTurn = function (u) {
+    const hp = u.hp / u.type.hp, next = Boss.turns(u.type).find(t => t.at < hp);
+    return !u.dead && next && hp - next.at <= FT.TURNS.near + Number.EPSILON ? next : null;
+  };
+
+  // 부하가 오기 전에 쉬던 부대를 부를 시간을 준다. 고비마다 한 번만 알린다.
+  function foretell(b, u) {
+    const next = Boss.nextTurn(u);
+    if (!next || !next.foes || u.foretold === next.at) return;
+    u.foretold = next.at;
+    b.emit({ type: 'notice', text: `곧 부하 ${next.foes}명이 옵니다! 쉬는 부대를 준비하세요`, within: FT.TURNS.tell });
+  }
+
   // 기절했거나 기술을 쓰는 중이면 true. 그동안 일반 AI는 쉰다.
   Boss.update = function (b, u, dt) {
     const type = u.type, hp = u.hp / type.hp;
@@ -150,6 +180,8 @@
       u.enraged = true;
       b.emit({ type: 'shout', unit: u, text: '크아아아!', roar: true });
     }
+
+    foretell(b, u);
 
     if (u.stun > 0 || u.cast) u.wantX = u.wantY = 0;
     if (u.stun > 0) { u.stun -= dt; return true; }

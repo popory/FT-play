@@ -29,6 +29,7 @@
     const { run, battle } = G;
     G.setMode('playing');
     G.applyTouch();
+    G.hud.markTurns(battle);
     G.freeze = G.slow = 0;
     const boss = battle.def.boss && battle.targets[0];
     const about = [boss ? boss.name : FT.GOALS[battle.goal.kind].name, FT.MAP_KINDS[battle.def.mapKind].name, ...run.option.perils.map(id => FT.PERILS[id].name)];

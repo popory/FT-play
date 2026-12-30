@@ -61,7 +61,8 @@
       progress(b) {
         const t = b.targets[0], hp = t.hp / t.type.hp;
         const tenths = this.armorDown(b) ? Math.max(1, Math.ceil(t.stun * 10 - 1e-8)) : 0;
-        const alert = tenths ? `방어력 0 · ${(tenths / 10).toFixed(1)}초` : '';
+        const turn = b.def.boss && b.status === 'playing' && FT.Boss.nextTurn(t);
+        const alert = tenths ? `방어력 0 · ${(tenths / 10).toFixed(1)}초` : !turn ? '' : turn.foes ? `곧 부하 ${turn.foes}명 합류` : `곧 새 기술 · ${turn.moves[0]}`;
         return { text: `${t.name} ${Math.ceil(hp * 100)}%`, value: hp, alert };
       },
       focus: b => b.targets.find(u => !u.dead)

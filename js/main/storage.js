@@ -73,6 +73,7 @@
     }
     battle.orderTarget = journal.saved.target;
     G.renderer.setBattle(battle, journal.deaths);
+    G.hud.markTurns(battle);
     G.hud.update();
     if (battle.status === 'playing') G.setMode('paused'); else G.endBattle();
   };

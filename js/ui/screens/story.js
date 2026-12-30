@@ -50,6 +50,14 @@
   // 빈 줄은 문단, * * * 한 줄은 장면이 바뀌는 자리다.
   const prose = text => text.split(/\n\s*\n/).map(p => p === '* * *' ? '<hr>' : `<p>${p}</p>`).join('');
 
+  // 서장을 열 때만 그림을 불러온다. 읽던 위치를 복구하기 전에 그림의 자리를 확보한다.
+  function chapter(c) {
+    const art = c.illustration
+      ? `<img class="story-art" src="assets/characters/story/${c.hero}.png" width="1983" height="793" alt="${c.illustration}">`
+      : '';
+    return art + prose(c.text);
+  }
+
   // 앞뒤 글은 같은 영웅의 이야기 안에서만 넘긴다. 다른 영웅의 것은 목차에서 고른다.
   function pages(list, c) {
     const own = list.filter(x => x.hero === c.hero && c.hero), at = own.indexOf(c);
@@ -86,7 +94,7 @@
         `<button data-act="story" data-arg="${key}" ${key === (saga ? saga.tab : '') ? 'aria-current="page"' : ''}>${name}</button>`).join('');
       body.className = saga ? saga.tab : c ? 'prose' : 'contents';
       const held = body.contains(document.activeElement) && document.activeElement.dataset.focus;
-      body.innerHTML = saga ? saga.html : c ? prose(c.text) : contents(list);
+      body.innerHTML = saga ? saga.html : c ? chapter(c) : contents(list);
       $('story-pages').innerHTML = c ? pages(list, c) : '';
       if (!dialog.open) dialog.showModal();
       restorePlace(body, c?.id);

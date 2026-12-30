@@ -3,6 +3,7 @@ FT.STORY.tales.ranger = {
   title: '발자국', line: '그들을 문 앞까지 데려온 발',
   chapters: [
     {
+      illustration: '활을 든 시그룬이 설산 아래 굽이굽이 이어진 발자국을 살핀다.',
       title: '길값',
       text: `시그룬은 길을 팔아서 먹고살았다.
 

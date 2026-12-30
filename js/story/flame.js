@@ -3,6 +3,7 @@ FT.STORY.tales.flame = {
   title: '천이백 섬', line: '그 겨울의 곡식을 셈한 눈',
   chapters: [
     {
+      illustration: '이졸데가 지팡이의 작은 불꽃으로 곡식 창고 기둥에 그은 금을 비춘다.',
       title: '틀린 사람',
       text: `이졸데는 한때 셈을 잘했다.
 

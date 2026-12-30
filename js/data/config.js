@@ -23,8 +23,8 @@ FT.CONFIG = {
 
   // 전장 위 한 줄 알림(ui/hud/toast.js). 보이는 시간은 base + 글자 수 × letter초이며 min과 max 사이다.
   // seen: 이만큼(비율) 보였으면 다시 보여 주지 않는다. news: 증원 같은 소식이 기다리는 시간(전투 초). urgent: 이보다 빨리 끝나는 말은 먼저 보인다.
-  // grace: 경고가 끝난 뒤 글이 사라지는 여유 시간. gap: 가운데의 큰 글씨 아래로 비켜설 때 띄우는 거리(px).
-  notice: { base: 0.5, letter: 0.06, min: 1.1, max: 2.8, seen: 0.6, news: 8, urgent: 4, grace: 0.35, gap: 6 },
+  // grace: 경고가 끝난 뒤 글이 사라지는 여유 시간. gap: 가운데의 큰 글씨 아래로 비켜설 때 띄우는 거리(px). card: 양옆 정보창 사이가 이만큼(px) 넓으면 보스 소개판을 그 사이에 둔다. twoLines: 소개판 아래에 두 줄 경고를 위해 남겨 둘 높이(px).
+  notice: { base: 0.5, letter: 0.06, min: 1.1, max: 2.8, seen: 0.6, news: 8, urgent: 4, grace: 0.35, gap: 6, card: 300, twoLines: 44 },
 
   // 터치 조작. 앞의 두 줄은 누르는 방법(main/touch.js, 거리는 화면 px), 뒤의 두 줄은 전투 규칙(sim/battle/walk.js, 거리는 전장 px)이다.
   touch: {

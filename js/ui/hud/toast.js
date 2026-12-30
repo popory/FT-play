@@ -8,11 +8,55 @@
   // 전장 가운데의 큰 글씨(스테이지 시작, 잭팟, 보스 등장). 다 보인 뒤에도 표시가 남아 있으면 일시정지를 풀 때마다 다시 나온다.
   const big = document.getElementById('banner');
   const covered = () => big.classList.contains('show');
-  // 화면을 돌리면 이전 방향에서 계산한 여백을 지우고 같은 알림을 새 화면에 맞춘다.
-  window.addEventListener('resize', () => {
+
+  // 보스 소개판이 위쪽 정보창과 버튼을 가리면 비켜 놓는다. 양옆 정보창 사이가 넉넉하면 목표판 아래에, 아니면 정보창 모두의 아래에 둔다.
+  // 새로 띄울 때마다 표시(placed)가 지워지므로 한 번씩만 계산한다. 정보창의 높이는 유물과 직업에 따라 달라 직접 잰다.
+  const box = id => document.getElementById(id).getBoundingClientRect();
+  function seat() {
+    if (!covered() || !big.classList.contains('boss') || big.classList.contains('placed')) return;
+    const me = box('me'), goal = box('goal'), wing = [box('map'), box('slot')], tops = [me, goal, ...wing];
+    const left = big.offsetLeft, top = big.offsetTop, right = left + big.offsetWidth, bottom = top + big.offsetHeight;
+    const put = (y, from, to) => {
+      for (const [name, v] of [['top', y], ['left', from], ['right', to]]) big.style.setProperty('--' + name, v + 'px');
+      big.classList.add('placed');
+    };
+    if (!tops.some(p => p.left < right && p.right > left && p.top < bottom && p.bottom > top)) return put(top, 0, 0);
+    const from = me.right + N.gap, to = Math.min(...wing.map(p => p.left)) - N.gap;
+    if (to - from >= N.card) return put(goal.bottom + N.gap, from, innerWidth - to);
+    const low = Math.max(...tops.map(p => p.bottom)) + N.gap;
+    put(low, 0, 0);
+    const limit = Math.floor(box('bottom').top), start = Math.ceil(low - N.gap);
+    // 등장 효과의 세로 확대율은 빼고, 소수점 아래의 테두리까지 자리를 비운다.
+    const height = () => Math.ceil(parseFloat(getComputedStyle(big).height));
+    // 두 줄 경고가 잘릴 화면은 소개판부터 줄여 둔다. 경고가 생겼을 때 읽던 판이 움직이지 않게 한다.
+    if (limit - low < height() + N.gap + N.twoLines) big.classList.add('snug');
+    if (limit - start < height()) big.classList.add('dense');
+    if (limit - start < height()) {
+      // 목표판에 보스 이름이 있으므로 한 줄밖에 남지 않으면 대피 방법을 먼저 보여 준다.
+      big.classList.add('brief');
+      big.lastChild.dataset.fullTip = big.lastChild.textContent;
+      big.lastChild.textContent = big.lastChild.textContent.split('. ')[0];
+      // 슬롯 아래에도 공간이 없으면 상태창과 미니맵 사이의 빈 칸을 쓴다.
+      if (limit - start < height()) return put(me.top, me.right, innerWidth - Math.min(goal.left, wing[0].left));
+      return put(Math.min(low, limit - height()), innerWidth / 2 + N.gap, N.gap);
+    }
+    // 경고와 나란히 놓을 때도 세로 여유가 있으면 약간 엇갈리게 놓는다.
+    if (big.classList.contains('snug')) put(Math.max(start, limit - height() - N.gap), 0, 0);
+    else if (low + height() > limit) put(limit - height(), 0, 0);
+  }
+  // 화면을 돌리거나 전투 중 정보창 크기가 바뀌면 읽던 문구와 남은 시간은 그대로 두고 위치만 맞춘다.
+  function reposition() {
     el.style.top = '';
+    if (big.classList.contains('brief')) big.lastChild.textContent = big.lastChild.dataset.fullTip;
+    big.classList.remove('placed', 'snug', 'dense', 'brief');
+    seat();
     if (el.classList.contains('show')) makeRoom();
+  }
+  window.addEventListener('resize', reposition);
+  const panels = new ResizeObserver(() => {
+    if (covered() && big.classList.contains('boss')) reposition();
   });
+  for (const panel of document.querySelectorAll('#me, #goal, #map, #slot, #bottom')) panels.observe(panel);
   big.addEventListener('animationend', e => {
     if (e.target === big && !big.classList.contains('stay')) big.classList.remove('show');
   });
@@ -57,6 +101,7 @@
         }
         return;
       }
+      seat();
       const now = this.b.time;
       if (this.line && ((this.line.left -= dt) <= 0 || (this.line.news && !current(this.line.news, now)))) {
         this.line = null;
@@ -103,10 +148,28 @@
   // 큰 글씨가 먼저 사라져도 읽는 도중에 알림을 다시 올리지 않는다.
   function makeRoom() {
     if (!covered()) return;
+    seat();
     const top = big.offsetTop, bottom = top + big.offsetHeight;
     if (el.offsetTop < bottom && el.offsetTop + el.offsetHeight > top) {
-      // 화면 크기에 따라 붙는 여백은 그대로 둔다.
-      el.style.top = parseFloat(getComputedStyle(el).top) + bottom + N.gap - el.offsetTop + 'px';
+      // 낮은 가로 화면에서는 왼쪽 경고와 오른쪽 소개판이 같은 높이에 올 수 있다.
+      const text = el.getBoundingClientRect();
+      if (text.right <= big.offsetLeft || text.left >= big.offsetLeft + big.offsetWidth) return;
+      // 아주 낮은 화면이라 아래가 부대 정보창에 닿으면 큰 글씨 위로 올린다. 화면 크기에 따라 붙는 여백은 그대로 둔다.
+      const low = bottom + N.gap, high = top - N.gap - el.offsetHeight;
+      const floor = box('bottom').top;
+      let y = low;
+      if (low + el.offsetHeight > floor && high >= 0) {
+        y = high;
+        // 가운데 열에서 경고가 세 줄로 늘어났다면 목표판에 닿지 않게 소개판도 함께 내린다.
+        if (big.classList.contains('boss') && high < box('goal').bottom) {
+          const next = Math.floor(floor - N.gap - parseFloat(getComputedStyle(big).height));
+          if (next > top) {
+            big.style.setProperty('--top', next + 'px');
+            y += next - top;
+          }
+        }
+      }
+      el.style.top = parseFloat(getComputedStyle(el).top) + y - el.offsetTop + 'px';
     }
   }
 })();

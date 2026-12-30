@@ -38,7 +38,13 @@
       if (!signals.length) return;
       // 알림은 신호를 놓을 때만 피한다. 카메라가 따라가는 기준은 그대로 둔다.
       const toast = document.querySelector('#toast.show');
-      const panels = toast ? [...this.panels, toast.getBoundingClientRect()] : this.panels;
+      const big = document.querySelector('#banner.show'), panels = [...this.panels];
+      if (toast) panels.push(toast.getBoundingClientRect());
+      if (big) {
+        // 등장 애니메이션이 끝난 크기로 미리 비워 둬서 신호가 따라 움직이지 않게 한다.
+        const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = big;
+        panels.push({ left, top, width, height, right: left + width, bottom: top + height });
+      }
       const v = this.view, p = this.pointerSpot, taken = [];
       if (p) {
         taken.push({ x: p.x, y: p.y, r: 23 });

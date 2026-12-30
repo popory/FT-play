@@ -5,6 +5,18 @@
   const el = document.getElementById('toast');
   const reading = text => FT.clamp(N.base + text.length * N.letter, N.min, N.max);
 
+  // 전장 가운데의 큰 글씨(스테이지 시작, 잭팟, 보스 등장). 다 보인 뒤에도 표시가 남아 있으면 일시정지를 풀 때마다 다시 나온다.
+  const big = document.getElementById('banner');
+  const covered = () => big.classList.contains('show');
+  // 화면을 돌리면 이전 방향에서 계산한 여백을 지우고 같은 알림을 새 화면에 맞춘다.
+  window.addEventListener('resize', () => {
+    el.style.top = '';
+    if (el.classList.contains('show')) makeRoom();
+  });
+  big.addEventListener('animationend', e => {
+    if (e.target === big && !big.classList.contains('stay')) big.classList.remove('show');
+  });
+
   const current = (n, now) => n.until > now && (!n.valid || n.valid());
 
   FT.extend(FT.Hud, class {
@@ -14,6 +26,8 @@
       this.warningUntil = 0;
       this.warningText = '';
       el.classList.remove('show');
+      el.style.top = '';
+      this.clearBanner();   // 앞 전장의 큰 글씨가 새 소식을 막지 않게 한다
     }
 
     // 바로 보인다. 회피가 필요한 동안에는 경고가 아닌 글로 덮지 않는다.
@@ -48,6 +62,7 @@
         this.line = null;
         el.classList.remove('show');
       }
+      if (this.line) makeRoom();
       // 정지 중에는 전투 시각이 흐르지 않는다. 아직 피할 수 있다면 경고부터 다시 보인다.
       if (now < this.warningUntil) {
         if (!this.line) this.write(this.warningText, this.warningUntil - now + N.grace);
@@ -57,6 +72,7 @@
       this.queue = this.queue.filter(n => current(n, now));
       if (!this.queue.length) return;
       const next = this.queue.reduce((a, n) => (n.until < a.until ? n : a)); // 먼저 끝나는 말부터
+      if (covered() && next.until - now >= N.urgent) return; // 급하지 않은 말은 큰 글씨를 다 읽은 뒤에 보인다
       if (this.line) {
         // 곧 끝나는 기회는 앞의 글을 기다리지 않는다. 경고는 다 보일 때까지 둔다.
         const urgent = next.until - now < N.urgent && !(this.line.news?.until <= next.until);
@@ -78,7 +94,19 @@
       this.line = { text, time, left: time, news, warning: this.b.time < this.warningUntil };
       el.style.animationDuration = time + 's';
       el.textContent = text;
+      el.style.top = '';
+      makeRoom();
       this.replay(el, 'show');
     }
   });
+
+  // 큰 글씨가 먼저 사라져도 읽는 도중에 알림을 다시 올리지 않는다.
+  function makeRoom() {
+    if (!covered()) return;
+    const top = big.offsetTop, bottom = top + big.offsetHeight;
+    if (el.offsetTop < bottom && el.offsetTop + el.offsetHeight > top) {
+      // 화면 크기에 따라 붙는 여백은 그대로 둔다.
+      el.style.top = parseFloat(getComputedStyle(el).top) + bottom + N.gap - el.offsetTop + 'px';
+    }
+  }
 })();

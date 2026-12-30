@@ -148,7 +148,7 @@
 
     return {
       n, level: plan.level, goal, boss: plan.boss, mapKind: plan.map, groups, groupLull, allies, cutoff: !!peril('cutoff'), perils: plan.perils,
-      tile: m.tile, cols, rows, cells, roads: m.roads,
+      tile: m.tile, cols, rows, cells, roads: m.roads, passes: m.passes,
       camp: [start[0] + 0.5, start[1] + 0.5], facing: far[0] > start[0] ? 0 : Math.PI
     };
   };

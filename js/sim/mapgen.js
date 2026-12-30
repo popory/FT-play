@@ -4,7 +4,7 @@
   const T = FT.TILE;
   const TILE_PX = 32;
 
-  // 결과: { tile, cols, rows, cells, start, far, roads }. 좌표는 칸 번호 [열, 행]이다.
+  // 결과: { tile, cols, rows, cells, start, far, roads, passes }. 좌표는 칸 번호 [열, 행]이다. passes는 다리나 바위 틈의 가운데다.
   FT.makeMap = function (kind, rng, [cols, rows], defend) {
     const cells = new Uint8Array(cols * rows);
     const inside = (c, r) => c >= 0 && r >= 0 && c < cols && r < rows;
@@ -84,7 +84,7 @@
 
     connect();
     if (rng() < 0.5) mirror();
-    return { tile: TILE_PX, cols, rows, cells, start, far, roads: roads() };
+    return { tile: TILE_PX, cols, rows, cells, start, far, roads: roads(), passes: passes.map(([c, , , , r0, r1]) => [c + 0.5, (r0 + r1 + 1) / 2]) };
 
     // 시작 지점에서 갈 수 있는 칸을 표시한다. 대각선 이동은 양옆이 모두 열려야 하므로 네 방향만 봐도 충분하다.
     function flood() {

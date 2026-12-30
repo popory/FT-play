@@ -207,7 +207,7 @@
     const x = Math.round(f.x * scale), y = Math.round(f.y * scale);
     if (f.wait > 0) {
       const radius = f.radius * scale, start = -Math.PI / 2;
-      const progress = FT.clamp(1 - f.wait / 2.1, 0, 1);
+      const progress = FT.clamp(1 - f.wait / f.dur, 0, 1);
       g.beginPath();
       g.arc(x, y, radius, 0, Math.PI * 2);
       g.strokeStyle = '#482739';

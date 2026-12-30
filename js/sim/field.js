@@ -7,6 +7,12 @@
       b.points = [];
       b.rockfall = null;
       b.nextFall = 12;
+      if (kind === 'canyon') {
+        for (const [c, r] of b.def.passes || []) {
+          if (m.blocked(Math.floor(c), Math.floor(r))) continue;
+          b.points.push({ x: c * m.tile, y: r * m.tile, radius: FT.CLIFF.radius, name: '벼랑목', owner: '', meter: 0, contested: false });
+        }
+      }
       if (kind !== 'river' && kind !== 'hills') return;
       const river = kind === 'river', tiles = [];
       for (let r = 0; r < m.rows; r++) for (let c = 0; c < m.cols; c++) {
@@ -46,22 +52,52 @@
         if (owner !== p.owner) {
           p.owner = owner;
           if (owner) b.emit({ type: 'capture', point: p, team: owner });
+          if (b.def.mapKind === 'canyon' && !b.cliffTold && Field.holdsCliff(b)) {
+            b.cliffTold = true;
+            b.emit({ type: 'notice', text: '벼랑목을 더 많이 차지한 동안 낙석이 적 무리에 떨어집니다', within: FT.CONFIG.notice.news });
+          }
         }
-        if (owner) for (const u of b.units) {
+        // 벼랑목은 낙석이 떨어질 곳만 바꾼다. 곁에 선 병사가 강해지지는 않는다.
+        if (owner && b.def.mapKind !== 'canyon') for (const u of b.units) {
           if (u.team === owner && FT.dist(u, p) < p.radius + 46) u.outpost = true;
         }
       }
+    },
+    // 우리가 벼랑목을 적보다 많이 차지했는가
+    holdsCliff: b => b.points.reduce((n, p) => n + (p.owner === 'ally' ? 1 : p.owner === 'enemy' ? -1 : 0), 0) > 0,
+    // 아군 안전과 적 수를 확인할 때부터 실제 예고 원과 같은 칸의 중심을 쓴다.
+    landing(m, u) {
+      const c = Math.floor(u.x / m.tile), r = Math.floor(u.y / m.tile);
+      return { c, r, x: (c + 0.5) * m.tile, y: (r + 0.5) * m.tile };
+    },
+    // 차지한 벼랑목에서 닿는 적 가운데 가장 많이 모인 곳. 아군이 맞을 자리와 보이지 않는 적, 아직 움직이지 않은 무리는 고르지 않는다.
+    cliffAim(b, radius) {
+      const { range, crowd } = FT.CLIFF, held = b.points.filter(p => p.owner === 'ally');
+      const foes = b.units.filter(u => u.team === 'enemy' && !u.dead && !u.hidden && b.groups[u.group].active);
+      let best = null, most = crowd - 1;
+      for (const e of foes) {
+        const spot = Field.landing(b.map, e);
+        if (!held.some(p => FT.dist(p, spot) <= range)) continue;
+        const n = foes.filter(o => FT.dist(o, spot) <= radius).length;
+        if (n <= most || b.units.some(u => u.team === 'ally' && !u.dead && FT.dist(u, spot) <= radius)) continue;
+        most = n;
+        best = spot;
+      }
+      return best;
     },
     // 협곡의 낙석은 경고 뒤 좁은 길 한 칸만 잠시 막는다. 다른 길이 없으면 잔해만 남긴다.
     fall(b, dt) {
       const m = b.map, f = b.rockfall;
       if (!f && b.time >= b.nextFall) {
-        const u = b.controlled;
-        const c = Math.floor(u.x / m.tile), r = Math.floor(u.y / m.tile);
-        b.rockfall = { c, r, x: (c + 0.5) * m.tile, y: (r + 0.5) * m.tile, radius: 55, wait: 2.1, life: 4 };
-        b.emit({ type: 'warn', x: u.x, y: u.y });
-        b.emit({ type: 'notice', text: '낙석! 주황색 원을 벗어나세요', priority: 2.1 });
-        b.nextFall = b.time + 18;
+        const ours = Field.holdsCliff(b), radius = FT.CLIFF.fallRadius;
+        const spot = ours ? Field.cliffAim(b, radius) : Field.landing(m, b.controlled);
+        if (!spot) { b.nextFall = b.time + FT.CLIFF.retry; return; }
+        const wait = ours ? FT.CLIFF.wait : 2.1;
+        b.rockfall = { ...spot, radius, wait, dur: wait, life: 4, ours };
+        b.emit({ type: 'warn', x: spot.x, y: spot.y });
+        if (ours) b.emit({ type: 'notice', text: '우리 낙석! 원 안에 들어가지 마세요', within: wait });
+        else b.emit({ type: 'notice', text: '낙석! 주황색 원을 벗어나세요', priority: 2.1 });
+        b.nextFall = b.time + (ours ? FT.CLIFF.every : 18);
       }
       if (!f) return;
       if (f.wait > 0) {
@@ -71,11 +107,12 @@
         for (const u of b.units) {
           if (u.dead || FT.dist(u, f) > f.radius) continue;
           if (u.roll) { FT.Combat.dodge(b, u); continue; }
-          // 낙석은 기절과 피로를 주되 직접 쓰러뜨리지 않는다.
-          u.stun = Math.max(u.stun, 0.7);
+          // 낙석은 기절과 피로를 주되 직접 쓰러뜨리지 않는다. 적은 더 오래 기절하고 더 크게 다친다.
+          const foe = u.team === 'enemy';
+          u.stun = Math.max(u.stun, foe ? FT.CLIFF.stun : 0.7);
           u.swing = null;
           FT.Combat.addFatigue(u, 18);
-          u.hp = Math.min(u.hp, Math.max(1, u.hp - 12));
+          u.hp = Math.min(u.hp, Math.max(1, u.hp - (foe ? FT.CLIFF.loss : 12)));
           u.flash = 0.12;
         }
         const i = f.r * m.cols + f.c;

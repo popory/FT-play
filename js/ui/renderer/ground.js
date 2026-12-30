@@ -146,11 +146,20 @@
     }
   }
 
+  const pointColor = p => p.owner === 'ally' ? '#8fe9ff' : p.owner === 'enemy' ? '#ff9482' : '#ffe5a3';
+
   FT.extend(FT.Renderer, class {
+    // 협곡에서는 바위가 거점 이름을 가리므로 지형을 모두 그린 뒤에 올린다.
+    drawCliffLabels(ctx) {
+      ctx.save();
+      for (const p of this.b.points) this.pointLabel(ctx, p, pointColor(p));
+      ctx.restore();
+    }
+
     drawField(ctx) {
       ctx.save();
       for (const p of this.b.points) {
-        const color = p.owner === 'ally' ? '#8fe9ff' : p.owner === 'enemy' ? '#ff9482' : '#ffe5a3';
+        const color = pointColor(p);
         ctx.fillStyle = color + '1a';
         ctx.strokeStyle = color;
         ctx.lineWidth = 1.5;
@@ -160,14 +169,14 @@
         ctx.strokeStyle = p.meter > 0 ? '#74d8ff' : '#ff846c';
         ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, -Math.PI / 2, -Math.PI / 2 + Math.abs(p.meter) * Math.PI * 2); ctx.stroke();
-        this.pointLabel(ctx, p, color);
+        if (this.b.def.mapKind !== 'canyon') this.pointLabel(ctx, p, color);
       }
       const f = this.b.rockfall;
       if (f && f.wait > 0) {
-        const progress = FT.clamp(1 - f.wait / 2.1, 0, 1);
+        const progress = FT.clamp(1 - f.wait / f.dur, 0, 1);
         ctx.fillStyle = '#ff912840';
-        ctx.strokeStyle = '#573529';
-        ctx.lineWidth = 4;
+        ctx.strokeStyle = f.ours ? '#8fe9ff' : '#573529'; // 우리 벼랑목에서 떨어지는 바위는 거점과 같은 하늘색을 두른다
+        ctx.lineWidth = f.ours ? 6 : 4;
         ctx.beginPath(); ctx.arc(f.x, f.y, f.radius, 0, 7); ctx.fill(); ctx.stroke();
         ctx.strokeStyle = '#f4a55d';
         ctx.lineWidth = 2;

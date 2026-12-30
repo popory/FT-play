@@ -47,6 +47,8 @@
       FT.Saga.mark(scene, hero);
       if (id === 'ending') G.play(['true'], leave, { hero }); else leave(); // 다섯 번째 증거를 여기서 고쳐 남길 수도 있다
     };
-    open(scene, FT.Saga.context(G.battle, parseInt(id, 10) || 1, hero), { done });
+    // 정비 중에는 방금 합류한 대원과 지금 고른 외형을 쓰고 직전 전투는 그대로 둔다.
+    const battle = back === 'camp' ? G.run.newBattle() : G.battle;
+    open(scene, FT.Saga.context(battle, parseInt(id, 10) || 1, hero), { done });
   };
 })();

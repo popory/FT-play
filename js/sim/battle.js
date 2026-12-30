@@ -67,7 +67,8 @@
 
     // 아군의 지금 수치. u는 { typeId, level, member }다.
     typeFor(u) {
-      const t = FT.veteranType(FT.typeOf({ type: u.typeId, level: u.level }, this.skills, this.upgrades), u.member);
+      const base = FT.veteranType(FT.typeOf({ type: u.typeId, level: u.level, gear: u.member?.gear }, this.skills, this.upgrades), u.member);
+      const t = FT.trainedType(u.typeId, base, this.def.training);
       const a = this.def.armed && FT.isHero(u.typeId) && FT.JOB_ATTACKS[this.def.jobId];
       if (!a) return FT.perilType(t, this.def.perils);
       // 공용 병종과 영웅의 고유 기술은 유지하고 호환되는 무기에만 기본 공격 특성을 물려준다.

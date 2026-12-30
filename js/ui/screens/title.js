@@ -155,6 +155,7 @@
       const total = `${meta.done.length} / ${FT.UNLOCKS.length}`;
       $('title-unlock-count').textContent = total;
       $('collection-heading').innerHTML = `해금 도감 <small>${total}</small>`;
+      this.showRenown(meta.stats);
       $('title-unlocks').innerHTML = FT.UNLOCKS.map(u => {
         const open = meta.done.includes(u.id);
         const name = (u.kind === 'unit' ? FT.UNIT_TYPES : u.kind === 'party' ? FT.PARTIES : FT.RELICS)[u.ref].name;

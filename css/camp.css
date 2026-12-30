@@ -52,6 +52,14 @@ h2.s2 { color: var(--squad2); }
   .camp-grid { grid-template-columns: 1fr; }
 }
 :is(#camp, #reward, #choose) .sheet { width: min(1050px, 100%); padding-block: 22px; }
+/* 본문만 스크롤하고 완료 버튼은 창 크기와 관계없이 아래에 남긴다. 좁거나 낮은 창의 여백은 pixel-theme.css가 정한다. */
+#camp > .sheet { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
+#camp .sheet-body {
+  display: block; min-height: 0; overflow: auto;
+  margin: -5px -9px 0; padding: 5px 9px 0; scrollbar-width: thin; scroll-padding-block: 6px;
+}
+#camp .sheet-actions { flex: none; padding-top: 8px; }
+#camp .camp-grid { margin-bottom: 0; }
 .camp-top {
   --scene-y: 99.8%; align-items: center; min-height: clamp(56px, 10vh, 92px); padding: 6px 14px;
   border-block: 1px solid #d0a56161; text-shadow: 0 1px 4px #020819, 0 1px 2px #020819;

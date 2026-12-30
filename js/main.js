@@ -36,8 +36,11 @@
   G.bindSettings();
   G.showSpeed();
   FT.Screens.setupTitle();
+  FT.Screens.setupHaven();
   FT.Screens.setupJobs();
+  FT.Screens.setupGrowth();
   FT.Screens.setupStory();
+  FT.Screens.setupGear();
   G.bindButtons();
   G.bindKeys();
   G.bindTouch();

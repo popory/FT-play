@@ -28,7 +28,7 @@
       const tip = [note, boss && boss.tip].filter(Boolean).join(' ');
       $('brief-tip').hidden = !tip;
       $('brief-tip').textContent = tip;
-      this.jobBadge(run);
+      $('brief').dataset.note = note;
       this.showPath(run);
       this.show('brief');
     }

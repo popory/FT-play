@@ -18,7 +18,7 @@
     const training = plan.act === 'train', night = run.night;
     const chosen = training && plan.trainee === m, i = run.party.indexOf(m);
     const actual = run.typeOf(m);
-    const t = ranks === run.upgrades ? actual : FT.typeOf(m, run.skills, ranks);
+    const t = ranks === run.upgrades ? actual : run.typeOf(m, ranks);
     const next = chosen ? FT.typeOf({ ...m, level: m.level + 1 }, run.skills, ranks) : t;
     const current = m.hp + (t.hp - actual.hp), hp = current / t.hp;
     const trained = current + (next.hp - t.hp);
@@ -100,8 +100,9 @@
     $('act-rest').setAttribute('aria-pressed', !training);
     $('act-rest').querySelector('span').textContent = run.camp.rough ? `험로라서 절반만: 체력 ${pct(night.heal)}, 피로 ${night.rest} 회복` : `전원 체력 ${pct(night.heal)} 회복, 피로 0`;
     $('act-train').setAttribute('aria-pressed', training);
-    $('leave').disabled = training && !plan.trainee;
-    $('leave').textContent = $('leave').disabled ? '훈련할 병사를 고르세요' : '정비 마치기';
+    $('leave').disabled = !!FT.Game.roll || (training && !plan.trainee);
+    const action = training && plan.trainee ? plan.trainee.name + ' 훈련' : '전원 휴식';
+    $('leave').textContent = FT.Game.roll ? '뽑는 중…' : $('leave').disabled ? '훈련할 병사를 고르세요' : action + ' 후 출전 준비';
   }
 
   function belongings(run) {
@@ -126,9 +127,12 @@
       squads(run, plan, came, hidden, rolling);
       market(run);
       upgrades(run, last, rolling, hidden);
+      $('gear-open').disabled = !!rolling;
       nightPlan(run, plan);
       belongings(run);
+      $('growth-open').disabled = !!rolling;
       if ($('camp').hidden) this.show('camp');
+      else this.paintHaven();
     }
   });
 })();

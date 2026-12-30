@@ -1,0 +1,236 @@
+/* 원정 중에는 같은 야영지에서 명부를 펼치고, 오른쪽 작전판만 바뀐다. */
+#haven {
+  --camp-picture: url("../assets/backgrounds/mercenary-camp.png");
+  position: fixed; inset: 0; isolation: isolate; overflow: hidden; display: grid; place-items: center;
+  grid-template: minmax(0,1fr) / minmax(0,1fr); padding: clamp(12px, 2.2vmin, 26px);
+  background: #151c29; color: #fff2d0;
+}
+#haven::before {
+  content: ""; position: absolute; z-index: -1; inset: 0;
+  background: linear-gradient(#132332b3, #111324eb), var(--camp-picture) center / cover;
+  filter: blur(20px);
+}
+.haven-frame {
+  width: min(100%, 1580px); height: min(100%, 902px);
+  display: grid; grid-template-columns: minmax(0,1.6fr) minmax(392px,1fr);
+  grid-template-rows: auto minmax(0,1fr); gap: clamp(10px,1.8vmin,18px) clamp(12px,2vmin,20px);
+}
+#haven-heading {
+  grid-column: 1 / -1; display: flex; gap: 16px; align-items: center;
+  padding: 0 2px 10px; border-bottom: 1px solid #c39c61a1; text-shadow: 1px 2px #141b29;
+}
+#haven-heading h1, #haven-home, .haven-tools > button, #muster-open > span {
+  display: flex; justify-content: center; align-items: center; gap: 7px;
+}
+#haven-heading h1 { font-size: clamp(19px, 2.6vmin, 25px); line-height: 1.2; color: #ffdfa3; }
+#haven-heading h1 .mark { width: 30px; height: 30px; }
+#haven-time { color: #e3d4bc; }
+#haven-funds { margin-left: auto; color: #ffd883; white-space: nowrap; }
+#haven-home { padding: 7px 12px; border: 1px solid #cba47199; border-radius: 5px; background: #15212fbb; }
+#haven-home .mark, .haven-tools .mark { width: 20px; height: 20px; }
+#haven-life {
+  container-type: size; min-width: 0; min-height: 0;
+  display: grid; grid-template-columns: minmax(0,1fr); align-content: center; justify-items: center; gap: 10px;
+}
+#haven-life > * { width: min(100%, (100cqh - 158px) * 16 / 9); }
+#haven-field {
+  position: relative; isolation: isolate; aspect-ratio: 16/9; border-radius: 6px; overflow: hidden;
+  box-shadow: 0 0 0 2px #49302b, 0 0 0 3px #c99d62, 0 4px 0 2px #131421;
+}
+#haven-field::before, #haven-field::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+}
+#haven-field::before { background: var(--camp-picture) center / 100% 100%; filter: var(--scene-tone); }
+#haven-field::after { box-shadow: inset 0 0 24px #1e162b66; }
+#haven[data-light=night] #haven-field::before { filter: saturate(.78) brightness(.63); }
+#haven[data-light=night] #haven-field::after {
+  background: radial-gradient(ellipse 28% 33% at 50% 62%, #fba03f6b, #ef964821 56%, transparent),
+    radial-gradient(circle at 84% 35%, #ffb14c40, transparent 14%), linear-gradient(#11194977,#2032623d);
+}
+#camp-cast { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; image-rendering: pixelated; }
+#haven-talk, #haven .haven-tools > button {
+  background: linear-gradient(#2c4252, #1a2a3e); border: 1px solid #ae8b5a;
+  border-radius: 6px; box-shadow: var(--metal); text-shadow: 1px 2px #141522; color: #fff0ce;
+}
+#haven-talk {
+  display: grid; align-items: center; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px;
+  min-height: 72px; padding: 7px 16px; text-align: left; background: linear-gradient(105deg,#162638,#203849);
+}
+#haven-portrait .portrait { display: block; width: 50px; height: 50px; box-shadow: 0 0 0 1px #dfa360; }
+#haven-speaker { color: #ffda88; font-size: 16px; }
+#haven-role { margin-left: 10px; font-size: 12px; color: #aed6d5; }
+#haven-speech { display: block; word-break: keep-all; margin-top: 3px; }
+#haven-talk .mark { color: #f4c788; width: 18px; height: 18px; }
+.haven-tools { display: grid; grid-template-columns: 1.25fr 1fr .8fr; gap: 9px; }
+#haven .haven-tools > button { min-height: 60px; padding: 4px; line-height: 1.35; }
+#haven .haven-tools > #muster-open { flex-direction: column; gap: 3px; background: linear-gradient(#2e615f,#1c3b42); }
+#muster-open b { color: #ffdb94; }
+#muster-preview span { font-size: 12px; color: #a9d7ff; }
+#muster-preview span + span { padding-left: 8px; border-left: 1px solid #d4d7cd55; color: #a5efd1; }
+#haven .haven-tools > button:enabled:hover, #haven-talk:hover, #haven-home:enabled:hover {
+  border-color: #ffe2a5; filter: brightness(1.14);
+}
+.haven-tools > button:disabled, #haven-home:disabled { opacity: .65; cursor: wait; }
+
+/* 기존 출전·정비 조작은 작전판 안에 담고 아래의 확정 버튼은 항상 남겨 둔다. */
+#haven-orders, #haven-orders > .dialog, #haven-orders > .dialog > .sheet { width: 100%; height: 100%; min-height: 0; min-width: 0; }
+#haven-orders > .dialog {
+  position: static; display: block; padding: 0; background: transparent; overflow: visible; backdrop-filter: none;
+}
+#haven-orders > .dialog > .sheet {
+  display: flex; flex-direction: column; max-width: none; max-height: none;
+  padding: clamp(14px, 2.4vmin, 24px); animation: none;
+}
+#haven-orders .dialog .sheet-body {
+  display: block; min-height: 0; flex: 1; overflow: auto; padding: 4px 7px;
+  margin: -3px -6px 0; overscroll-behavior: contain; scrollbar-width: thin; scroll-padding: 5px;
+}
+#haven-orders .dialog .sheet-actions { flex: none; display: flex; padding: 10px 0 0; margin: 0; }
+#haven-orders .sheet-actions button.primary { width: 100%; flex: 1; margin: 0; min-height: 46px; font-size: 17px; }
+#haven-orders .camp-top { margin: 0 0 10px; padding: 10px; justify-content: space-between; gap: 6px; }
+#haven-orders .camp-top h1 { margin: 0; font-size: 19px; }
+#haven-orders .camp-top h1::before, #haven-orders .camp-top h1::after { display: none; }
+#haven-orders .track { margin: 4px auto 10px; width: 100%; max-width: 410px; }
+#haven-orders .track li { max-width: 7.2%; }
+#haven-orders .track li.boss { max-width: 12%; }
+#haven-orders #brief .lineup { height: clamp(66px, 11vh, 112px); margin-bottom: 6px; }
+#haven-orders #brief h1 { font-size: 23px; margin: 4px 0; }
+#haven-orders .rows { margin-block: 10px; font-size: 13px; }
+#haven-orders .rows > * { padding-block: 5px; }
+#haven-orders #brief .foe .face { width: 36px; height: 36px; }
+#haven-orders .map-legend { gap: 2px 10px; font-size: 11px; }
+#haven-orders .sheet p { font-size: 13px; }
+#haven-orders #camp-gold { display: none; }
+#haven-tabs {
+  position: sticky; top: -4px; z-index: 2; display: grid; grid-template-columns: 1fr 1fr 1fr;
+  padding: 4px 0 8px; gap: 5px; background: #ffedce;
+}
+#haven-tabs button { padding: 8px 2px; border-radius: 5px; border: 1px solid #ba8552; background: #f6dbaa; }
+#haven-tabs [aria-pressed=true] { color: #fff0c5; background: #215954; box-shadow: inset 0 -3px #153d41; }
+#haven-tabs button:hover { border-color: #74372e; }
+#haven-orders .camp-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 0; }
+#haven-orders .camp-grid section { padding: 9px; }
+#haven-orders .camp-grid .night { order: -1; }
+#haven-orders .camp-grid .night > h2, #camp[data-station=plan] :is(.market,.smith),
+#camp:not([data-station=plan]) #camp-service,
+#camp[data-station=market] .camp-grid section:not(.market),
+#camp[data-station=smith] .camp-grid section:not(.smith) { display: none; }
+#haven-orders .troop { height: auto; max-height: none; overflow: visible; }
+#haven-orders .man { gap: 6px; }
+#haven-orders .man-who i { white-space: normal; }
+#haven-orders .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#haven-orders .acts button { padding: 6px; }
+#haven-orders .acts span { font-size: 12px; }
+#haven-orders #choose .camp-top { flex-direction: column; align-items: center; }
+#haven-orders #choose .track { flex: auto; margin-bottom: 2px; }
+/* 지도를 동시에 놓아 세 후보를 비교하고, 선택된 전장의 작전만 펼친다. */
+#haven-orders #choose .picks { grid-template-columns: repeat(3,minmax(0,1fr)); margin: 9px 0; gap: 7px; }
+#haven-orders #choose button.pick { padding: 7px 4px; min-height: 0; }
+#haven-orders #choose .lineup { height: auto; aspect-ratio: 1.65; margin: 0 2px 6px; padding: 0; border: 0; }
+#haven-orders #choose .field-map { width: 100%; height: 100%; border: 1px solid #3b2a1c; }
+#haven-orders #choose button.pick > b { font-size: 15px; margin-bottom: 2px; }
+#haven-orders #choose button.pick .desc { font-size: 12px; margin-top: 4px; }
+#haven-orders #choose button.pick::before, #haven-orders #choose button.pick[aria-pressed=true]::after {
+  top: 4px; width: 19px; font: bold 12px/19px var(--pixel); box-shadow: 0 1px 2px #1e152e88;
+}
+#haven-orders #choose button.pick::before { left: 3px; }
+#haven-orders #choose button.pick[aria-pressed=true]::after { right: 3px; }
+#haven-orders #choose .sheet-actions #go { flex: 1; }
+#choose-detail { font-size: 13px; margin-top: 10px; }
+#choose-detail p { font-weight: bold; color: var(--pine); }
+#choose-detail dl { display: grid; text-align: left; grid-template-columns: auto 1fr; gap: 5px 9px; border-top: 1px solid var(--line); padding-top: 6px; margin-top: 6px; }
+#choose-detail dt, #choose-detail .peril, #choose-detail .peril em { color: var(--wine); }
+#choose-detail .gain { color: var(--pine); }
+#choose-detail .enemies { display: block; font-size: 12px; margin-top: 3px; }
+#choose-detail .face { vertical-align: middle; width: 28px; height: 28px; margin-right: 3px; }
+#haven-time::before { content: "스테이지 "; }
+#haven-life .haven-tools #change-job > span { word-break: keep-all; }
+#haven-home span { white-space: normal; word-break: keep-all; }
+#haven-heading > *, #muster-open > span, #change-job small { white-space: nowrap; }
+#haven-orders .camp-top { min-height: 48px; height: auto; }
+#haven-orders #camp-service { margin: 0; }
+#haven-tabs button:disabled { opacity: .6; cursor: wait; }
+#haven-orders .path-effects { margin: 4px auto; font-size: 12px; }
+#haven-orders #path-picker { margin-block: 7px; }
+#haven-orders #path-picker h2 { margin-bottom: 5px; }
+#haven-orders #path-picker h2 i { font-size: 12px; }
+
+@media (max-width: 990px), (max-height: 570px) {
+  .haven-frame { grid-template-columns: minmax(0, 1.25fr) minmax(336px, 1fr); }
+  #haven-heading { gap: 8px; padding-bottom: 6px; }
+  #haven-life { gap: 7px; }
+  #haven-life > * { width: min(100%, max(260px, (100cqh - 138px) * 16 / 9)); }
+  #haven-talk { min-height: 68px; gap: 7px; padding: 5px 8px; font-size: 13px; }
+  #haven-portrait .portrait { width: 40px; height: 40px; }
+  #haven .haven-tools { gap: 5px; }
+  #haven .haven-tools > button { font-size: 13px; min-height: 52px; gap: 3px; }
+  #haven-story .mark, #muster-open .mark { display: none; }
+  #haven-orders .camp-top h1 { font-size: 17px; }
+  #haven-orders .man { gap: 4px; }
+}
+@media (max-width: 860px) and (orientation: portrait), (max-width: 537px) {
+  #haven { padding: 9px; }
+  .haven-frame { grid-template-columns: minmax(0,1fr); grid-template-rows: auto min(43dvh, 57vw + 128px) minmax(0,1fr); gap: 9px; }
+  #haven-heading { border: 0; padding: 0; font-size: 12px; }
+  #haven-heading h1 { font-size: 15px; }
+  #haven-home { padding: 6px; font-size: 11px; }
+  #haven-heading .mark, #haven-time::before { display: none; }
+  #haven-time { font-size: 11px; }
+  #haven-life { gap: 6px; }
+  #haven-life > * { width: 100%; }
+  #haven-life #haven-field { width: min(100%, (100cqh - 123px) * 16 / 9); }
+  #haven-talk { min-height: 61px; font-size: 12px; line-height: 1.32; }
+  #haven-speaker { font-size: 14px; }
+  #haven-role { font-size: 11px; }
+  #haven-talk .mark { width: 14px; height: 14px; }
+  #haven .haven-tools > button { min-height: 48px; padding: 3px; font-size: 12px; }
+  #haven .haven-tools #change-job :is(.face,.job-art) { display: none; }
+  #haven-orders .dialog > .sheet { padding: 13px; }
+  #haven-orders .dialog .sheet-actions { padding-top: 5px; }
+  #haven-orders .sheet-actions button.primary { min-height: 42px; font-size: 15px; }
+  #haven-orders .camp-top { padding: 5px; margin-bottom: 4px; min-height: 39px; }
+  #haven-orders .track { margin-block: 2px 7px; }
+  #haven-orders #brief .lineup { height: 60px; }
+  #haven-orders #brief h1 { font-size: 19px; }
+}
+@media (max-width: 372px) {
+  #haven-heading { gap: 5px; }
+  #haven-time { display: none; }
+  #haven-talk .mark { display: none; }
+}
+@media (min-width: 538px) and (max-height: 465px) {
+  #haven { padding: 9px; }
+  .haven-frame { grid-template-columns: minmax(0,1fr) minmax(306px, 1fr); gap: 8px 12px; }
+  #haven-heading { font-size: 12px; padding-bottom: 0; border: none; }
+  #haven-heading h1 { font-size: 16px; }
+  #haven-home { padding: 3px 8px; }
+  #haven-life > * { width: 100%; }
+  #haven-life #haven-field { width: min(100%, (100cqh - 120px) * 16 / 9); }
+  #haven-talk { min-height: 51px; font-size: 11px; padding: 3px 8px; }
+  #haven-speaker { font-size: 13px; }
+  #haven-speech { margin-top: 0; }
+  #haven .haven-tools > button { font-size: 12px; min-height: 46px; padding: 2px; }
+  #haven-orders .dialog .sheet-actions { padding-top: 3px; }
+  #haven-orders .camp-top { min-height: 38px; padding: 5px; margin-bottom: 4px; }
+  #haven-orders .sheet-actions button.primary { min-height: 39px; font-size: 15px; }
+}
+@media (max-width: 780px) and (orientation: landscape), (max-height: 465px) {
+  #haven .haven-tools #change-job :is(.face,.job-art), #haven-heading .mark, #haven-time::before { display: none; }
+  #haven .haven-tools > button, #haven-orders #choose button.pick .desc { font-size: 11px; }
+  #haven-orders #choose button.pick > b { font-size: 13px; }
+  #haven-orders #choose .track { display: none; }
+  #haven-orders #choose .camp-top { padding: 4px; }
+}
+@media (max-width: 650px) and (orientation: landscape) {
+  .haven-frame { grid-template-columns: minmax(0,1fr) minmax(287px,1fr); }
+  #haven-talk { grid-template-columns: 1fr auto; }
+  #haven-portrait, #haven-talk .mark { display: none; }
+  #haven-role { font-size: 11px; }
+  #haven .haven-tools { grid-template-columns: 1.1fr 1fr .63fr; }
+  #haven .haven-tools > button { gap: 2px; padding-inline: 1px; }
+  #muster-open > span { gap: 3px; }
+  #muster-preview span { font-size: 10px; }
+  #haven-orders .acts span, #haven-orders .small { font-size: 11px; }
+  #haven-orders .camp-grid section { padding: 5px; }
+  #haven-tabs button { font-size: 12px; }
+}

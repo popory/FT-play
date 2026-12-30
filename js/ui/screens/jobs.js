@@ -55,15 +55,13 @@
   FT.extend(FT.Screens, {
     jobBadge(run) {
       const { id, levels, look, original } = run.jobs;
-      const target = FT.Game.mode === 'choose' ? 'go' : 'fight';
-      $(target).before($('change-job'));
       const body = original ? FT.Icons.face(run.heroId) : icon(id, look);
       $('change-job').innerHTML = body + `<span>${jobs[id].name} Lv.${levels[id]}<small>직업 변경  ›</small></span>`;
     },
     setupJobs() {
       const g = FT.Game, modal = $('job-dialog'), list = $('job-list'), apply = $('apply-job');
       const preview = attackPreview(g, modal);
-      const canChange = () => g.mode === 'brief' || g.mode === 'choose';
+      const canChange = () => !g.roll && ['brief', 'choose', 'camp'].includes(g.mode);
       let pick, look, original;
       const render = () => {
         $('job-detail').scrollTop = 0;
@@ -77,7 +75,8 @@
         ).join('') + `<button aria-label="${hero} 원래 모습" aria-pressed="${original}" data-look="hero">${FT.Icons.face(run.heroId)}<small>${hero}</small></button>`;
         $('job-title').textContent = job.name + (ok ? '  Lv.' + levels[pick] : '  · 잠김');
         preview(pick, original ? -1 : look);
-        $('job-skill').textContent = 'X  ' + job.skill + '  ·  ' + job.cd + '초';
+        const gear = run.party.find(m => FT.isHero(m.type))?.gear;
+        $('job-skill').textContent = 'X  ' + job.skill + '  ·  ' + FT.gearCooldown(job.cd, gear) + '초';
         $('job-info').textContent = job.desc;
         $('job-needs').innerHTML = Object.entries(job.needs).map(([k, v]) =>
           `<button data-need="${k}" class="small${levels[k] >= v ? ' met' : ''}">${levels[k] >= v ? '✓' : '›'} ${jobs[k].name} ${run.jobOpen(k) ? levels[k] : 0}/${v}</button>`).join('') || '기본 직업';
@@ -114,14 +113,14 @@
       $('close-jobs').onclick = () => modal.close();
       apply.onclick = () => {
         if (!canChange() || !g.run.changeJob(pick, look, original)) return;
-        g.loadStage();
-        this.jobBadge(g.run);
+        if (g.mode === 'camp') g.showCamp();
+        else { g.loadStage(); this.paintHaven(); }
         if (g.mode === 'brief' && g.battle.def.boss) {
           $('brief-lineup').firstElementChild.outerHTML = FT.Icons.portrait(g.run.heroId, g.battle.def);
         }
         g.persist();
         modal.close();
-        $(g.mode === 'choose' ? 'go' : 'fight').focus({ preventScroll: true });
+        $('change-job').focus({ preventScroll: true });
       };
       $('job-action').onclick = () => { if (g.mode === 'playing') g.journal.job(); };
     }

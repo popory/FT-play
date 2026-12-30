@@ -3,6 +3,9 @@
   const $ = id => document.getElementById(id);
   const pct = v => `${Math.round(FT.clamp(v, 0, 1) * 100)}%`;
 
+  // 영웅의 원정 레벨은 병사 능력치를 계산하는 레벨과 구분한다.
+  const displayLevel = (u, b) => u.isHero ? b.def.heroLevel ?? u.level : u.level;
+
   FT.Hud = class {
     // actions: { order(name), target(n), rotate(), summon(), control(unit) }
     constructor(actions) {
@@ -41,12 +44,13 @@
         list.classList.toggle('many', own.length > 8);
         for (const u of members) {
           const el = document.createElement('button');
+          const level = displayLevel(u, b);
           el.className = 'card';
-          el.setAttribute('aria-label', `${u.name} (${u.type.name} 레벨 ${u.level}, ${FT.AI.personalityOf(u).name}) 조작하기`);
+          el.setAttribute('aria-label', `${u.name} (${u.type.name} 레벨 ${level}, ${FT.AI.personalityOf(u).name}) 조작하기`);
           el.onpointerenter = e => { if (e.pointerType === 'mouse') this.inspect(u, el); };
           el.onpointerleave = el.onblur = () => { if (this.inspected === u) this.inspect(null); };
           el.onfocus = () => { if (el.matches(':focus-visible')) this.inspect(u, el); };
-          el.innerHTML = `${FT.Icons.portrait(u.typeId, b.def)}<span class="who"><b>${u.name}</b><i>${u.type.name}${u.level > 1 ? ' ' + u.level : ''}</i></span>
+          el.innerHTML = `${FT.Icons.portrait(u.typeId, b.def)}<span class="who"><b>${u.name}</b><i>${u.type.name}${level > 1 ? ' ' + level : ''}</i></span>
             <span class="bar hp"><em></em></span><span class="bar ft"><em></em></span>
             <span class="foot"><i class="pers">${FT.AI.personalityOf(u).name}</i><i class="state"></i></span>`;
           el.onclick = () => this.actions.control(u);
@@ -194,7 +198,7 @@
       tip.hidden = !unit;
       if (!unit) return;
       tip.innerHTML = `${FT.Icons.portrait(unit.typeId, this.b.def)}
-        <b>${unit.name} · ${unit.type.name} Lv.${unit.level}</b>
+        <b>${unit.name} · ${unit.type.name} Lv.${displayLevel(unit, this.b)}</b>
         <span>${FT.AI.personalityOf(unit).name} · <i></i></span>
         <span class="vitals"></span>`;
       const rect = button.getBoundingClientRect();

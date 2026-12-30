@@ -6,7 +6,8 @@
   G.resetCamp = function () { G.plan = { act: 'rest', trainee: null }; G.roll = null; };
 
   G.planNight = function (act) {
-    if (G.mode !== 'camp') return;
+    if (G.mode !== 'camp' || G.roll) return;
+    FT.Screens.station('plan');
     G.plan = { act, trainee: null };
     G.showCamp();
   };

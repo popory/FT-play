@@ -1,0 +1,94 @@
+(function () {
+  const { $, Icons, typeName } = FT.ScreenParts;
+  const heroes = Object.keys(FT.HEROES);
+  const total = Object.values(FT.UNIT_TYPES).filter(t => t.cost).length;
+
+  // 영웅과 해금한 병과는 이름과 도트 초상을 함께 표시한다.
+  function portraits(ids, leader) {
+    return ids.map(id => {
+      const hero = FT.HEROES[id], name = hero ? hero.name : typeName(id);
+      const label = hero ? name + ' · ' + hero.job : name;
+      return `<span class="muster-unit${id === leader ? ' captain' : ''}" title="${label}">
+        ${Icons.portrait(id)}<b>${name}</b>${hero ? `<small>${hero.job}</small>` : ''}</span>`;
+    }).join('');
+  }
+
+  // 영웅의 성장 수치는 승리로 오르는 직업 숙련도다. 용병은 훈련으로 올린 레벨을 쓴다.
+  FT.extend(FT.ScreenParts, {
+    campProfile(run, m) {
+      if (!FT.isHero(m.type)) return { role: typeName(m.type), level: m.level };
+      const { id, levels } = run.jobs;
+      return { role: FT.JOBS[id].name, level: levels[id] };
+    }
+  });
+
+  // 고용 후보와 일시적으로 소환된 지원병은 원정 명단에 들어가지 않는다.
+  function squad(run, number) {
+    const members = run.party.filter(m => m.squad === number);
+    const group = document.createElement('section');
+    group.className = 'muster-squad';
+    group.innerHTML = `<h3>${number}군 <span>${members.length}명</span></h3>`;
+    for (const m of members) {
+      const { role, level } = FT.ScreenParts.campProfile(run, m);
+      const row = document.createElement('div');
+      row.className = 'muster-member';
+      row.innerHTML = `${Icons.portrait(m.type, run.outfit)}<b></b><small></small><span></span>`;
+      row.querySelector('b').textContent = m.name;
+      row.querySelector('small').textContent = role;
+      row.lastElementChild.textContent = 'Lv.' + level;
+      const move = document.createElement('button');
+      move.className = 'small';
+      move.textContent = '→' + (3 - number) + '군';
+      move.dataset.transfer = run.party.indexOf(m);
+      move.setAttribute('aria-label', m.name + ' ' + (3 - number) + '군으로 옮기기');
+      row.append(move);
+      group.append(row);
+    }
+    return group;
+  }
+
+  FT.extend(FT.Screens, {
+    setupMuster() {
+      const dialog = $('muster'), g = FT.Game;
+      $('muster-open').onclick = () => {
+        this.muster(g.run);
+        dialog.showModal();
+        $('muster-body').scrollTop = 0;
+      };
+      $('muster-done').onclick = dialog.querySelector('.close').onclick = () => dialog.close();
+      $('muster-party').onclick = e => {
+        const button = e.target.closest('[data-transfer]');
+        if (!button || !dialog.open || g.roll) return;
+        const i = button.dataset.transfer;
+        g.run.move(g.run.party[i]);
+        if (g.mode === 'camp') g.showCamp();
+        else {
+          // 다시 편성한 부대를 다음 전투의 실제 배치와 인원 표시에 반영한다.
+          g.loadStage();
+          if (g.mode === 'brief') this.brief(g.run, g.battle, $('brief').dataset.note);
+          else this.choose(g.run);
+        }
+        g.persist();
+        this.muster(g.run);
+        dialog.querySelector('[data-transfer="' + i + '"]').focus();
+      };
+    },
+
+    muster(run) {
+      const { party, heroId, relics, pool: { units } } = run;
+      $('muster-count').textContent = `편성 인원 ${party.length}명`;
+      const list = $('muster-party');
+      list.innerHTML = `<h2>현재 편성<small>스테이지 ${run.stage}</small></h2><div class="muster-squads"></div>`;
+      list.querySelector('.muster-squads').append(squad(run, 1), squad(run, 2));
+      if (relics.length) list.insertAdjacentHTML('beforeend', `
+        <h2>보유 유물<small>${relics.length}개</small></h2>
+        <div class="muster-relics">${relics.map(id => `<span>${Icons.img(id)}${FT.RELICS[id].name}</span>`).join('')}</div>`);
+      $('muster-pool').innerHTML = `
+        <h2>영웅 도감<small>${heroes.length}명</small></h2>
+        <div class="muster-heroes">${portraits(heroes, heroId)}</div>
+        <h2>해금한 용병 병과<small>${units.length} / ${total}종</small></h2>
+        <div class="muster-units">${portraits(units)}</div>
+        <p>병과 해금은 유지됩니다. 고용한 용병은 해당 원정에만 함께합니다.</p>`;
+    }
+  });
+})();

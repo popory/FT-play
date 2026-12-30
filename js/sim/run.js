@@ -20,6 +20,7 @@
     // stage를 넘기면 그 앞까지 손실 없이 깬 것으로 치고 시작한다(확인용).
     constructor(seed, { party = 'militia', hero = 'hero', pool = FT.makePool(), stage = 1 } = {}) {
       this.jobs = FT.jobProfile();
+      this.training = FT.heroTraining();
       this.seed = seed;
       this.partyId = party;
       this.heroId = hero; // 이끄는 영웅(data/heroes.js)
@@ -42,23 +43,28 @@
     // 저장할 내용. 스테이지 후보와 전장은 시드로 다시 만들 수 있으므로 고른 번호만 남긴다.
     toSave() {
       const { seed, partyId, pool, stage, phase, relics, skills, upgrades, gold, history, party, reward, camp } = this;
-      return { jobs: this.jobs, path: this.path, heroId: this.heroId, seed, partyId, pool, stage, phase, relics, skills, upgrades, gold, history, party, reward, camp, option: this.option.index };
+      return { jobs: this.jobs, training: { ...this.training }, path: this.path, heroId: this.heroId, seed, partyId, pool, stage, phase, relics, skills, upgrades, gold, history, party, reward, camp, option: this.option.index };
     }
     static restore({ option, ...fields }) {
       const run = Object.assign(Object.create(FT.Run.prototype), fields, { status: 'active' });
       run.jobs = FT.jobProfile(run.jobs);
+      run.training = FT.heroTraining(run.training, run.history);
       if (run.camp && run.camp.pulls === undefined) Object.assign(run.camp, { pulls: 0, last: null }); // 뽑기가 없던 때의 저장
       if (!FT.isHero(run.heroId)) run.heroId = run.party.find(m => FT.isHero(m.type)).type; // 영웅이 로웬뿐이던 때의 저장
       if (!run.upgrades) run.upgrades = {};                                     // 업그레이드가 없던 때의 저장
+      run.restoreGear();
       if (run.camp && run.camp.last && !run.camp.last.cells) run.camp.last = null; // 릴이 세 칸이던 때의 결과
       if (!Object.hasOwn(FT.PATHS, run.path)) run.path = 'fury';
+      // 손상된 훈련 내역을 버리면 체력도 복원된 최대치까지만 인정한다.
+      const hero = run.party.find(m => FT.isHero(m.type));
+      if (hero) hero.hp = Math.min(hero.hp, run.typeOf(hero).hp);
       run.setOptions();
       run.option = run.options[option] || run.options[0];
       return run;
     }
 
     rng(salt) { return FT.makeRng(FT.hash(this.seed, this.stage, salt)); }
-    typeOf(m) { return FT.typeOf(m, this.skills, this.upgrades); }
+    typeOf(m, ranks = this.upgrades) { return FT.trainedType(m.type, FT.typeOf(m, this.skills, ranks), this.training); }
     recruit(m) { return { level: 1, ...m, hp: this.typeOf({ level: 1, ...m }).hp, fatigue: 0 }; }
     get room() { return C.maxParty - this.party.length; }
     get used() { return new Set([...this.party.map(m => m.name), ...this.history.flatMap(h => h.fallen)]); }
@@ -72,7 +78,7 @@
 
     newBattle(armed = this.jobs.armed) {
       const def = FT.makeStage(this.seed, this.option, this.party);
-      return new FT.Battle({ ...def, armed, ...this.outfit, path: this.path, relics: this.relics, skills: this.skills, upgrades: this.upgrades }, FT.hash(this.seed, this.stage, 3, this.option.index));
+      return new FT.Battle({ ...def, armed, ...this.outfit, heroLevel: this.growth.level, training: { ...this.training }, path: this.path, relics: this.relics, skills: this.skills, upgrades: this.upgrades }, FT.hash(this.seed, this.stage, 3, this.option.index));
     }
 
     // 끝난 전투를 반영하고, 결과 화면에 보여줄 내용을 돌려준다.

@@ -60,9 +60,9 @@
 
   // 창에서는 버튼의 기본 동작(Enter)을 쓰고, 카드는 숫자 키로도 고른다.
   function menuKey(e) {
-    if (document.getElementById('job-dialog').open) return;
+    if (document.querySelector('dialog[open]')) return;
     if (e.repeat) return; // 숫자 키를 누르고 있어도 카드를 한 번만 고른다.
-    if (G.mode === 'camp' && e.code === 'KeyF') { document.getElementById('pull').click(); return; }
+    if (G.mode === 'camp' && e.code === 'KeyF') { FT.Screens.station('market'); document.getElementById('pull').click(); return; }
     const n = /^(?:Digit|Numpad)([1-3])$/.exec(e.code);
     if (!n) return;
     const selector = `.dialog:not([hidden]) [data-key="${n[1]}"]`;

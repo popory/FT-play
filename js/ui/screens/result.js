@@ -426,6 +426,7 @@
       const gains = [...run.relics.map(id => FT.RELICS[id].name), ...run.skills.map(id => FT.skillCard(id, run.heroId).name)];
       if (ranks.length) gains.push(`병과 강화 ${ranks.length}종`);
       $('over-rows').innerHTML = rows([
+        ...this.growthReport(run),
         ...this.sagaRow(run),
         ...this.taleRow(tales),
         ...(H.at(-1)?.job ? [['직업 성장', H.at(-1).job]] : []),

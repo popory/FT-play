@@ -10,7 +10,6 @@
 
   FT.extend(FT.Screens, {
     choose(run) {
-      this.jobBadge(run);
       $('choose-track').innerHTML = track(run.stage);
       const path = FT.PATHS[run.path], rank = FT.pathRank(run.stage);
       $('choose-party').textContent = condition(run) + ' · ' + path.name + ' ' + rank + '단계' +
@@ -18,16 +17,21 @@
       redraw($('choose-cards'), run.options.map((o, i) => {
         const map = FT.MAP_KINDS[o.map];
         return `<button class="pick ${o.tier}" data-act="stage" data-arg="${i}" data-focus="s${i}" data-key="${i + 1}" aria-pressed="${o === run.option}">
-          <span class="lineup" data-map="${o.map}"><i data-field-map="${i}"></i>${lineup(o)}</span>
-          ${this.choiceContent(FT.GOALS[o.goal].name, FT.TIERS[o.tier].name, FT.GOALS[o.goal].brief)}
-          <dl><dt>지형</dt><dd>${map.name} <i>${map.hint}</i></dd>
-          <dt>적</dt><dd>${o.enemies}명, ${FT.THEMES[o.theme].name}${levelText(o)} <i>${rosterText(FT.enemyRoster(o))}</i></dd>
-          <dt>악조건</dt><dd>${perilText(o)}</dd>
-          <dt>보상</dt><dd class="gain">${this.rewardText(o)}${FT.TIERS[o.tier].recruits > 1 ? ' <i>신병을 고르면 두 명이 옵니다</i>' : ''}</dd></dl></button>`;
+          <span class="lineup" data-map="${o.map}"><i data-field-map="${i}"></i></span>
+          ${this.choiceContent(FT.GOALS[o.goal].name, FT.TIERS[o.tier].name, map.name + ' · 적 ' + o.enemies)}
+        </button>`;
       }).join(''));
       fieldMaps($('choose-cards'), run);
+      const o = run.option, map = FT.MAP_KINDS[o.map];
       $('choose-legend').innerHTML = mapLegend(run.options);
+      $('choose-detail').innerHTML = `<p>${FT.GOALS[o.goal].brief}</p>
+        <dl><dt>지형</dt><dd>${map.name} <i>${map.hint}</i></dd>
+          <dt>적</dt><dd>${o.enemies}명, ${FT.THEMES[o.theme].name}${levelText(o)}
+            <span class="enemies">${lineup(o)} ${rosterText(FT.enemyRoster(o))}</span></dd>
+          <dt>악조건</dt><dd>${perilText(o)}</dd>
+          <dt>보상</dt><dd class="gain">${this.rewardText(o)}${FT.TIERS[o.tier].recruits > 1 ? ' <i>신병을 고르면 두 명이 옵니다</i>' : ''}</dd></dl>`;
       if ($('choose').hidden) this.show('choose');
+      else this.paintHaven();
     }
   });
 })();

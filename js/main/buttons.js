@@ -33,7 +33,7 @@
     'act-rest'() { G.planNight('rest'); },
     'act-train'() { G.planNight('train'); },
     leave() {
-      if (G.mode !== 'camp' || (G.plan.act === 'train' && !G.plan.trainee)) return;
+      if (G.mode !== 'camp' || G.roll || (G.plan.act === 'train' && !G.plan.trainee)) return;
       G.roll = null;
       G.run.leaveCamp(G.plan.trainee);
       G.loadStage();
@@ -58,12 +58,12 @@
     // 부대까지 이어서 고를 수 있게 창을 닫지 않는다.
     hero: { in: 'title', do(id) { G.hero = id; G.newRun(G.run.seed); FT.Screens.company(FT.Meta.pool(), G.party, G.hero); } },
     // 이야기 창. saga는 본편, people은 인물록, 비어 있으면 소설의 목차, 나머지는 소설의 장이다.
-    story: { in: ['title', 'result', 'over'], do(id) {
+    story: { in: ['title', 'result', 'over', 'brief', 'choose', 'camp'], do(id) {
       if (G.mode === 'title' && G.dropping) { G.dropping = false; G.showTitle(); }
       FT.Tales.mark(id);
       FT.Screens.story(id);
     } },
-    scene: { in: ['title', 'result', 'over'], do(arg) { G.replayScene(arg); } },
+    scene: { in: ['title', 'result', 'over', 'brief', 'choose', 'camp'], do(arg) { G.replayScene(arg); } },
     pick: { in: 'reward', do(arg) {
       const i = Number(arg);
       if (G.picked.includes(i)) G.picked = G.picked.filter(k => k !== i);

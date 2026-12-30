@@ -76,7 +76,8 @@
     const wolf = has('wolf');
     if (id === 'quick') {
       const cost = `사용 피로 +${base.fatigue * rate} → +${quick.fatigue * rate}`;
-      return `기본 대기 시간 ${base.cooldown}초 → ${quick.cooldown}초<span class="skill-link">${cost}${wolf ? '<br>늑대 발동 시 +0' : ''}</span>`;
+      const gear = run.party.find(m => FT.isHero(m.type))?.gear;
+      return `기본 대기 시간 ${FT.gearCooldown(base.cooldown, gear)}초 → ${FT.gearCooldown(quick.cooldown, gear)}초<span class="skill-link">${cost}${wolf ? '<br>늑대 발동 시 +0' : ''}</span>`;
     }
 
     // 영웅은 사용 피로가 먼저 쌓이고, 그 뒤에 주변 아군과 함께 함성 효과를 받는다.
@@ -233,7 +234,7 @@
   FT.extend(FT.Screens, {
     rewardText(o) {
       const picks = FT.TIERS[o.tier].picks;
-      return `${FT.REWARD_KINDS[o.reward]} 위주 3개 중 ${picks}개, 금화 ${o.gold}`;
+      return `${FT.REWARD_KINDS[o.reward]} 위주 3개 중 ${picks}개, 금화 ${o.gold} · 경험치 ${FT.victoryXP(o)}`;
     },
 
     reward(run, picked) {

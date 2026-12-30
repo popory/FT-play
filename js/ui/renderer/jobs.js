@@ -10,7 +10,7 @@
   FT.extend(FT.Renderer, class {
     jobMotion() {
       const { jobReady, time, def } = this.b, id = def.jobId, job = FT.JOBS[id];
-      const t = time - (jobReady - job.cd);
+      const t = time - (jobReady - FT.gearCooldown(job.cd, this.b.hero?.member?.gear));
       const windup = id === 'dragon' ? job.duration : 0.1;
       if (t >= windup + 0.23) return null;
       const done = t >= windup;

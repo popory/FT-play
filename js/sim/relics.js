@@ -2,11 +2,11 @@
 (function () {
   const C = FT.CONFIG, R = FT.RELICS;
 
-  // 레벨과 스킬 강화, 병과 업그레이드를 반영한 수치. p는 { type, level }, upgrades는 병과별 단계다.
+  // 레벨과 스킬 강화, 병과 업그레이드를 반영한 수치. p는 { type, level, gear }, upgrades는 병과별 단계다.
   const types = new Map();
   FT.typeOf = function (p, skills = [], upgrades = {}) {
     const base = FT.UNIT_TYPES[p.type], up = (p.level || 1) - 1, ups = FT.isHero(p.type) ? skills : [], rank = upgrades[p.type] || 0;
-    if (!up && !ups.length && !rank) return base;
+    if (!up && !ups.length && !rank) return FT.gearedType(base, p.gear);
     const key = `${p.type}/${up}/${ups.join()}/${rank}`;
     if (!types.has(key)) {
       const L = C.level, t = {
@@ -16,7 +16,7 @@
       if (rank) FT.applyUpgrade(t, p.type, rank);
       types.set(key, t);
     }
-    return types.get(key);
+    return FT.gearedType(types.get(key), p.gear);
   };
 
   const alliesNear = (b, at, radius) => b.livingAllies().filter(u => u !== at && FT.dist(u, at) < radius);

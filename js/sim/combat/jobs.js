@@ -151,7 +151,7 @@
       const f = { id, center: pos(h), until: this.time + (j.duration || 0) };
       const reason = casts[id](this, h, j, list, f);
       if (reason) return fail(reason);
-      this.jobReady = this.time + j.cd;
+      this.jobReady = this.time + FT.gearCooldown(j.cd, h.member?.gear);
       if (j.duration && id !== 'summon') this.jobField = f;
       this.emit({ type: 'shout', unit: h, text: j.skill });
       return true;

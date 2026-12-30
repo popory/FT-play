@@ -14,7 +14,9 @@
     }
     // 이긴 뒤의 장면을 보는 동안에는 아직 결과를 적지 않았으므로 전투로 남긴다.
     const fighting = ['playing', 'paused', 'ending'].includes(G.mode) || (G.mode === 'scene' && G.battle.status !== 'playing');
-    if (!FT.Save.write(G.run, fighting ? G.journal : null)) FT.Meta.saved = false;
+    const saved = FT.Save.write(G.run, fighting ? G.journal : null);
+    if (!saved) FT.Meta.saved = false;
+    return saved;
   };
 
   // 타이틀의 안내와 실제 복귀가 같은 순서로 카드를 읽는다. 예전 저장이나 잘못된 선택은 다시 고른다.

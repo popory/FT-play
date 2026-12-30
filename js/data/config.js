@@ -12,7 +12,8 @@ FT.CONFIG = {
   speed: { max: 5, budget: 12 },
 
   // 전장 표시 전용. 전투나 저장 기록에는 영향을 주지 않는다.
-  cues: { combine: 0.3, damage: 0.75, command: 0.85, critical: 0.2, urgent: 0.32 },
+  // wounded: 아군의 체력 막대를 보이기 시작하는 체력 비율. struck: 맞은 적의 체력 막대가 남아 있는 시간(전투 초). 고르는 규칙은 ui/renderer/focus.js에 있다.
+  cues: { combine: 0.3, damage: 0.75, command: 0.85, critical: 0.2, urgent: 0.32, wounded: 0.5, struck: 1 },
 
   // 전장 위 한 줄 알림(ui/hud/toast.js). 보이는 시간은 base + 글자 수 × letter초이며 min과 max 사이다.
   // seen: 이만큼(비율) 보였으면 다시 보여 주지 않는다. news: 증원 같은 소식이 기다리는 시간(전투 초). urgent: 이보다 빨리 끝나는 말은 먼저 보인다.

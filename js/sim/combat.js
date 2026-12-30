@@ -24,7 +24,7 @@
     if (got <= 0) return;
     u.hp += got;
     if (caster) caster.healed += got;
-    b.emit({ type: 'heal', x: u.x, y: u.y, amount: Math.round(got) });
+    b.emit({ type: 'heal', x: u.x, y: u.y, unit: u, amount: Math.round(got) });
   };
 
   // 언덕에 선 원거리 병사는 더 멀리 쏜다.
@@ -93,7 +93,7 @@
     target.flash = 0.1;
     b.stats.damage[attacker.team] += dmg;
     const mine = attacker === b.controlled;
-    b.emit({ type: 'hit', targetId: target.id, x: target.x, y: target.y, amount: dmg, flank, team: target.team, controlled: target === b.controlled, mine, metal: target.type.armor >= 9, weapon: attacker.type.weapon });
+    b.emit({ type: 'hit', targetId: target.id, unit: target, x: target.x, y: target.y, amount: dmg, flank, team: target.team, controlled: target === b.controlled, mine, metal: target.type.armor >= 9, weapon: attacker.type.weapon });
     if (target.hp > 0 || FT.Relics.saves(b, target)) return;
     target.hp = 0;
     target.dead = true;

@@ -81,14 +81,18 @@
     '....kkkkkkkkkk....'
   ];
   const SHUT = [
-    '....kkkkkkkkkk....',
-    '..kkSSSSSSSSSSkk..',
-    '.kSSkTkkTkkTkkSSk.',
-    '.kSkkTTkTTkTTkkSk.',
-    '.ksTTkTTkTTkTTksk.',
-    '.ksskTkkTkkTkkssk.',
-    '..kkssssssssssskk.',
-    '....kkkkkkkkkk....'
+    '...kk..............kk...',
+    '..kTTkk..........kkTTk..',
+    '.kTSSTTk........kTTSSTk.',
+    '.kTSkkkTk......kTkkkSTk.',
+    'kTSSTTk.k......k.kTTSSTk',
+    'kTSkkkTk........kTkkkSTk',
+    'kSSSTTk..kk..kk..kTTSSSk',
+    'kSSkkkk.kTTkkTTk.kkkkSSk',
+    '.kSSSkkkTTTkkTTTkkkSSSk.',
+    '.kssSSSSSSSrrSSSSSSSssk.',
+    '..kkssssssrrrrsssssskk..',
+    '....kkkkkkkkkkkkkkkk....'
   ];
   const WISPS = [
     ['..k..', '.kok.', '.koGk', 'kogGk', 'kgGGk', '.kgk.'],
@@ -117,11 +121,12 @@
   }
 
   Object.assign(FT.DrawFx, {
-    // 던진 갈고리는 닿은 적을 따라 끌려온다.
+    // 던진 갈고리는 닿은 적을 따라 끌려오고, 적이 비틀거리는 동안 팽팽하게 남는다.
     tether(ctx, f, p) {
+      if (f.unit.dead) f.dur = Math.min(f.dur, Math.max(0.4, f.t));
       const side = Math.cos(f.from.facing) < 0 ? -1 : 1;
       const x0 = f.from.x + side * 8, y0 = f.from.y - 11, x1 = f.unit.x, y1 = f.unit.y - 11;
-      ctx.globalAlpha = p < 0.7 ? 1 : (1 - p) / 0.3;
+      ctx.globalAlpha = p < 0.8 ? 1 : (1 - p) / 0.2;
       links(ctx, x0, y0, x1, y1);
       const img = FT.Sprites.weapon('hook');
       ctx.save();
@@ -130,11 +135,34 @@
       ctx.drawImage(img, 11, 0, 9, 15, -5, -7, 9, 15);
       ctx.restore();
     },
-    // 다물린 덫이 튀어 올랐다가 사라진다.
+    // 끌려온 적의 발이 땅을 긁은 두 줄. 비틀거리는 동안 길어지고 천천히 지워진다.
+    scrape(ctx, f, p) {
+      if (f.t <= f.hold && !f.unit.dead || f.tx === undefined) { f.tx = f.unit.x; f.ty = f.unit.y; }
+      const dx = f.tx - f.x, dy = f.ty - f.y, d = Math.hypot(dx, dy);
+      if (d < 12) return;
+      // 흙이 파인 자리는 길이와 높이가 고르지 않다. 군데군데 밀려난 흙만 밝다.
+      ctx.globalAlpha = 0.8 * (1 - p ** 3);
+      for (const side of [-5, 5]) for (let i = 0, n = side > 0 ? 2 : 0; i < d - 6; i += 7, n++) {
+        const x = Math.round(f.x + dx * i / d - dy / d * side * 0.8), y = Math.round(f.y + dy * i / d + dx / d * side * 0.6) + 2 + n % 2;
+        const w = 3 + n * 5 % 4;
+        ctx.fillStyle = '#5a4028'; ctx.fillRect(x - 2, y, w, 2);
+        if (n % 3) { ctx.fillStyle = '#d8bb86'; ctx.fillRect(x - 2 + n % 2, y - 1, 2, 1); }
+      }
+    },
+    // 다물린 덫이 튀어 올랐다가, 묶인 적의 발목을 풀릴 때까지 물고 있는다.
     snap(ctx, f, p) {
-      const img = tile('shut', SHUT), lift = Math.round(5 * Math.sin(Math.min(1, p * 4) * Math.PI));
-      ctx.globalAlpha = p < 0.6 ? 1 : (1 - p) / 0.4;
-      ctx.drawImage(img, Math.round(f.x) - 9, Math.round(f.y) - 6 - lift);
+      const u = f.unit;
+      if (u?.dead) f.dur = Math.min(f.dur, Math.max(0.4, f.t));
+      const at = u || f, w = Math.round(24 * (u?.type.scale || 1)), h = w >> 1, img = tile('shut', SHUT);
+      const lift = Math.round(6 * Math.sin(Math.min(1, f.t / 0.18) * Math.PI)), shake = f.t < 0.35 ? Math.round(Math.sin(f.t * 60)) : 0;
+      const x = Math.round(at.x) + shake, y = Math.round(at.y) - lift;
+      ctx.globalAlpha = p < 0.88 ? 1 : (1 - p) / 0.12;
+      ctx.drawImage(img, x - h, y - h + 4, w, h);
+      if (u && f.t % 0.45 < 0.12) { // 쇠가 번쩍인다
+        const gx = x + (Math.floor(f.t / 0.45) % 2 ? h - 3 : 2 - h);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(gx, y - h + 3, 1, 5); ctx.fillRect(gx - 2, y - h + 5, 5, 1);
+      }
     },
     // 혼이 바닥에서 돌며 솟는다.
     soul(ctx, f, p) {

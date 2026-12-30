@@ -39,6 +39,7 @@
       this.miniCtx = minimap.getContext('2d');
       this.debug = false;
       this.shaky = true; // 화면 흔들림 설정
+      this.full = false; // 숫자와 막대를 모두 보는 설정(renderer/focus.js)
       this.eye = null;   // 전장 위의 장면이 비추는 곳. 이때는 조작 캐릭터 대신 여기를 따라가고 병사들의 표시를 지운다
       this.panelElements = [...document.querySelectorAll('#me, #goal, #map, #slot, #bottom')];
       this.panelObserver = new ResizeObserver(() => this.measurePanels());
@@ -122,6 +123,7 @@
       this.fx = [];
       this.corpses = deaths.filter(e => !e.unit.spirit).map(e => this.corpse(e, 9));
       this.pings = [];
+      this.struck = new Map(); // 적이 마지막으로 맞은 전투 시각
       this.dustT = 0;
       this.shake = 0;
       this.clock = 0;

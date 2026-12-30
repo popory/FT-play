@@ -8,17 +8,20 @@
     hit(r, e) {
       const strong = e.mine || e.flank;
       // 가까이 붙은 다른 병사의 피해를 섞지 않는다. 첫 타격을 기준으로 묶어 긴 연타도 끝없이 쌓이지 않는다.
-      const cues = FT.CONFIG.cues, important = strong || e.controlled;
-      const sum = e.targetId != null && r.fx.find(f => f.kind === 'num' && f.targetId === e.targetId && f.t < cues.combine);
+      const cues = FT.CONFIG.cues, important = strong || e.controlled, marked = r.marked(e.unit);
+      const shown = r.showsHit(e); // 덜어낸 숫자도 맞은 자리의 불꽃과 번쩍임은 남긴다
+      const sum = shown && e.targetId != null && r.fx.find(f => f.kind === 'num' && f.targetId === e.targetId && f.t < cues.combine);
+      r.struck.set(e.targetId, r.b.time);
       if (sum) {
         const old = sum.text.length;
         sum.text = String(Number(sum.text) + e.amount);
         if (sum.text.length !== old || e.flank && !sum.flank) sum.spot = null;
         sum.important ||= important;
         sum.flank ||= e.flank;
-      } else {
+        sum.marked ||= marked;
+      } else if (shown) {
         r.addFx('num', cues.damage, { targetId: e.targetId, x: e.x + around(12), y: e.y - 34,
-          text: String(e.amount), flank: e.flank, team: e.team, important });
+          text: String(e.amount), flank: e.flank, team: e.team, important, marked });
       }
       r.sparks(strong ? 7 : 4, e.x, e.y - 8, e.team === 'ally' ? '#ff9b8a' : '#ffe08a');
       if (strong) r.addFx('impact', 0.12, { x: e.x, y: e.y - 9, r: e.flank ? 13 : 10, spin: Math.random() * 3 });
@@ -37,7 +40,7 @@
       if (u.summoned) r.shout(u, '지원병 쓰러짐', 1.3);
       else if (u.team === 'ally') r.shout(u, `${u.name} 전사`, 2, { bad: true });
     },
-    heal(r, e) { r.addFx('num', 0.9, { x: e.x, y: e.y - 31, text: `+${e.amount}`, color: '#9dff8a' }); },
+    heal(r, e) { if (r.showsHeal(e)) r.addFx('num', 0.9, { x: e.x, y: e.y - 31, text: `+${e.amount}`, color: '#9dff8a' }); },
     herbs(r, e) {
       r.addFx('wave', 0.45, { x: e.x, y: e.y, r: e.radius, color: '#a9ec72' });
       r.sparks(6, e.x, e.y - 8, i => (i % 2 ? '#9ddb5a' : '#ff8fb4'));
@@ -64,14 +67,19 @@
     falcon(r, e) { for (let i = 0; i < 3; i++) r.spark(e.x, e.y - 20, i % 2 ? '#f3e6c8' : '#b98a55'); }, // 깃털
     mark(r, e) { r.addFx('impact', 0.16, { x: e.unit.x, y: e.unit.y - 12, r: 12, spin: 0.6 }); },
     snap(r, e) {
-      r.addFx('snap', 0.7, { x: e.x, y: e.y });
+      // 묶인 적마다 풀릴 때까지 다물린 덫을 채운다. 묶이지 않는 보스에게는 자리에서 튀었다가 사라진다.
+      const held = e.units.filter(u => !u.dead && !u.type.boss);
+      for (const u of held) r.addFx('snap', e.hold, { unit: u });
+      if (!held.length) r.addFx('snap', 0.7, { x: e.x, y: e.y });
+      r.addFx('impact', 0.18, { x: e.x, y: e.y - 5, r: 22, spin: 0.4 });
       r.sparks(6, e.x, e.y - 3, i => (i % 2 ? '#f1f0f4' : '#c9b57a'));
       r.dusts(3, e.x, e.y);
       if (e.radius) r.addFx('wave', 0.3, { x: e.x, y: e.y, r: e.radius, color: '#d7d5e2' });
       if (e.mine) r.shake = Math.max(r.shake, 3);
     },
     hook(r, e) {
-      r.addFx('tether', 0.4, { from: e.from, unit: e.unit });
+      r.addFx('tether', Math.max(0.4, e.hold), { from: e.from, unit: e.unit });
+      if (e.hold) r.addFx('scrape', e.hold + 0.9, { unit: e.unit, hold: e.hold, x: e.tx, y: e.ty });
       r.dusts(3, e.unit.x, e.unit.y);
       if (e.mine) r.shake = Math.max(r.shake, 3);
     },

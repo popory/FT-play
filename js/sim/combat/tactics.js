@@ -151,7 +151,7 @@
     const u = p.owner, [hit] = foesNear(b, p, 5, u.team).filter(e => !e.roll);
     if (!hit) return true;
     const caught = u.type.snare ? foesNear(b, p, u.type.snare, u.team).filter(e => !e.roll) : [hit];
-    b.emit({ type: 'snap', x: p.x, y: p.y, radius: u.type.snare || 0, mine: u === b.controlled });
+    b.emit({ type: 'snap', x: p.x, y: p.y, radius: u.type.snare || 0, units: caught, hold: u.type.hold, mine: u === b.controlled });
     for (const e of caught) {
       // 덫은 발밑에서 닫히므로 측면을 노린 공격으로 치지 않는다.
       Combat.damage(b, u, e, u.type.atk, e.x + Math.cos(e.facing), e.y + Math.sin(e.facing), 0);
@@ -162,7 +162,7 @@
 
   // ── 사슬 ──
   function drag(b, u, e) {
-    b.emit({ type: 'hook', x: u.x, y: u.y, from: u, unit: e, mine: u === b.controlled });
+    b.emit({ type: 'hook', x: u.x, y: u.y, from: u, unit: e, tx: e.x, ty: e.y, hold: e.type.boss ? 0 : u.type.stagger, mine: u === b.controlled });
     Combat.damage(b, u, e, u.type.atk, u.x, u.y, 0);
     if (e.dead || e.type.boss) return;
     const gap = FT.dist(u, e) - u.r - e.r - 8, d = Math.min(u.type.pull / e.type.mass, gap);

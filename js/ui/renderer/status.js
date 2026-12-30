@@ -115,8 +115,9 @@
         ctx.restore();
       }
       if (mine && u.hidden) this.label(ctx, '매복', x, top - 22, 11, '#cbffad');
-      const showBars = hp < 1 || mine || u.isHero || u.type.boss || (ally && u.fatigue > 45);
+      const showBars = this.barLevel(u); // 난전에서는 지금 봐야 할 병사만 보인다(focus.js)
       if (showBars) {
+        ctx.globalAlpha = showBars;
         const w = Math.round(20 * scale), row = Math.round(top);
         const critical = hp > 0 && hp <= FT.CONFIG.cues.critical;
         const emphasis = mine || ally && critical;
@@ -151,6 +152,7 @@
             ctx.fillRect(cx, row - 2, 1, 5);
           }
         }
+        ctx.globalAlpha = 1;
       }
       if (u.summoned && !u.spirit && ally && !u.dead && this.b.status === 'playing') {
         const left = u.leaveAt - this.b.time;
@@ -166,8 +168,9 @@
           ctx.drawImage(icon, Math.round(px), py);
         }
       }
-      const exhausted = u.fatigue >= FT.CONFIG.fatigue.exhausted;
-      const count = Number(u.stun > 0) + Number(u.chill > 0) + Number(!!u.surrounded) + Number(exhausted);
+      const all = this.showsState(u), chilled = all && u.chill > 0, surrounded = all && u.surrounded;
+      const exhausted = all && u.fatigue >= FT.CONFIG.fatigue.exhausted;
+      const count = Number(u.stun > 0) + Number(chilled) + Number(!!surrounded) + Number(exhausted);
       if (count && x >= this.view.x && x < this.view.x + this.viewW) {
         const compact = !mine && !u.type.boss && !u.isHero;
         const step = compact ? 12 : 22, width = step * count - 1;
@@ -179,8 +182,8 @@
           bx = x - gap - extra - width;
         }
         if (u.stun > 0) { this.badge(ctx, bx, top, '기절', '#ffe890', compact); bx += step; }
-        if (u.chill > 0) { this.badge(ctx, bx, top, '서리', '#94edff', compact); bx += step; }
-        if (u.surrounded) { this.badge(ctx, bx, top, '포위', ally ? '#ff7a79' : '#ffcb65', compact); bx += step; }
+        if (chilled) { this.badge(ctx, bx, top, '서리', '#94edff', compact); bx += step; }
+        if (surrounded) { this.badge(ctx, bx, top, '포위', ally ? '#ff7a79' : '#ffcb65', compact); bx += step; }
         if (exhausted) this.badge(ctx, bx, top, '탈진', '#daabff', compact);
       }
       if (u.resting && ally && u.state === 'rest' && (u.fatigue > 0 || hp < FT.CONFIG.rest.rear.hpCap)) { // 회복 중

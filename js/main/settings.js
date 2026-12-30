@@ -10,6 +10,7 @@
   function apply() {
     FT.Sound.applyVolume();
     G.renderer.shaky = FT.Settings.shake;
+    G.renderer.full = FT.Settings.details;
     show();
   }
   G.toggleSound = function () {

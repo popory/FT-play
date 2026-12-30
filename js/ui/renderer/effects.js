@@ -289,7 +289,7 @@
   const herbs = '#a9ec72', song = '#ff9ac0';
   const supportWave = f => f.color === herbs || f.color === song;
   // 큰 기술이 병사와 보스의 위험 경계를 덮지 않도록 먼저 그린다.
-  const groundKinds = new Set(['dust', 'blast', 'meteor', 'rain', 'radiance', 'cuts', 'streak']);
+  const groundKinds = new Set(['dust', 'blast', 'meteor', 'rain', 'radiance', 'cuts', 'streak', 'scrape']);
   const groundSprite = f => groundKinds.has(f.kind) || (f.kind === 'wave' && (f.order || f.ground));
   const groundEffect = f => groundSprite(f) || (f.kind === 'wave' &&
     (f.color === dodgeBlue || f.color === wardBlue || supportWave(f)));
@@ -434,8 +434,8 @@
   // 효과 종류별 그리기. p는 0에서 1까지 지나간 정도, r은 렌더러다. 투명도는 1 - p²으로 맞춰진 채 넘어온다.
   const DRAW = FT.DrawFx = {
     num(ctx, f, p, r) {
-      const color = f.color || (f.team === 'ally' ? '#ff9989' : f.flank ? '#ffda86' : f.important ? '#fff5d2' : '#f2efdf');
-      if (f.team && !f.important && !f.flank) ctx.globalAlpha *= 0.78;
+      const color = f.color || (f.marked ? '#ffb25e' : f.team === 'ally' ? '#ff9989' : f.flank ? '#ffda86' : f.important ? '#fff5d2' : '#f2efdf');
+      if (f.team && !f.important && !f.flank && !f.marked) ctx.globalAlpha *= 0.78;
       const text = f.text + (f.flank ? '!' : '');
       const counter = f.text === '반격!';
       const note = text === '♪' ? 'note' : text === '♫' ? 'pair' : null;

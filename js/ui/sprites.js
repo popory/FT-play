@@ -82,14 +82,14 @@
       const outline = style !== 'flash';
       if (outline) {
         // 48칸을 36칸으로 줄일 때 영웅의 하늘색 선이 빠지지 않도록 바깥 한 칸만 옅게 덧댄다.
-        const thickness = style === 'gold' || style === 'hero' ? 2 : 1;
+        const thickness = style === 'gold' || style === 'hero' || style === 'mark' ? 2 : 1;
         for (let r = thickness; r > 0; r--) {
           g.globalAlpha = style === 'hero' && r === 2 ? 0.55 : 1;
           for (const [x, y] of [[-r, 0], [r, 0], [0, r], [0, -r]]) g.drawImage(base, x, y);
         }
       } else g.drawImage(base, 0, 0);
       g.globalCompositeOperation = 'source-in';
-      g.fillStyle = { gold: '#ffdf60', hero: '#8ce7ff', frost: '#8adfff', fire: '#ff8351', spirit: '#54d6a8', flash: '#fff4de' }[style];
+      g.fillStyle = { gold: '#ffdf60', mark: '#ff9d2e', hero: '#8ce7ff', frost: '#8adfff', fire: '#ff8351', spirit: '#54d6a8', flash: '#fff4de' }[style];
       g.fillRect(0, 0, size, size);
       g.globalCompositeOperation = 'source-over';
       if (!outline || style === 'spirit') g.globalAlpha = 0.55;

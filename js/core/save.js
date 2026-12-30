@@ -42,18 +42,19 @@
   const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   FT.Settings = {
     volume: 0.6, muted: false, shake: !calm, contrast: 0.8, speed: 1,
+    details: false, // 난전에서 덜어낸 숫자, 체력 막대, 상태표를 모두 보인다(ui/renderer/focus.js)
     scenes: 'once', // 본편 장면. once는 처음 볼 때만, always는 매번, off는 보여 주지 않는다
     load() {
       const d = read(SETTINGS) || {};
       if (Number.isFinite(d.contrast)) this.contrast = FT.clamp(d.contrast, 0.6, 1);
       if (Number.isFinite(d.volume)) this.volume = FT.clamp(d.volume, 0, 1);
       if (Number.isInteger(d.speed)) this.speed = FT.clamp(d.speed, 1, FT.CONFIG.speed.max);
-      for (const k of ['muted', 'shake']) if (typeof d[k] === 'boolean') this[k] = d[k];
+      for (const k of ['muted', 'shake', 'details']) if (typeof d[k] === 'boolean') this[k] = d[k];
       if (['once', 'always', 'off'].includes(d.scenes)) this.scenes = d.scenes;
     },
     set(change) {
       Object.assign(this, change);
-      write(SETTINGS, { volume: this.volume, muted: this.muted, shake: this.shake, contrast: this.contrast, speed: this.speed, scenes: this.scenes });
+      write(SETTINGS, { volume: this.volume, muted: this.muted, shake: this.shake, contrast: this.contrast, speed: this.speed, details: this.details, scenes: this.scenes });
     }
   };
 })();

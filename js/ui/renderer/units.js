@@ -103,7 +103,7 @@
       const action = u.isHero && this.b.jobReady > 0 && !u.roll && !u.flash && !u.spin && !u.cast
         ? this.jobMotion() : null;
       const frame = action ? action.frame : S.pose(u, moving, this.clock);
-      const style = u === this.b.controlled ? 'gold' : u.spirit ? 'spirit' : u.isHero ? 'hero'
+      const style = u === this.b.controlled ? 'gold' : this.marked(u) ? 'mark' : u.spirit ? 'spirit' : u.isHero ? 'hero'
         : u.type.boss ? (u.typeId === 'bossVarg' ? 'frost' : 'fire') : '';
       const cheer = this.b.status === 'won' && u.team === 'ally' ? Math.abs(Math.sin(this.clock * 13 + u.id)) * 6 : 0; // 이기면 모두 뛰며 기뻐한다
       const bob = cheer || (u.spirit ? 3 + Math.sin(this.clock * 4 + u.id) * 1.5 : 0) || (frame === 1 || frame === 2 ? 0.6 : 0);

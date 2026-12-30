@@ -135,3 +135,9 @@ dialog.sheet .close:focus-visible { outline: 1px solid var(--gold); outline-offs
 @media (max-height: 560px) {
   #paused .settings { gap: 3px; }
 }
+/* 가로로 든 휴대폰에서는 켜고 끄는 두 항목을 한 줄에 둔다. */
+@media (max-height: 560px) and (min-width: 440px) {
+  #paused .settings { grid-template-columns: auto auto; column-gap: 26px; }
+  #paused .settings label { grid-column: 1 / -1; }
+  #paused .settings label.tick { grid-column: auto; }
+}

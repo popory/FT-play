@@ -27,6 +27,7 @@
 
   // 조작 캐릭터와 주변 병사를 나눠 섞는다. 시간은 초, 필터는 주파수와 데시벨이다.
   FT.SOUND_MIX = {
+    music: { gain: 0.48, homeIn: 0.55, homeOut: 0.32, battleIn: 0.12, ending: 0.42, pause: 0.045 },
     player: { rank: 2.5, weight: [165, 2.4], edge: [4100, -1.6], swing: 0.32 },
     crowd: { lowCut: 105, edge: [2450, -4.5], dip: 0.63, attack: 0.006, hold: 0.052, release: 0.068 },
     impact: { light: 5, heavy: 30, gain: [0.88, 1.1], pitch: [1.035, 0.91] },

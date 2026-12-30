@@ -1,50 +1,54 @@
-// 전투 배경음악은 첫 입력 후 비동기로 준비한다. 재생 상태와 위치는 이 창에서만 유지한다.
+// 로비와 야영지는 한 곡을 공유한다. 재생 위치와 음원은 이 창에서만 유지한다.
 (function () {
+  const home = { file: 'by-the-embers', key: 'campTrack', offset: 0 };
+  const battle = { file: 'dawn-riders', key: 'battleTrack', offset: 0 };
+  const mix = FT.SOUND_MIX.music;
+
+  function current() {
+    if (document.hidden) return null;
+    const mode = FT.Game.mode;
+    if (mode === 'playing') return battle;
+    return ['title', 'brief', 'camp', 'choose'].includes(mode) ? home : null;
+  }
+
   FT.extend(FT.Sound, {
-    // 파일을 직접 열 때도 재생할 수 있게 음원은 일반 스크립트로 읽는다. 효과음 준비는 기다리지 않는다.
-    prepareMusic() {
-      if (!this.musicBus || this.score || this.loadingMusic) return;
-      this.loadingMusic = true;
+    // 파일로 직접 열어도 동작하도록 일반 스크립트로 읽는다. 두 곡은 따로 준비한다.
+    prepareMusic(song) {
+      if (song.buffer || song.loading) return;
+      song.loading = true;
       const script = document.createElement('script');
-      script.src = 'assets/music/dawn-riders.js';
-      script.onerror = () => { this.loadingMusic = false; script.remove(); };
+      script.src = 'assets/music/' + song.file + '.js';
+      script.onerror = () => { song.loading = false; script.remove(); };
       script.onload = async () => {
         script.remove();
         try {
-          const data = atob(FT.battleTrack);
+          const data = atob(FT[song.key]);
           const bytes = new Uint8Array(data.length);
           for (let i = 0; i < bytes.length; i++) bytes[i] = data.charCodeAt(i);
-          this.score = await this.ctx.decodeAudioData(bytes.buffer);
-          this.playMusic(FT.Game.mode === 'playing');
+          song.buffer = await this.ctx.decodeAudioData(bytes.buffer);
+          // 준비하는 사이 다른 화면으로 넘어갔으면 뒤늦게 시작하지 않는다.
+          if (current() === song) this.playMusic();
         } catch {
-          console.warn('전투 음악을 준비하지 못했습니다.');
+          console.warn('배경음악을 준비하지 못했습니다.', song.file);
         } finally {
-          delete FT.battleTrack;
-          this.loadingMusic = false;
+          delete FT[song.key];
+          song.loading = false;
         }
       };
       document.head.appendChild(script);
     },
 
-    // 전투 시간 대신 오디오 시계를 쓴다. 배속과 무관하게 재생하고 다음 전투에서도 이어 듣는다.
-    playMusic(on) {
+    // 전투 배속과 무관하게 오디오 시계로 곡마다 듣던 위치를 기억한다.
+    playMusic() {
       if (!this.musicBus) return;
-      if (!this.score) { if (on) this.prepareMusic(); return; }
+      const song = current(), mode = FT.Game.mode;
+      if (!document.hidden && ['brief', 'choose', 'paused'].includes(mode)) this.prepareMusic(battle);
+      if (this.track?.song === song) return;
       const ctx = this.ctx, now = ctx.currentTime;
-      if (on && !this.track) {
-        const src = ctx.createBufferSource(), fade = ctx.createGain();
-        src.buffer = this.score;
-        src.loop = true;
-        src.connect(fade).connect(this.musicBus);
-        fade.gain.setValueAtTime(0, now);
-        fade.gain.linearRampToValueAtTime(1, now + 0.12);
-        const offset = this.musicOffset || 0;
-        src.start(now, offset);
-        this.track = { src, fade, start: now - offset };
-      } else if (!on && this.track) {
-        const { src, fade, start } = this.track;
-        this.musicOffset = (now - start) % this.score.duration;
-        const end = now + (FT.Game.mode === 'ending' ? 0.42 : 0.045);
+      if (this.track) {
+        const { src, fade, start, song: old } = this.track;
+        old.offset = (now - start) % old.buffer.duration;
+        const end = now + (old === home ? mix.homeOut : mode === 'ending' ? mix.ending : mix.pause);
         const level = fade.gain.value;
         fade.gain.cancelScheduledValues(now);
         fade.gain.setValueAtTime(level, now);
@@ -52,6 +56,18 @@
         src.stop(end);
         this.track = null;
       }
+      if (!song) return;
+      if (!song.buffer) { this.prepareMusic(song); return; }
+      const src = ctx.createBufferSource(), fade = ctx.createGain();
+      src.buffer = song.buffer;
+      src.loop = true;
+      src.connect(fade).connect(this.musicBus);
+      fade.gain.setValueAtTime(0, now);
+      fade.gain.linearRampToValueAtTime(1, now + (song === home ? mix.homeIn : mix.battleIn));
+      src.start(now, song.offset);
+      this.track = { src, fade, song, start: now - song.offset };
     }
   });
+
+  document.addEventListener('visibilitychange', () => FT.Sound.playMusic());
 })();

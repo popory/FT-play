@@ -41,6 +41,14 @@ h2.s2 { color: var(--squad2); }
 .pips { margin-left: 4px; font-size: 10px; color: #c9780f; }
 .pips u { color: #a08a6c70; text-decoration: none; }
 #upgrades .raised { background: #ffe9a0; }
+#camp-outlook {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  margin-top: 7px; padding-top: 6px; border-top: 1px solid #aa754770;
+  font-size: 12px; line-height: 1.5; color: #57412b; gap: 1px 8px;
+}
+#camp-outlook[hidden] { display: none; }
+#camp-outlook b { color: #13605a; }
+#camp-outlook strong { color: #933328; }
 #camp-owned { margin-top: 14px; }
 .owned { display: inline-flex; align-items: center; gap: 5px; margin: 0 10px 4px 0; font-size: 12px; }
 .owned .art { width: 20px; height: 20px; }

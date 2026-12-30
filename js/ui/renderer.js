@@ -135,24 +135,31 @@
 
     // alpha: 고정 틱 사이 보간 비율, dt: 연출용 시간(일시정지면 0), speed: 배속. 카메라도 그만큼 빨리 따라간다
     draw(alpha, dt, realDt, speed = 1) {
-      const b = this.b, ctx = this.ctx, k = this.k;
-      this.clock += dt;
+      const b = this.b, ctx = this.ctx;
       this.commandDt = realDt ?? dt;
+      dt = this.prepareFlare?.(dt) ?? dt;
+      this.clock += dt;
+      this.flareDt = Math.min(dt, this.commandDt * FT.CONFIG.flare.speedLimit);
       const c = this.eye || b.controlled;
       const cx = c.px + (c.x - c.px) * alpha, cy = c.py + (c.y - c.py) * alpha;
       const ease = 1 - Math.exp(-7 * realDt * speed);
       this.cam.x += (cx - this.cam.x) * ease;
       this.cam.y += (cy - this.cam.y) * ease;
+      // 이번 장면의 실제 시야를 클릭·터치 변환과 미니맵도 함께 사용한다. 캔버스 자체는 늘리지 않는다.
+      const shot = this.flareCamera?.(cx, cy);
+      const k = this.k * (shot?.zoom ?? 1);
+      this.viewW = this.canvas.width / k;
+      this.viewH = this.canvas.height / k;
       const maxX = b.map.width - this.viewW, maxY = b.map.height - this.viewH;
-      let x0 = maxX > 0 ? FT.clamp(this.cam.x - this.viewW / 2, 0, maxX) : maxX / 2;
-      let y0 = maxY > 0 ? FT.clamp(this.cam.y - this.viewH / 2, 0, maxY) : maxY / 2;
+      let x0 = maxX > 0 ? FT.clamp(this.cam.x + (shot?.dx ?? 0) - this.viewW / 2, 0, maxX) : maxX / 2;
+      let y0 = maxY > 0 ? FT.clamp(this.cam.y + (shot?.dy ?? 0) - this.viewH / 2, 0, maxY) : maxY / 2;
       // 카메라가 늦더라도 조작 병사는 언제나 화면 안, 정보창 밖에 둔다. 먼 병사로 바꾸면 그 병사가 보이는 곳까지는 바로 옮기고 나머지는 천천히 따라간다.
       x0 = cx - FT.clamp(cx - x0, 24, this.viewW - 24);
       y0 = cy - this.followEdge(cx - x0, cy - y0);
       this.shake = Math.max(0, this.shake - dt * 18);
       this.dustT -= dt;
       if (dt && this.dustT <= 0 && Math.hypot(c.vx, c.vy) > 40) { this.dustT = c.roll ? 0.03 : 0.16; this.dust(c.x, c.y + 2); }
-      if (this.shaky && this.shake > 0) { x0 += (Math.random() - 0.5) * this.shake; y0 += (Math.random() - 0.5) * this.shake; }
+      if (this.shaky && this.shake > 0 && dt > 0 && !this.calm) { x0 += (Math.random() - 0.5) * this.shake; y0 += (Math.random() - 0.5) * this.shake; }
       x0 = Math.round(x0 * k) / k; y0 = Math.round(y0 * k) / k;
       this.view = { x: x0, y: y0 };
 
@@ -200,6 +207,7 @@
       this.drawFuses(ctx, alpha);
       this.drawFog(ctx, dt);
       this.drawWeather(ctx);
+      this.drawGlints?.(ctx);
       const urgent = [];
       for (const o of list) {
         if (o.u?.isHero) this.drawCounter(ctx, o.u, o.x, o.y);

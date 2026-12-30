@@ -33,9 +33,9 @@
       if ($('camp').hidden) el.open = false;
       el.innerHTML = `<summary>${path.name} ${rank}단계${next}　 |　 병사 전적 · 정예 ${soldiers.filter(m => m.battles >= 4).length}명</summary>
         <p>${FT.heroText(path.ranks.slice(0, rank).join(' · '), run.heroId)}</p>
-        <p>2회 생환 시 특성 획득 · 4회 생환 시 ◆ 정예 승급으로 공격 간격 8% 단축</p>` +
+        <p>2회 생환 시 특성 획득 · 4회 생환 시 ◆ 정예 승급으로 공격 간격 8% 단축 · 6회 생환 시 성격별 특성 추가</p>` +
         table(['병사', '특성', '생환', '누적 처치'], soldiers.map(m =>
-          [safe(m.name) + badge(m), trait(m)?.desc || '—', FT.service(m) + '회', m.kills || 0])) + memorial(run);
+          [safe(m.name) + badge(m), [trait(m)?.desc, FT.veteranTrait(m) && FT.veteranTrait(m).name + ' ' + FT.veteranTrait(m).desc].filter(Boolean).join(' · ') || '—', FT.service(m) + '회', m.kills || 0])) + memorial(run);
     },
     honors(id, run, record) {
       const el = $(id), h = record?.honors;

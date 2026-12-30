@@ -85,7 +85,7 @@
     target.lastCombat = b.time;
     attacker.lastCombat = b.time;
     target.hitBy = attacker;
-    const dmg = Combat.absorb(b, target, Math.max(1, Math.round(amount)));
+    const dmg = FT.guardHero(b, target, Combat.absorb(b, target, Math.max(1, Math.round(amount))));
     if (dmg <= 0) return;
     const by = attacker.master || attacker; // 혼령의 공은 불러낸 강령술사에게 돌린다
     by.damage += Math.min(dmg, target.hp);

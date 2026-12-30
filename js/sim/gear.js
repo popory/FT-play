@@ -3,6 +3,15 @@
   const { prices, weapon, armor, skill } = FT.GEAR;
   const empty = { weapon: 0, armor: 0, skill: 0 };
   const rates = m => FT.isHero(m.type) ? prices.hero : prices.mercenary;
+  const investment = (m, costs) => Object.keys(empty).reduce((sum, key) =>
+    sum + costs.slice(0, m.gear?.[key] || 0).reduce((a, b) => a + b, 0), 0);
+  FT.salvage = m => !m?.gear || FT.isHero(m.type) ? 0 :
+    Math.floor((m.gearPaid ?? investment(m, prices.mercenary)) * FT.GEAR.salvage);
+  FT.canEquip = (run, m) => Object.keys(empty).some(key => {
+    const cost = run.gearCost(m, key);
+    return cost !== null && cost <= run.gold;
+  });
+
   FT.gearCooldown = (seconds, gear) => !gear?.skill ? seconds :
     Math.round(seconds * (1 - skill.reduction * gear.skill) * 1000) / 1000;
 
@@ -12,7 +21,12 @@
     const t = { ...base, atk: base.atk + weapon.atk * gear.weapon,
       hp: base.hp + armor.hp * gear.armor, armor: base.armor + armor.defense * gear.armor };
     if (gear.skill) {
-      if (base.skill) t.skill = { ...base.skill, cooldown: FT.gearCooldown(base.skill.cooldown, gear) };
+      if (base.skill) {
+        const s = base.skill;
+        t.skill = { ...s, cooldown: FT.gearCooldown(s.cooldown, gear), mult: s.mult * skill.damage,
+          radius: s.radius + (gear.skill >= 2 ? skill.radius : 0),
+          knockback: s.knockback * (gear.skill >= 2 ? skill.knock : 1), gearRank: gear.skill };
+      }
       else t.interval = FT.gearCooldown(base.interval, gear);
     }
     return t;
@@ -25,7 +39,13 @@
         const g = m.gear;
         if (g && Object.keys(empty).every(k => Number.isInteger(g[k]) && g[k] >= 0 && g[k] <= rates(m).length)) {
           m.gear = { weapon: g.weapon, armor: g.armor, skill: g.skill };
-        } else delete m.gear;
+          if (!FT.isHero(m.type)) {
+            const old = investment(m, FT.GEAR.legacy), current = investment(m, prices.mercenary);
+            // 이전 저장에는 결제액이 없어 당시 가격으로 한 번 계산한다.
+            m.gearPaid = m.gearPaid === undefined ? old :
+              Number.isInteger(m.gearPaid) && m.gearPaid >= current && m.gearPaid <= old ? m.gearPaid : current;
+          }
+        } else { delete m.gear; delete m.gearPaid; }
         m.hp = Math.min(m.hp, this.typeOf(m).hp);
       }
     }
@@ -48,6 +68,7 @@
       const cost = this.gearCost(m, part);
       if (cost === null || !(this.gold >= cost)) return false;
       const before = this.typeOf(m).hp;
+      if (!FT.isHero(m.type)) m.gearPaid = (m.gearPaid ?? investment(m, prices.mercenary)) + cost;
       m.gear = this.nextGear(m, part);
       m.hp += this.typeOf(m).hp - before;
       this.gold -= cost;

@@ -12,6 +12,7 @@
     cautious: { name: '기민', desc: '이동 속도 +10%' }
   };
   FT.service = m => m && !FT.isHero(m.type) ? m.battles || 0 : 0;
+  FT.veteranTrait = m => FT.service(m) >= FT.GROWTH.veteran.battles ? FT.GROWTH.veteran[m.personality] : null;
   FT.veteranType = (base, m) => {
     if (FT.service(m) < 2) return base;
     const t = { ...base };
@@ -19,6 +20,12 @@
     if (m.personality === 'loyal') t.armor += 2;
     if (m.personality === 'cautious') t.speed *= 1.1;
     if (m.battles >= 4) t.interval *= 0.92;
+    const trait = FT.veteranTrait(m);
+    if (trait) {
+      t.atk += trait.atk || 0;
+      t.armor += trait.armor || 0;
+      t.interval *= trait.interval || 1;
+    }
     return t;
   };
 
@@ -31,7 +38,13 @@
       b.lastKill = b.time;
       b.stats.bestChain = Math.max(b.stats.bestChain, chain);
       if (chain >= 2) b.emit({ type: 'chain', count: chain, unit: u });
-      if (!u.isHero || u.dead || b.path !== 'fury') return;
+      if (!u.isHero || u.dead) return;
+      const spec = FT.GROWTH.mastery.power;
+      if (FT.mastered(b, 'power') && b.time - u.lastKill <= spec.window) {
+        if (!(u.flurryUntil > b.time)) b.emit({ type: 'shout', unit: u, text: '무예 · 속공' });
+        u.flurryUntil = b.time + spec.time;
+      }
+      if (b.path !== 'fury') { u.lastKill = b.time; return; }
       FT.Combat.heal(b, u, 6, u);
       if (b.rank >= 2 && b.time - u.lastKill <= 4) u.skillCd = Math.max(0, u.skillCd - 2);
       u.lastKill = b.time;
@@ -41,7 +54,8 @@
       const roster = b.allies.filter(u => !u.summoned).map(u => {
         const m = u.member;
         const battles = FT.service(m) + (won && !u.dead && !u.isHero ? 1 : 0);
-        const promotion = battles === FT.service(m) ? '' : battles === 4 ? '정예' :
+        const promotion = battles === FT.service(m) ? '' :
+          battles === FT.GROWTH.veteran.battles ? FT.GROWTH.veteran[u.personality]?.name || '' : battles === 4 ? '정예' :
           battles === 2 ? FT.traits[u.personality].name : '';
         return { name: u.name, type: u.typeId, damage: Math.round(u.damage), healed: Math.round(u.healed),
           kills: u.kills, total: (m?.kills || 0) + u.kills, battles, promotion, dead: u.dead };

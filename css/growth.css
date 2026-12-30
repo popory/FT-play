@@ -119,6 +119,13 @@
   #growth-profile small { max-width: 11em; line-height: 1.3; }
 }
 
+#growth-options .growth-mastery {
+  grid-column: 1 / -1; font-size: 12px; line-height: 1.4;
+  text-align: center; color: #71452c; border-top: 1px solid #ae734d60;
+  width: 100%; padding-top: 5px; align-self: start;
+}
+#growth-options .growth-mastery.ready { color: #06534a; font-weight: bold; }
+
 /* 높이가 낮은 화면에서도 현재 단계와 강화량, 확정 버튼은 함께 보인다. */
 #over-rows .growth-next { display: inline-block; }
 @media (max-width: 370px) {

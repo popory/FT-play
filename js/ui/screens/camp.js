@@ -17,9 +17,9 @@
   function manRow(run, plan, came, m, ranks) {
     const training = plan.act === 'train', night = run.night;
     const chosen = training && plan.trainee === m, i = run.party.indexOf(m);
-    const actual = run.typeOf(m);
-    const t = ranks === run.upgrades ? actual : run.typeOf(m, ranks);
-    const next = chosen ? FT.typeOf({ ...m, level: m.level + 1 }, run.skills, ranks) : t;
+    const actual = FT.veteranType(run.typeOf(m), m);
+    const t = ranks === run.upgrades ? actual : FT.veteranType(run.typeOf(m, ranks), m);
+    const next = chosen ? FT.veteranType(FT.typeOf({ ...m, level: m.level + 1 }, run.skills, ranks), m) : t;
     const current = m.hp + (t.hp - actual.hp), hp = current / t.hp;
     const trained = current + (next.hp - t.hp);
     const after = training ? trained / next.hp : Math.min(1, hp + night.heal);
@@ -95,10 +95,41 @@
         <button class="small" data-act="hire" data-arg="${i}" data-focus="h${i}" ${run.canHire(i) ? '' : 'disabled'}>${o.sold ? '고용함' : `금화 ${o.cost}`}</button></div>`).join('') || '<p class="none">고용할 용병이 없습니다.</p>');
   }
 
+  // 버튼 안에서 두 선택을 비교한다. 훈련은 최대 체력 증가분만 회복한다.
+  function forecast(run, trainee, rest) {
+    let health = 0, fatigue = 0;
+    for (const m of run.party) {
+      const max = run.typeOf(m).hp;
+      const next = m === trainee ? run.typeOf({ ...m, level: m.level + 1 }).hp : max;
+      health += Math.min(1, (m.hp + next - max) / next + (rest ? run.night.heal : 0));
+      fatigue += Math.max(0, m.fatigue - (rest ? run.night.rest : 0));
+    }
+    return '체력 ' + Math.round(health * 100 / run.party.length) + '% · 피로 ' + Math.round(fatigue / run.party.length);
+  }
+
+  function scouting(run, plan, rolling) {
+    const box = $('camp-outlook');
+    box.hidden = !!rolling;
+    if (rolling) return;
+    const roles = { 전열: 0, 원거리: 0, 지원: 0 };
+    for (const m of run.party) {
+      const t = run.typeOf(m);
+      const shot = FT.isHero(m.type) && run.jobs.armed ? FT.JOB_ATTACKS[run.jobs.id]?.shot : t.ranged;
+      roles[t.support ? '지원' : shot ? '원거리' : '전열']++;
+    }
+    const boss = FT.STAGES.findIndex((s, i) => i >= run.stage && s.boss) + 1;
+    const when = boss === run.stage + 1 ? '다음은 보스전' : boss ? '보스전까지 ' + (boss - run.stage) + '전' : '';
+    const groups = Object.entries(roles).map(([name, count]) => count ? name + ' ' + count : '<strong>' + name + ' 부족</strong>');
+    box.innerHTML = '<span>평균 ' + forecast(run, null, false) + '</span><b>' + when + '</b><span>' + groups.join(' · ') + '</span>';
+    const chosen = plan.act === 'train' && plan.trainee;
+    $('act-rest').querySelector('span').textContent = (run.camp.rough ? '험로 · ' : '') + forecast(run, null, true);
+    $('act-train').querySelector('span').textContent = chosen ? forecast(run, chosen, false) : '한 명 레벨 +1 · 회복 없음';
+    $('act-train').querySelector('b').textContent = chosen ? '훈련 · Lv.' + chosen.level + ' → ' + (chosen.level + 1) : '훈련';
+  }
+
   function nightPlan(run, plan) {
-    const training = plan.act === 'train', night = run.night;
+    const training = plan.act === 'train';
     $('act-rest').setAttribute('aria-pressed', !training);
-    $('act-rest').querySelector('span').textContent = run.camp.rough ? `험로라서 절반만: 체력 ${pct(night.heal)}, 피로 ${night.rest} 회복` : `전원 체력 ${pct(night.heal)} 회복, 피로 0`;
     $('act-train').setAttribute('aria-pressed', training);
     $('leave').disabled = !!FT.Game.roll || (training && !plan.trainee);
     const action = training && plan.trainee ? plan.trainee.name + ' 훈련' : '전원 휴식';
@@ -128,7 +159,10 @@
       market(run);
       upgrades(run, last, rolling, hidden);
       $('gear-open').disabled = !!rolling;
+      const ready = rolling ? 0 : run.party.filter(m => FT.canEquip(run, m)).length;
+      $('gear-open').querySelector('b + span').textContent = ready ? '강화 가능 ' + ready + '명' : '영웅 · 용병';
       nightPlan(run, plan);
+      scouting(run, plan, rolling);
       belongings(run);
       $('growth-open').disabled = !!rolling;
       if ($('camp').hidden) this.show('camp');

@@ -289,7 +289,7 @@
   const herbs = '#a9ec72', song = '#ff9ac0';
   const supportWave = f => f.color === herbs || f.color === song;
   // 큰 기술이 병사와 보스의 위험 경계를 덮지 않도록 먼저 그린다.
-  const groundKinds = new Set(['dust', 'blast', 'meteor', 'rain', 'radiance', 'cuts', 'streak', 'scrape']);
+  const groundKinds = new Set(['flare', 'dust', 'blast', 'meteor', 'rain', 'radiance', 'cuts', 'streak', 'scrape']);
   const groundSprite = f => groundKinds.has(f.kind) || (f.kind === 'wave' && (f.order || f.ground));
   const groundEffect = f => groundSprite(f) || (f.kind === 'wave' &&
     (f.color === dodgeBlue || f.color === wardBlue || supportWave(f)));
@@ -758,9 +758,12 @@
     // 위험 예고와 병사, 반격 시간 다섯 칸은 이 효과보다 앞에 그린다.
     // 시간 갱신과 만료 처리는 다른 효과와 함께 drawFx에서 한 번만 한다.
     drawBlueWaves(ctx, dt) {
+      // 배속에서도 잔광이 한 프레임 만에 지나가지 않게 한다. 멈춤과 감속은 그대로 따른다.
+      this.drawBossLight?.(ctx, this.flareDt);
+      this.drawSpotlight?.(ctx);
       for (const f of this.fx) {
         if (!groundEffect(f)) continue;
-        const p = (f.t + dt) / f.dur;
+        const p = (f.t + (f.kind === 'flare' ? this.flareDt : dt)) / f.dur;
         if (p >= 1) continue;
         // 기술 본체와 지면 효과는 뒤에, 튀는 불씨와 피해 숫자는 앞에 남긴다.
         if (groundSprite(f)) {
@@ -797,7 +800,9 @@
       }
       for (const f of this.fx) {
         // 빠른 전투에서도 지시 표시는 읽을 수 있도록 실제 경과 시간을 쓴다. 정지 중에는 유지한다.
-        f.t += f.kind === 'mark' && dt > 0 ? Math.min(dt, this.commandDt) : dt;
+        if (f.kind === 'bossLight') { f.t += this.flareDt; continue; }
+        if (f.kind === 'flare') f.t += this.flareDt;
+        else f.t += f.kind === 'mark' && dt > 0 ? Math.min(dt, this.commandDt) : dt;
         if (groundEffect(f) || f.kind === 'mark') continue;
         const p = Math.min(1, f.t / f.dur);
         ctx.globalAlpha = 1 - p * p;

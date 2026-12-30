@@ -15,6 +15,12 @@ FT.CONFIG = {
   // wounded: 아군의 체력 막대를 보이기 시작하는 체력 비율. struck: 맞은 적의 체력 막대가 남아 있는 시간(전투 초). 고르는 규칙은 ui/renderer/focus.js에 있다.
   cues: { combine: 0.3, damage: 0.75, command: 0.85, critical: 0.2, urgent: 0.32, wounded: 0.5, struck: 1 },
 
+  // 전투 잔광의 길이(초)와 강조 구간 비율, 도트 원화 수, 동시 타격 수와 간격(px)
+  flare: { skill: 0.64, slash: 0.24, thrust: 0.21, hit: 0.24, dodge: 0.39, counter: 0.48, finish: 0.94,
+    focus: 0.86, glint: 0.5, frames: 18, maxHits: 5, spacing: 28, speedLimit: 1.5,
+    empowered: 0.82, boss: 0.52, echoBurst: 0.27, finishHold: 0.105, finishRate: 0.21,
+    zoom: { skill: 0.13, empowered: 0.19, counter: 0.07, finish: 0.26, narrow: 0.58 } },
+
   // 전장 위 한 줄 알림(ui/hud/toast.js). 보이는 시간은 base + 글자 수 × letter초이며 min과 max 사이다.
   // seen: 이만큼(비율) 보였으면 다시 보여 주지 않는다. news: 증원 같은 소식이 기다리는 시간(전투 초). urgent: 이보다 빨리 끝나는 말은 먼저 보인다.
   // grace: 경고가 끝난 뒤 글이 사라지는 여유 시간.

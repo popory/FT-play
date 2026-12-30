@@ -144,12 +144,13 @@
       }
       ctx.restore();
       if (!weaponBehind) this.drawWeapon(ctx, u, x, y - bob, scale, action);
-      if (u.ward && this.b.time < u.ward.until) this.drawWard(ctx, u, x, y);
+      if (u.guard?.left && this.b.time < u.guard.until) this.drawWard(ctx, u, x, y, u.guard);
+      else if (u.ward && this.b.time < u.ward.until) this.drawWard(ctx, u, x, y, u.ward);
     }
 
     // 보호막은 남은 만큼 짙다.
-    drawWard(ctx, u, x, y) {
-      const left = u.ward.left / u.ward.by.type.atk;
+    drawWard(ctx, u, x, y, shield) {
+      const left = shield.left / (shield.by ? shield.by.type.atk : Math.round(u.type.hp * FT.GROWTH.mastery.vitality.shield));
       ctx.fillStyle = `rgba(110, 180, 255, ${0.1 + left * 0.12})`;
       ctx.strokeStyle = `rgba(190, 225, 255, ${0.4 + left * 0.5})`;
       ctx.lineWidth = 1.5;

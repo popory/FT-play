@@ -40,6 +40,7 @@
         m.tire = b.has('banner') && FT.dist(u, hero) < R.banner.radius ? R.banner.tire : 1;
         m.tempo = 1;
         if (b.time < u.songUntil) { m.attack *= 1 + u.songPower; m.tempo = u.songTempo; }
+        if (b.time < u.flurryUntil) m.tempo *= FT.GROWTH.mastery.power.tempo;
         // 빠르게 찌르는 영웅도 원거리 직업 무기는 천천히 쏜다.
         if (u.type.shotInterval && u.type.attackProfile?.shot) m.tempo *= u.type.interval / u.type.shotInterval;
         if (u !== b.controlled) {

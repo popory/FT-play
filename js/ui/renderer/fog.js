@@ -11,7 +11,8 @@
       const b = this.b, F = FT.Fog.rule(b);
       if (!F) return;
       const x0 = Math.floor(this.view.x / CELL), y0 = Math.floor(this.view.y / CELL);
-      const w = Math.ceil(this.viewW / CELL) + 2, h = Math.ceil(this.viewH / CELL) + 2;
+      // 확대하는 동안에도 안개를 그릴 공간은 기본 시야 크기로 유지한다.
+      const w = Math.ceil(this.canvas.width / this.k / CELL) + 2, h = Math.ceil(this.canvas.height / this.k / CELL) + 2;
       let f = this.fogLayer;
       if (!f || f.b !== b || f.w !== w || f.h !== h) {
         const canvas = FT.Sprites.canvas(w, h), g = canvas.getContext('2d');

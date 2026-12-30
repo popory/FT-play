@@ -191,8 +191,8 @@
     const groups = new Map();
     for (const m of run.party) {
       const count = FT.service(m);
-      if (count !== 1 && count !== 3) continue;
-      const reward = count === 3 ? { name: '◆ 정예', desc: '공격 간격 −8%' } : FT.traits[m.personality];
+      if (count !== 1 && count !== 3 && count !== FT.GROWTH.veteran.battles - 1) continue;
+      const reward = count === FT.GROWTH.veteran.battles - 1 ? FT.GROWTH.veteran[m.personality] : count === 3 ? { name: '◆ 정예', desc: '공격 간격 −8%' } : FT.traits[m.personality];
       if (!reward) continue;
       const label = `${count + 1}회 생환 · ${reward.name}`;
       if (!groups.has(label)) groups.set(label, { desc: reward.desc, members: [] });
@@ -384,7 +384,7 @@
         ['생존자 평균 체력', before === after ? after : `${before} → ${after}`],
         ...(record.called ? [['지원병', `${record.called}명을 부름 <span>부대에는 남지 않습니다</span>`]] : []),
         ...(record.job ? [['직업 성장', record.job]] : []),
-        ['얻은 금화', `${record.gold} (모두 ${run.gold})`],
+        ['얻은 금화', `${record.gold}${record.salvage ? ` (장비 회수 ${record.salvage} 포함)` : ''} · 모두 ${run.gold}`],
         ...(unlocks.length ? [['원정 종료 시 해금', unlocks.join('　')]] : []),
         ...this.taleRow(tales)
       ]);

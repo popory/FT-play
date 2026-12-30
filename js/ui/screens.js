@@ -38,6 +38,7 @@
       $('title').querySelector('dialog[open]')?.close();
       $('hud').inert = !!name && name !== 'paused';
       for (const k of SCREENS) $(k).hidden = k !== name;
+      FT.Sound.playMusic?.();
       this.showHaven(name);
       this.showGrowth(name);
       document.body.classList.toggle('modal', !!name && name !== 'paused');

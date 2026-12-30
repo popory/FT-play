@@ -9,6 +9,8 @@
   };
   const power = { heal: '치유량', song: '노래 효과', ward: '보호막' };
   const role = (r, m) => FT.isHero(m.type) ? FT.JOBS[r.jobs.id].name : FT.UNIT_TYPES[m.type].name;
+  const labelOf = (m, key) => key !== 'skill' || FT.isHero(m.type) ? parts[key] :
+    FT.UNIT_TYPES[m.type].support ? '지원 속도' : '공격 속도';
   const total = m => Object.keys(parts).reduce((sum, k) => sum + (m.gear?.[k] || 0), 0);
   const number = v => Math.round(v * 1000) / 1000;
   const change = (label, from, to, unit = '') => `<span>${label} <b>${number(from)}${unit}</b>` +
@@ -30,7 +32,9 @@
     }
     const job = FT.JOBS[run.jobs.id];
     return change('E ' + now.skill.name, now.skill.cooldown, next?.skill.cooldown, '초') +
-      change('X ' + job.skill, FT.gearCooldown(job.cd, m.gear), gear && FT.gearCooldown(job.cd, gear), '초');
+      change('X ' + job.skill, FT.gearCooldown(job.cd, m.gear), gear && FT.gearCooldown(job.cd, gear), '초') +
+      '<span class="gear-extra">' + (gear ? '다음 · ' + FT.GEAR.skill.steps[gear.skill - 1] :
+        '최대 · ' + FT.GEAR.skill.steps.at(-1)) + '</span>';
   }
 
   function profile(run, m) {
@@ -62,11 +66,11 @@
         const rank = member.gear?.[part] || 0;
         for (const el of choices.children) el.setAttribute('aria-pressed', el.dataset.part === key);
         buy.disabled = max || run.gold < cost;
-        buy.textContent = max ? '최대 강화' : parts[key] + ' +' + (rank + 1) + ' 강화';
+        buy.textContent = max ? '최대 강화' : labelOf(member, key) + ' +' + (rank + 1) + ' 강화';
         const line = max ? '최고 단계입니다' : run.gold < cost ? '금화 ' + (cost - run.gold) + ' 부족' :
           '금화 ' + run.gold + ' → ' + (run.gold - cost);
         status.replaceChildren(document.createElement('b'), document.createElement('span'));
-        status.firstChild.textContent = message || member.name + ' · ' + parts[key];
+        status.firstChild.textContent = message || member.name + ' · ' + labelOf(member, key);
         status.lastChild.textContent = line;
         status.classList.toggle('done', !!message);
       }
@@ -77,12 +81,18 @@
         for (const el of list.children) {
           const m = run.party[el.dataset.member];
           el.setAttribute('aria-pressed', m === member);
-          el.querySelector('em').textContent = total(m) ? '+' + total(m) : '';
+          const ready = FT.canEquip(run, m);
+          el.querySelector('em').textContent = (ready ? '↑ ' : '') + (total(m) ? '+' + total(m) : '');
+          el.title = ready ? '강화 가능' : '현재 강화할 수 없음';
         }
         profile(run, member);
+        $('gear-note').textContent = FT.isHero(member.type) ?
+          '↑ 강화 가능 · 개인 강화는 이번 원정에서 유지됩니다.' :
+          '↑ 강화 가능 · 승리 시 전사한 용병의 개인 강화비 30% 회수 (현재 ' + FT.salvage(member) + '금화)';
         const max = FT.GEAR.prices[FT.isHero(member.type) ? 'hero' : 'mercenary'].length;
         const art = { weapon: 'dagger', armor: 'thorns', skill: FT.isHero(member.type) ? 'skill' : 'hourglass' };
-        choices.innerHTML = Object.entries(parts).map(([key, title]) => {
+        choices.innerHTML = Object.keys(parts).map(key => {
+          const title = labelOf(member, key);
           const rank = member.gear?.[key] || 0, cost = run.gearCost(member, key);
           return `<button data-part="${key}">
             ${Icons.img(art[key])}<span class="gear-text"><b>${title} +${rank}
@@ -123,7 +133,7 @@
         if (!available() || !modal.open || !game.run.improveGear(member, part)) return;
         game.showCamp();
         game.persist();
-        render(member.name + ' · ' + parts[part] + ' +' + member.gear[part] + ' 완료');
+        render(member.name + ' · ' + labelOf(member, part) + ' +' + member.gear[part] + ' 완료');
         FT.Sound.play('gain');
       };
     }

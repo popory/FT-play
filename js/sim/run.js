@@ -89,6 +89,8 @@
         stage: this.stage, goal: o.goal, tier: o.tier, boss: o.boss, won, time: b.time, gold: won ? o.gold : 0,
         fallen: b.fallen.filter(u => !u.isHero).map(u => u.name), kills: b.enemyTotal - b.enemiesLeft(), called: b.allies.filter(u => u.summoned && !u.spirit).length
       };
+      const refund = won ? b.allies.reduce((sum, u) => sum + (u.dead && !u.summoned ? FT.salvage(u.member) : 0), 0) : 0;
+      if (refund) { record.salvage = refund; record.gold += refund; }
       if (won) record.job = this.trainJob();
       record.honors = FT.Honors.record(b, won);
       this.history.push(record);
@@ -172,8 +174,13 @@
     // ── 정비 ──
     openCamp() {
       const rng = this.rng(7), names = this.freeNames(rng), closed = this.peril('barren'); // 폐허에는 용병이 없다
-      const market = Array.from({ length: closed ? 0 : 3 }, () => {
-        const level = this.hiredLevel(rng), m = this.newcomer(rng, names, level);
+      const offered = [];
+      const market = Array.from({ length: closed ? 0 : 3 }, (_, i) => {
+        const level = this.hiredLevel(rng);
+        const choices = i === 2 && offered[0] === offered[1] ? this.hirable.filter(t => t !== offered[0]) : this.hirable;
+        const type = choices.length ? choices[Math.floor(rng() * choices.length)] : undefined;
+        const m = this.newcomer(rng, names, level, type);
+        offered.push(m.type);
         return { member: m, cost: Math.round(FT.UNIT_TYPES[m.type].cost * C.priceByLevel[level - 1] / 5) * 5, sold: false };
       });
       this.camp = { market, pulls: 0, last: null, closed, rough: this.peril('wounds') };

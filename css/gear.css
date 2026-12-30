@@ -65,6 +65,7 @@
 .gear-effect { display: flex; flex-wrap: wrap; gap: 2px 15px; font-size: 13px; color: #644035; }
 .gear-effect strong { color: #095e55; }
 .gear-cost { margin-left: auto; color: #92402d; font-size: 14px; font-weight: bold; white-space: nowrap; }
+.gear-effect .gear-extra { flex-basis: 100%; color: #166257; font-weight: bold; }
 #gear-note { margin: 10px 2px 5px; font-size: 12px; line-height: 1.5; color: #74503d; }
 .gear-work footer {
   display: flex; align-items: center; gap: 8px; justify-content: space-between;

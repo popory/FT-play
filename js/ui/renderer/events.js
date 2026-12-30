@@ -25,9 +25,11 @@
       }
       r.sparks(strong ? 7 : 4, e.x, e.y - 8, e.team === 'ally' ? '#ff9b8a' : '#ffe08a');
       if (strong) r.addFx('impact', 0.12, { x: e.x, y: e.y - 9, r: e.flank ? 13 : 10, spin: Math.random() * 3 });
+      if (e.mine && !e.unit?.hidden) r.flare?.('hit', e.x, e.y - 9, e.flank ? 1.3 : 1, (e.targetId % 7) + r.clock * 3);
       if (e.controlled) r.shake = Math.max(r.shake, 3);
     },
     slash(r, e) {
+      if (e.mine) r.flare?.(e.thrust ? 'thrust' : 'slash', e.x, e.y - 6, (e.range + (e.wide ? 10 : 4)) / 44, e.angle);
       r.addFx('slash', e.wide ? 0.18 : 0.14, { x: e.x, y: e.y - 6, angle: e.angle, r: e.range + (e.wide ? 10 : 4), team: e.team, thrust: e.thrust, wide: e.wide });
     },
     death(r, e) {
@@ -36,7 +38,10 @@
       r.corpses.push(r.corpse(e));
       r.sparks(big ? 34 : 9, e.x, e.y - 8, i => (big && i % 2 ? '#ffd95a' : '#e8e2d2'));
       r.dusts(4, e.x, e.y);
-      if (u.type.boss) r.shake = 12;
+      if (u.type.boss) {
+        r.flare?.('finish', e.x, e.y - 12);
+        r.shake = 12;
+      }
       if (u.summoned) r.shout(u, '지원병 쓰러짐', 1.3);
       else if (u.team === 'ally') r.shout(u, `${u.name} 전사`, 2, { bad: true });
     },
@@ -96,6 +101,12 @@
 
     // ── 영웅 ──
     spin(r, e) {
+      if (e.rank) {
+        const color = e.aftershock ? '#ffda85' : ['#a4e9e1', '#94d9ff', '#ffce70'][e.rank - 1];
+        r.addFx('wave', e.aftershock ? 0.28 : 0.38, { x: e.x, y: e.y, r: e.radius, color });
+        if (e.aftershock) return;
+      }
+      r.skillFlare?.(e);
       if (FT.SkillShow[e.hero]) { FT.SkillShow[e.hero](r, e); return; } // renderer/skills.js
       r.addFx('spin', 0.35, { x: e.x, y: e.y - 4, r: e.radius }); r.shake = 5;
     },
@@ -105,6 +116,7 @@
     },
     roll(r, e) { r.dusts(7, e.x, e.y + 2); },
     dodge(r, e) {
+      r.flare?.('dodge', e.x, e.y);
       r.shout(e.unit, '완벽 회피!', 0.8);
       r.addFx('wave', 0.35, { x: e.x, y: e.y, r: 46, color: '#9fe3ff' });
     },
@@ -113,13 +125,15 @@
       r.shout(e.unit, e.count + '연속 처치', 0.95, { chain: true });
     },
     shock(r, e) {
+      const fracture = r.bossImpact?.(e);
       for (let d = 0; d < e.len; d += 16) {
         const x = e.x + Math.cos(e.angle) * d, y = e.y + Math.sin(e.angle) * d;
         r.sparks(4, x, y, '#ffd095');
-        r.addFx('wave', 0.26, { x, y, r: e.width / 2, color: '#ffbc79' });
+        if (!fracture) r.addFx('wave', 0.26, { x, y, r: e.width / 2, color: '#ffbc79' });
       }
     },
     counter(r, e) {
+      r.flare?.('counter', e.x, e.y - 9);
       r.addFx('wave', 0.27, { x: e.x, y: e.y - 9, r: 36, color: '#ffdf8c' });
       r.addFx('num', 0.8, { x: e.x, y: e.y - 51, text: '반격!', color: '#ffdb70' });
       r.addFx('impact', 0.18, { x: e.x, y: e.y - 9, r: 22, spin: Math.random() * 3 });
@@ -130,11 +144,13 @@
 
     // ── 보스 ──
     slam(r, e) {
+      r.bossImpact?.(e);
       r.addFx('spin', 0.45, { x: e.x, y: e.y, r: e.radius });
       for (let i = 0; i < 40; i++) r.spark(e.x + around(e.radius * 1.6), e.y + around(e.radius * 1.6), '#c9b57a');
       r.shake = 10;
     },
     crash(r, e) {
+      r.bossImpact?.(e);
       r.sparks(24, e.x, e.y - 8, '#b8bcc2');
       r.shout(e.unit, '쿵!', 1);
       r.shake = 8;

@@ -22,6 +22,23 @@
     return { ...base, hp: base.hp + spent.vitality * training.vitality.amount, atk: base.atk + spent.power * training.power.amount };
   };
 
+  FT.mastered = (b, key) => b.def?.training?.[key] === cap;
+
+  // 기존 보호막으로 막고 남은 피해가 위험 구간에 닿으면 그 타격부터 흡수한다.
+  FT.guardHero = function (b, u, damage) {
+    if (!u.isHero || !FT.mastered(b, 'vitality') || damage <= 0) return damage;
+    const spec = FT.GROWTH.mastery.vitality;
+    if (!u.guard && u.hp - damage <= u.type.hp * spec.threshold) {
+      u.guard = { left: Math.round(u.type.hp * spec.shield), until: b.time + spec.time };
+      b.emit({ type: 'shout', unit: u, text: '단련 · 보호막' });
+    }
+    if (!u.guard || b.time >= u.guard.until || !u.guard.left) return damage;
+    const absorbed = Math.min(u.guard.left, damage);
+    u.guard.left -= absorbed;
+    b.emit({ type: 'block', unit: u, broken: !u.guard.left });
+    return damage - absorbed;
+  };
+
   FT.summonStay = (path, rank, spent) => FT.CONFIG.slot.summon.stay +
     (path === 'marshal' && rank >= 2 ? marshalStay : 0) + (spent?.aid || 0) * training.aid.amount;
 

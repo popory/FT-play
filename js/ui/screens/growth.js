@@ -78,8 +78,11 @@
           card.querySelector('.growth-pips').innerHTML = Array.from({ length: cap }, (_, i) =>
             `<i class="${i < used ? 'earned' : i < used + count ? 'planned' : ''}"></i>`).join('');
           card.querySelector('.growth-add').textContent = count ? '선택 +' + count : full ? '최대' : left ? '강화' : used + '단계';
+          const detail = card.querySelector('.growth-mastery');
+          detail.textContent = (used >= cap ? '적용 중' : full ? '해금 예정' : '3단계') + ' · ' + FT.GROWTH.mastery[key].text;
+          detail.classList.toggle('ready', full);
           card.setAttribute('aria-label', training[key].name + ' · ' + training[key].effect + ' +' + training[key].amount +
-            (key === 'aid' ? '초' : '') + ' · ' + (used + count) + '/' + cap + '단계');
+            (key === 'aid' ? '초' : '') + ' · ' + (used + count) + '/' + cap + '단계 · ' + detail.textContent);
         }
         $('growth-help').textContent = !g.points ? (g.next ? '전장에서 승리하면 경험치를 얻습니다. 레벨마다 1점을 받습니다.' : '최고 레벨에 도달했습니다.') :
           (left ? '능력을 눌러 1점씩 선택하세요.' : '선택한 능력을 확인하세요.') + ' 확정한 강화는 이번 원정이 끝날 때까지 유지됩니다.';
@@ -95,7 +98,7 @@
           <button data-train-hero="${id}"><span class="growth-emblem">${FT.choiceEmblem(t.art)}</span>
           <b>${t.name}</b><span class="growth-pips"></span>
           <span class="growth-effect">${t.effect} +${t.amount}${id === 'aid' ? '초' : ''}</span>
-          <span class="growth-value"></span><span class="growth-add"></span></button>`).join('');
+          <span class="growth-value"></span><span class="growth-add"></span><small class="growth-mastery"></small></button>`).join('');
         render();
         modal.showModal();
         $('growth-body').scrollTop = 0;

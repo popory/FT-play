@@ -32,9 +32,18 @@
       const { role, level } = FT.ScreenParts.campProfile(run, m);
       const row = document.createElement('div');
       row.className = 'muster-member';
-      row.innerHTML = `${Icons.portrait(m.type, run.outfit)}<b></b><small></small><span></span>`;
+      row.innerHTML = `${Icons.portrait(m.type, run.outfit)}<b></b><div class="muster-info"><small></small><em></em></div><span></span>`;
       row.querySelector('b').textContent = m.name;
+      const kit = m.gear;
+      const trait = FT.veteranTrait(m);
+      const speed = FT.isHero(m.type) ? '스킬' : FT.UNIT_TYPES[m.type].support ? '지원' : '공속';
       row.querySelector('small').textContent = role;
+      const parts = [trait?.name, kit?.weapon && '무기+' + kit.weapon,
+        kit?.armor && '방어구+' + kit.armor, kit?.skill && speed + '+' + kit.skill];
+      const ready = run.phase === 'camp' && FT.canEquip(run, m);
+      const gearText = parts.filter(Boolean).join(' · ');
+      row.querySelector('.muster-info em').textContent = (gearText ? ' · ' + gearText : '') + (ready ? ' ↑' : '');
+      if (ready) row.title = '개인 강화 가능';
       row.lastElementChild.textContent = 'Lv.' + level;
       const move = document.createElement('button');
       move.className = 'small';

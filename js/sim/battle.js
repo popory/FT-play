@@ -69,6 +69,10 @@
     // 아군의 지금 수치. u는 { typeId, level, member }다.
     typeFor(u) {
       const base = FT.veteranType(FT.typeOf({ type: u.typeId, level: u.level, gear: u.member?.gear }, this.skills, this.upgrades), u.member);
+      if (u.summoned && !u.spirit && !u.stone && FT.mastered(this, 'aid')) {
+        const bonus = FT.GROWTH.mastery.aid;
+        return FT.perilType({ ...base, atk: base.atk + bonus.attack, armor: base.armor + bonus.armor }, this.def.perils);
+      }
       const t = FT.trainedType(u.typeId, base, this.def.training);
       const a = this.def.armed && FT.isHero(u.typeId) && FT.JOB_ATTACKS[this.def.jobId];
       if (!a) return FT.perilType(t, this.def.perils);
@@ -78,7 +82,7 @@
         pierce: a.shot === 'arrow' ? t.pierce : undefined, shotSpeed: a.shot === 'fire' ? t.shotSpeed : undefined }, this.def.perils);
     }
     makeUnit(spec, team, extra) {
-      const type = team === 'ally' ? this.typeFor({ typeId: spec.type, level: spec.level, member: spec.member }) : FT.typeOf({ type: spec.type, level: this.def.level });
+      const type = team === 'ally' ? this.typeFor({ typeId: spec.type, level: spec.level, member: spec.member, summoned: extra?.summoned, spirit: extra?.spirit, stone: extra?.stone }) : FT.typeOf({ type: spec.type, level: this.def.level });
       const x = spec.at[0] * this.map.tile, y = spec.at[1] * this.map.tile;
       return Object.assign({
         id: this.nextId++, team, typeId: spec.type, type, name: spec.name || type.name,
@@ -127,7 +131,7 @@
         this.followUp = null;
       }
       if (this.echoes.length) {
-        for (const e of this.echoes) if (e.at <= this.time && !e.unit.dead) Combat.spin(this, e.unit, e.mult, e.spot || e.unit);
+        for (const e of this.echoes) if (e.at <= this.time && !e.unit.dead) Combat.spin(this, e.unit, e.mult, e.spot || e.unit, e.aftershock);
         this.echoes = this.echoes.filter(e => e.at > this.time && !e.unit.dead);
       }
 

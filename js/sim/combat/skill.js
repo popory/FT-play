@@ -24,18 +24,27 @@
     if (sk.bless) for (const a of b.livingAllies()) if (FT.dist(a, u) <= sk.radius + a.r) Combat.heal(b, a, a.type.hp * sk.bless, u);
     const spot = sk.aim && !sk.blink ? { x: at.x, y: at.y } : null; // 멀리 쓰는 스킬은 떨어진 자리가 정해진다
     Combat.spin(b, u, sk.mult, spot || u);
+    if (sk.gearRank === FT.GEAR.skill.steps.length) {
+      // 잔광은 첫 타격 위치에 남고 회복이나 상태 이상을 중복 적용하지 않는다.
+      b.echoes.push({ at: b.time + FT.GEAR.skill.delay, unit: u, mult: sk.mult * FT.GEAR.skill.echo,
+        spot: { x: (spot || u).x, y: (spot || u).y }, aftershock: true });
+    }
     if (sk.twice) b.echoes.push({ at: b.time + 0.35, unit: u, mult: sk.mult * sk.twice, spot });
     return true;
   };
 
-  Combat.spin = function (b, u, mult, at = u) {
+  Combat.spin = function (b, u, mult, at = u, aftershock = false) {
     const sk = u.type.skill, targets = [];
     if (u.isHero && b.path === 'fury' && b.rank >= 3) mult *= 1.25;
-    u.spin = 0.35;
-    b.emit({ type: 'spin', x: at.x, y: at.y, radius: sk.radius, hero: u.typeId });
+    if (!aftershock) u.spin = 0.35;
+    b.emit({ type: 'spin', x: at.x, y: at.y, radius: sk.radius, hero: u.typeId, rank: sk.gearRank, aftershock });
     b.grid.near(at.x, at.y, sk.radius + 16, e => {
       if (!e.dead && e.team !== u.team && FT.dist(at, e) <= sk.radius + e.r) targets.push(e);
     });
+    if (aftershock) {
+      for (const e of targets) Combat.damage(b, u, e, u.type.atk * mult, at.x, at.y, 0);
+      return;
+    }
     if (sk.leech) Combat.heal(b, u, Math.round(u.type.hp * sk.leech * targets.length));
     for (const e of targets) {
       if (!e.type.boss) e.swing = null; // 맞은 적은 휘두르던 공격이 끊긴다

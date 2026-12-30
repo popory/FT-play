@@ -34,7 +34,7 @@
       b.alone = b.has('wolf') && !hero.dead && !alliesNear(b, hero, R.wolf.radius).length;
       for (const u of b.allies) {
         if (u.dead) continue;
-        const o = b.orders[u.squad], m = u.boost;
+        const o = b.orderOf(u), m = u.boost;
         m.speed = b.time < o.hasteUntil ? o.haste : 1;
         m.attack = u.surrounded && b.has('laststand') ? R.laststand.attack : 1;
         m.tire = b.has('banner') && FT.dist(u, hero) < R.banner.radius ? R.banner.tire : 1;
@@ -64,7 +64,7 @@
         if (flank && attacker.type.backstab && (!attacker.type.ranged || FT.dist(attacker, target) <= attacker.type.skill.radius + target.r)) m *= attacker.type.backstab;
         if (attacker.opening) { attacker.opening = false; m *= R.horn.opening; }
       } else {
-        const o = b.orders[target.squad];
+        const o = b.orderOf(target);
         if (!flank && o.name === 'hold' && b.has('stakes') && target !== b.controlled && !target.fleeing) m *= R.stakes.taken;
         if (o.name === 'retreat' && b.has('boots') && b.time < o.hasteUntil) m *= R.boots.taken;
         if (target === b.hero && b.alone) m *= R.wolf.taken;
@@ -87,7 +87,7 @@
 
     onDeath(b, killer, dead) {
       if (dead.team === 'ally') {
-        if (b.has('vengeance')) for (const u of alliesNear(b, dead, R.vengeance.radius)) { u.fatigue = 0; rally(b, u, R.vengeance.time); }
+        if (b.has('vengeance') && !dead.spirit) for (const u of alliesNear(b, dead, R.vengeance.radius)) { u.fatigue = 0; rally(b, u, R.vengeance.time); }
         return;
       }
       if (killer.team !== 'ally') return;
@@ -106,7 +106,7 @@
     // 싸우고 있는 지원병이 돌아갈 때를 늦춘다. 늘어난 시간은 병사마다 따로 센다.
     linger(b) {
       for (const u of b.livingAllies()) {
-        const more = u.summoned ? Math.min(R.hourglass.time, R.hourglass.max - (u.lingered || 0)) : 0;
+        const more = u.summoned && !u.spirit ? Math.min(R.hourglass.time, R.hourglass.max - (u.lingered || 0)) : 0;
         if (more <= 0) continue;
         u.lingered = (u.lingered || 0) + more;
         u.leaveAt += more;
@@ -141,7 +141,7 @@
     onRotate(b, squad) {
       if (!b.has('drum') || b.time < b.drumReady) return;
       b.drumReady = b.time + R.drum.cooldown;
-      for (const u of b.livingAllies()) if (u.squad === squad && u !== b.controlled) rally(b, u, R.drum.time);
+      for (const u of b.livingAllies()) if (u.squad === squad && u !== b.controlled && !u.spirit) rally(b, u, R.drum.time);
     }
   };
 })();

@@ -52,7 +52,7 @@
   // 근접 적은 모두 쓰러지고 궁수만 남아 싸우는가. 아직 진군하지 않은 무리는 세지 않는다.
   const archersLeft = (b, u) => !b.units.some(e => e.team !== u.team && !e.dead && !e.type.ranged && b.groups[e.group].active);
   // 사수 중에 사거리 밖에서 쏘는 궁수를 잡으러 나갈 병사인가. 원거리 병사가 맡고, 나설 원거리 병사가 없으면 근접병이 간다.
-  const hunts = (b, u) => u.type.ranged || !b.livingAllies().some(a => a !== b.controlled && a.type.ranged && !a.type.support && !a.fleeing && b.orders[a.squad].name !== 'retreat');
+  const hunts = (b, u) => u.type.ranged || !b.livingAllies().some(a => a !== b.controlled && !a.spirit && a.type.ranged && !a.type.support && !a.fleeing && b.orders[a.squad].name !== 'retreat');
   // 조작 캐릭터가 목표 지점에 닿았으면 곁으로 간다. 가까이에 적이 있으면 하던 일이 먼저다.
   const joinLead = (b, u) => {
     if (u.nearD <= A.retreatDist || !arrived(b, b.controlled)) return false;

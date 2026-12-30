@@ -1,6 +1,7 @@
 // 명령과 교대, 명령에 따라 서는 자리.
 (function () {
   const C = FT.CONFIG;
+  const FREE = { name: '', spots: null, haste: 1, hasteUntil: -1, rushUntil: 0, coverUntil: 0 }; // 명령을 받지 않는 혼령의 몫
 
   FT.extend(FT.Battle, class {
     setOrder(name, target = this.orderTarget) {
@@ -9,9 +10,12 @@
       this.emit({ type: 'order', name, target });
     }
 
+    // 이 병사에게 걸려 있는 명령. 혼령은 부대에 끼어 있어도 명령의 이득과 손해를 받지 않는다.
+    orderOf(u) { return u.spirit ? FREE : this.orders[u.squad]; }
+
     // spots를 넘기면 그 자리를 이어받아 지킨다. 근접은 근접의, 원거리는 원거리의 자리를 먼저 맡는다.
     assign(squad, name, spots) {
-      const members = this.livingAllies().filter(u => u.squad === squad);
+      const members = this.livingAllies().filter(u => u.squad === squad && !u.spirit);
       const before = this.orders[squad], wasResting = before.name === 'retreat';
       const order = this.orders[squad] = { name, spots: null, haste: 1, hasteUntil: -1 };
       FT.Relics.onOrder(this, squad, before, order, members);
@@ -68,7 +72,7 @@
       this.stats.rotations++;
       if (swapped && this.path === 'marshal' && this.rank >= 3 && this.time >= this.commandReady) {
         this.commandReady = this.time + 12;
-        for (const u of this.livingAllies()) if (u.squad === next && u !== this.controlled) FT.Relics.rally(this, u, 4);
+        for (const u of this.livingAllies()) if (u.squad === next && u !== this.controlled && !u.spirit) FT.Relics.rally(this, u, 4);
       }
       this.stats.orders++;
       this.emit({ type: 'rotate', out, next, swapped });
@@ -81,7 +85,7 @@
     slotFor(u) {
       let front = 0, back = 0, idx = 0;
       for (const a of this.allies) {
-        if (a.dead || a === this.controlled || this.orders[a.squad].name !== this.orders[u.squad].name) continue;
+        if (a.dead || a.spirit || a === this.controlled || this.orders[a.squad].name !== this.orders[u.squad].name) continue;
         const i = a.type.ranged ? back++ : front++;
         if (a === u) { idx = i; break; }
       }

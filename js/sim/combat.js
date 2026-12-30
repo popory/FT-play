@@ -65,7 +65,7 @@
     let dmg = Math.max(1, atk - armor / 2) * FT.Relics.hitMult(b, attacker, target, flank);
     dmg *= 1 - C.combat.variance + b.rng() * C.combat.variance * 2;
     if (target.team === 'ally' && target !== b.controlled && !target.fleeing) {
-      const order = b.orders[target.squad];
+      const order = b.orderOf(target);
       if (order.name === 'hold' && !flank && !b.has('stakes') && FT.dist(target, order.spots.get(target) || target) < 20) dmg *= 0.8;
       if (order.name === 'retreat' && !b.has('boots') && b.time < order.coverUntil) dmg *= 0.75;
     }

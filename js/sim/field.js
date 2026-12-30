@@ -38,7 +38,10 @@
       }
       FT.Fog.update(b);
       if (!b.points.length) return;
-      for (const u of b.units) u.outpost = false;
+      for (const u of b.units) {
+        u.outpost = false;
+        if (u.downhill && (u.fleeing || b.time > u.downhill.until)) u.downhill = null;
+      }
       for (const p of b.points) {
         let allies = false, enemies = false;
         for (const u of b.units) {
@@ -53,6 +56,7 @@
         if (owner !== p.owner) {
           p.owner = owner;
           if (owner) b.emit({ type: 'capture', point: p, team: owner });
+          if (owner === 'ally' && b.def.mapKind === 'hills') FT.Downhill.tell(b);
           if (b.def.mapKind === 'canyon' && !b.cliffTold && Field.holdsCliff(b)) {
             b.cliffTold = true;
             b.emit({ type: 'notice', text: '벼랑목을 더 많이 차지한 동안 낙석이 적 무리에 떨어집니다', within: FT.CONFIG.notice.news });

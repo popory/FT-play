@@ -32,9 +32,16 @@
 
   const seconds = FT.secondsLeft;
 
+  // 내리닫이는 머리 위의 돌격 화살표를 가리지 않도록 명령 확인 문구에 표시한다.
+  function orderName(name, squad) {
+    const b = G.battle;
+    if (name === 'charge' && b.allies.some(u => (!squad || u.squad === squad) && !u.dead && u.downhill && b.time <= u.downhill.until)) return '내리닫이 돌격';
+    return FT.ORDERS[name].name;
+  }
+
   // 명령은 즉시 바뀌지만 돌격 강화와 후퇴 엄호는 부대마다 재사용 시점이 다르다.
   function orderReport(name) {
-    const title = `${targetName()} ${FT.ORDERS[name].name}!`;
+    const title = `${targetName()} ${orderName(name, G.battle.orderTarget)}!`;
     if (name !== 'charge' && name !== 'retreat') return title;
     const b = G.battle, rush = name === 'charge';
     const effect = rush ? '강화' : '엄호';
@@ -121,7 +128,7 @@
     const b = G.battle, wait = b.drumReady - b.time;
     const r = G.journal.rotate();
     if (!r) return report(rotationHint(G.battle));
-    const order = FT.ORDERS[b.orders[r.next].name].name;
+    const order = orderName(b.orders[r.next].name, r.next);
     // 지휘관이나 다른 효과의 기세와 구분해 이번 교대에서 북이 울렸는지만 알린다.
     const drum = !b.has('drum') ? '' : wait > 0 ? ` · 북 대기 ${seconds(wait)}초` : ' · 교대의 북 발동';
     report(`${r.out}군 후퇴 · ${r.next}군 ${order} ${r.swapped ? '시작' : '유지'}${drum}`);

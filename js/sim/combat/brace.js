@@ -12,9 +12,10 @@
   // 적이 창병 쪽으로 다가오는 속도(px/초). 밀려나는 속도는 세지 않는다.
   const closing = (u, e) => (e.vx * (u.x - e.x) + e.vy * (u.y - e.y)) / (FT.dist(u, e) || 1);
 
-  // 찌르기가 닿는 순간의 배율. 창벽이 아니면 null이다.
+  // 근접 공격이 닿는 순간의 배율. 창벽도, 고지에서 달려온 첫 타격(sim/downhill.js)도 아니면 null이다.
   Combat.brace = function (b, u, target) {
-    if (!Combat.bracing(b, u) || closing(u, target) < B.closing) return null;
+    if (!Combat.bracing(b, u)) return FT.Downhill.strike(b, u, target);
+    if (closing(u, target) < B.closing) return null;
     if (!b.braced) {
       b.braced = true;
       b.emit({ type: 'notice', text: '창벽! 사수 중인 창병이 달려드는 적을 밀쳐 냅니다' });

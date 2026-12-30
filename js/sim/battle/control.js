@@ -8,6 +8,7 @@
       if (!u || u.dead || u === this.controlled) return;
       this.controlled.thinkT = 0;
       this.controlled = u;
+      u.downhill = null; // 부대의 돌격을 벗어나 직접 움직인 거리는 내리닫이에 쓰지 않는다
       u.fleeing = false;
       u.target = null;
       u.path = null;

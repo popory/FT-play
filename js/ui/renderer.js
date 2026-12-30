@@ -191,6 +191,7 @@
         if (seen(x, y)) list.push({ u, x, y });
       }
       for (const o of list) this.drawFoot(ctx, o.u, o.x, o.y);
+      this.drawDownhill(ctx, list);
       for (const p of this.terrain.props) if (seen(p.x, p.y)) list.push({ prop: p, y: p.y });
       if (FT.GOALS[b.goal.kind].radius) list.push({ flag: b.goal, y: b.goal.y });
       list.sort((p, q) => p.y - q.y);

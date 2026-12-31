@@ -3,10 +3,12 @@ FT.GROWTH = {
   levels: [0, 100, 250, 400, 600, 800],
   xp: { normal: 100, hard: 125, deadly: 150, boss: 150 },
   cap: 3,
+  // cuts는 단련 단계마다 곁의 병사가 덜 받는 피해, first는 전투마다 처음 오는 지원병에 원군 단계마다 더 붙는 인원이다.
+  // 초반 전투는 짧아 첫 1점부터 도움이 되어야 하므로, 단련은 1단계에 크게 주고 원군은 첫 소환에 싣는다.
   training: {
     power: { name: '무예', effect: '영웅 공격력', amount: 2, art: 'dagger' },
-    vitality: { name: '단련', effect: '최대·현재 체력', amount: 16, cover: { radius: 160, cut: 0.06 }, art: 'charm' },
-    aid: { name: '원군', effect: '지원병 체류 시간', amount: 5, art: 'horn' }
+    vitality: { name: '단련', effect: '최대·현재 체력', amount: 16, cover: { radius: 160, cuts: [0, 0.10, 0.14, 0.18] }, art: 'charm' },
+    aid: { name: '원군', effect: '지원병 체류 시간', amount: 5, first: 1, art: 'horn' }
   },
   mastery: {
     power: { window: 4, time: 4, tempo: 1.2, text: '4초 내 연속 처치 시 4초간 공속 +20%' },

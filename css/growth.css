@@ -166,8 +166,8 @@
   #growth-help { margin: 3px 0 0; font-size: 12px; }
 }
 
-/* 단련은 영웅의 체력과 곁의 병사가 받는 피해를 함께 보여 준다. */
+/* 단련은 곁의 병사가 받는 피해를, 원군은 첫 지원병의 인원을 함께 보여 준다. */
 .growth-effect small, .growth-cover { display: block; font-size: 12px; line-height: 1.4; }
 @media (max-width: 560px) {
-  [data-train-hero=vitality] :is(.growth-effect, .growth-value) { text-align: left; }
+  :is([data-train-hero=vitality], [data-train-hero=aid]) :is(.growth-effect, .growth-value) { text-align: left; }
 }

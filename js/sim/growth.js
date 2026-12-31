@@ -28,8 +28,8 @@
   FT.coverMult = function (b, u) {
     const rank = b.def?.training?.vitality;
     if (!rank || u.team !== 'ally' || u.isHero || u.spirit || b.hero.dead) return 1;
-    const { radius, cut } = training.vitality.cover;
-    return FT.dist(u, b.hero) < radius ? 1 - cut * rank : 1;
+    const { radius, cuts } = training.vitality.cover;
+    return FT.dist(u, b.hero) < radius ? 1 - cuts[rank] : 1;
   };
 
   // 기존 보호막으로 막고 남은 피해가 위험 구간에 닿으면 그 타격부터 흡수한다.
@@ -49,6 +49,9 @@
 
   FT.summonStay = (path, rank, spent) => FT.CONFIG.slot.summon.stay +
     (path === 'marshal' && rank >= 2 ? marshalStay : 0) + (spent?.aid || 0) * training.aid.amount;
+
+  // 전투에서 처음 오는 지원병에 더 붙는 인원. 업그레이드가 먼저 나오면 다음 소환으로 미룬다.
+  FT.firstWave = b => b.slot.landed ? 0 : (b.def.training?.aid || 0) * training.aid.first;
 
   FT.extend(FT.Run, class {
     get growth() {

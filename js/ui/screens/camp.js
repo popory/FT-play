@@ -95,6 +95,14 @@
         <button class="small" data-act="hire" data-arg="${i}" data-focus="h${i}" ${run.canHire(i) ? '' : 'disabled'}>${o.sold ? '고용함' : `금화 ${o.cost}`}</button></div>`).join('') || '<p class="none">고용할 용병이 없습니다.</p>');
   }
 
+  // 영웅의 강화는 금화가 들지 않으므로, 남아 있으면 대장간 탭에서부터 알린다.
+  function smith(run) {
+    const steps = run.heroSteps, men = run.party.filter(m => !FT.isHero(m.type) && FT.canEquip(run, m)).length;
+    const offers = [steps && `영웅\u00a0${steps}회`, men && `용병\u00a0${men}명`].filter(Boolean).join('\u00a0· '); // 좁은 화면에서는 가운뎃점 뒤에서만 줄을 바꾼다
+    $('gear-open').querySelector('b + span').textContent = offers || (run.armoryOpen ? '영웅 · 용병' : `용병은 ${FT.GEAR.open}명부터`);
+    $('haven-tabs').querySelector('[data-station="smith"]').classList.toggle('ready', steps > 0);
+  }
+
   // 버튼 안에서 두 선택을 비교한다. 훈련은 최대 체력 증가분만 회복한다.
   function forecast(run, trainee, rest) {
     let health = 0, fatigue = 0;
@@ -159,8 +167,7 @@
       market(run);
       upgrades(run, last, rolling, hidden);
       $('gear-open').disabled = !!rolling;
-      const ready = rolling ? 0 : run.party.filter(m => FT.canEquip(run, m)).length;
-      $('gear-open').querySelector('b + span').textContent = ready ? '강화 가능 ' + ready + '명' : '영웅 · 용병';
+      if (!rolling) smith(run); // 릴이 도는 동안에는 뽑기 전의 안내를 남겨, 늘어난 인원을 미리 알리지 않는다
       nightPlan(run, plan);
       scouting(run, plan, rolling);
       belongings(run);

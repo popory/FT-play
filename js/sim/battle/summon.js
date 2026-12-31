@@ -35,6 +35,8 @@
       p.done = true;
       const { type, level, personality } = p.pick, { jackpot } = p;
       if (p.upgrade) { this.emit({ type: 'upgrade', unitType: type, jackpot, ...this.raise(type, p.count) }); return; }
+      p.count += FT.firstWave(this);
+      this.slot.landed = true;
       const units = Array.from({ length: p.count }, (_, i) => {
         const at = this.besideMe(i, FT.UNIT_TYPES[type].radius), lv = Math.min(C.level.max, level + (jackpot ? C.slot.jackpotLevel : 0));
         return this.makeUnit({ type, level: lv, at: [at.x / this.map.tile, at.y / this.map.tile] }, 'ally', { squad: p.squad, personality, level: lv, summoned: true, calledAt: this.time, leaveAt: this.time + FT.summonStay(this.path, this.rank, this.def.training) });

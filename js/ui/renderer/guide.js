@@ -485,7 +485,7 @@
         const x = Math.round(u.x * s), y = Math.round(u.y * s);
         g.fillStyle = '#17131c';
         g.fillRect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 + 2);
-        g.fillStyle = mine ? '#ffd95a' : u.team === 'ally' ? SQUAD_COLOR[u.squad] : ENEMY_COLOR;
+        g.fillStyle = mine ? '#ffd95a' : u.team === 'ally' ? SQUAD_COLOR[u.squad] : FT.Loot.is(u) ? '#ffc24a' : ENEMY_COLOR;
         g.fillRect(x - r, y - r, r * 2, r * 2);
       };
       for (const u of b.units) {

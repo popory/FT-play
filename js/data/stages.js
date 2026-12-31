@@ -15,7 +15,7 @@ FT.STAGES = [
 ];
 FT.MAX_ENEMIES = 72;
 // extra로 나올 수 있는 병과. 이 목록이 없던 때의 원정에는 나오지 않는다.
-FT.EXTRA_FOES = ['raiderPowder'];
+FT.EXTRA_FOES = ['raiderPowder', 'raiderPorter'];
 
 // 스테이지 후보의 난도. 어려울수록 적과 금화가 늘고, 신병 카드의 인원과 고를 수 있는 보상 수가 오른다.
 // perils는 붙는 악조건이다. any는 아무거나 하나, fight와 after는 그 때(when)의 것 하나.

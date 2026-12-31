@@ -105,6 +105,11 @@ FT.UNIT_TYPES = {
     name: '약탈 화약꾼', hp: 66, atk: 34, armor: 1, range: 24, speed: 88, interval: 1.4,
     radius: 9, mass: 1, weapon: 'torch', keg: { light: 44, fuse: 1.3, drop: 1, least: 0.6, radius: 64, share: 1.75, knock: 240, lure: 80 }
   },
+  // 싸우지 않고 짐을 진 채 전장을 가로질러 달아난다(sim/loot.js). loot는 잡고 이겼을 때 받는 금화다.
+  raiderPorter: {
+    name: '약탈 짐꾼', hp: 100, atk: 6, armor: 2, range: 24, speed: 58, interval: 1.4,
+    radius: 10, mass: 1.6, weapon: 'axe', loot: 40
+  },
 
   // 보스. stamina는 피로가 쌓이는 배율, moves는 예고 후에 쓰는 큰 기술이다(sim/boss.js).
   bossVarg: {

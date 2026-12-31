@@ -55,6 +55,7 @@
       }
       const raider = raiders.indexOf(id);
       if (raider >= 0) return `<span class="face portrait raider" aria-hidden="true" style="background-position:${position(raider, 3, 2)}"></span>`;
+      if (FT.UNIT_TYPES[id]?.loot) return this.face(id).replace('class="face"', 'class="face porter"'); // 전투용 그림에 초상화처럼 바탕과 테두리를 두른다
       const support = supports.indexOf(id);
       if (support >= 0) return `<span class="face portrait support" aria-hidden="true" style="background-position:${support * 50}% 0"></span>`;
       const craft = crafty.indexOf(id);

@@ -17,7 +17,7 @@
     const types = Object.keys(roster).filter(id => roster[id]).sort((a, b) => roster[b] - roster[a]);
     return types.map(t => `<span class="foe" title="${typeName(t)} ${roster[t]}명">${Icons.portrait(t)}</span>`).join('');
   };
-  const rosterText = roster => Object.entries(roster).filter(([t, n]) => n && !FT.UNIT_TYPES[t].boss).map(([t, n]) => `${typeName(t)} ${n}`).join(', ');
+  const rosterText = roster => Object.entries(roster).filter(([t, n]) => n && !FT.UNIT_TYPES[t].boss).map(([t, n]) => `${typeName(t)} ${n}${FT.UNIT_TYPES[t].loot ? ` (잡고 이기면 금화 ${FT.UNIT_TYPES[t].loot})` : ''}`).join(', ');
   const levelText = m => (m.level > 1 ? ` 레벨 ${m.level}` : '');
   const perilText = o => o.perils.map(id => `<span class="peril"><em>${FT.PERILS[id].name}</em> ${FT.PERILS[id].desc}</span>`).join('') || '없음';
 

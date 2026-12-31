@@ -4,7 +4,7 @@
   const Signals = FT.Signals = {};
 
   // left는 남은 시간의 비율(1에서 0으로 준다). 조작 캐릭터에게 가까운 것부터 돌려준다.
-  // horn: 끊으러 갈 수 있는 호령. keg: 아군이 휘말릴 화약통. fall: 우리 편 낙석.
+  // horn: 끊으러 갈 수 있는 호령. keg: 아군이 휘말릴 화약통. fall: 우리 편 낙석. loot: 달아나는 짐꾼. 놓쳐도 되는 것이므로 맨 뒤에 둔다.
   Signals.list = function (b) {
     const out = [];
     if (b.status !== 'playing') return out;
@@ -18,6 +18,8 @@
     }
     const f = b.rockfall;
     if (f && f.ours && f.wait > 0) add('fall', f, f.wait / f.dur);
-    return out.sort((p, q) => p.d - q.d);
+    out.sort((p, q) => p.d - q.d);
+    for (const u of b.units) if (FT.Loot.is(u) && !u.dead && !u.hidden) add('loot', u, FT.Loot.left(u));
+    return out;
   };
 })();

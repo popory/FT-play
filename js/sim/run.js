@@ -91,6 +91,7 @@
       };
       const refund = won ? b.allies.reduce((sum, u) => sum + (u.dead && !u.summoned ? FT.salvage(u.member) : 0), 0) : 0;
       if (refund) { record.salvage = refund; record.gold += refund; }
+      if (won && b.loot) { record.loot = b.loot; record.gold += b.loot; } // 잡은 짐꾼의 짐값(loot.js)
       if (won) record.job = this.trainJob();
       record.honors = FT.Honors.record(b, won);
       this.history.push(record);

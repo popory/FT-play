@@ -9,8 +9,9 @@
   FT.stageOptions = function (seed, n, allowed = Object.keys(FT.PERILS), foes = FT.EXTRA_FOES) {
     const spec = FT.STAGES[n - 1];
     const extra = Object.fromEntries(Object.entries(spec.extra || {}).filter(([t]) => foes.includes(t)));
+    let porter = -1; // 약탈 짐꾼이 나오는 후보. 다른 추첨을 모두 마친 뒤에 정해 나머지 구성이 바뀌지 않게 한다
     const done = list => list.map((o, index) => ({
-      perils: [], ...o, extra, n, index, level: spec.level || 1, enemies: FT.enemyCount(n, o.goal, o.tier),
+      perils: [], ...o, extra: index === porter ? { ...extra, raiderPorter: 1 } : extra, n, index, level: spec.level || 1, enemies: FT.enemyCount(n, o.goal, o.tier),
       captains: o.boss ? 0 : Math.max(spec.captains, o.goal === 'slay' ? 1 : 0) + ((o.perils || []).includes('elite') ? FT.PERILS.elite.captains : 0),
       gold: Math.round((C.gold + C.goldPerStage * n) * FT.TIERS[o.tier].gold / 5) * 5
     }));
@@ -30,6 +31,7 @@
         return (when === 'any' || p.when === when) && !(p.except || []).includes(goals[i]);
       }), 1)[0]);
     }
+    if (foes.includes('raiderPorter') && rng() < FT.LOOT.chance) porter = Math.floor(rng() * tiers.length);
     return done(tiers.map((tier, i) => ({ goal: goals[i], map: maps[i], theme: themes[i % themes.length], tier, reward: rewards[i], perils: perils[i] })));
   };
 
@@ -97,7 +99,7 @@
     };
 
     // ── 적 명단: 비율대로 뽑아 무리마다 고르게 나눈다 ──
-    const { captain: captains = 0, [plan.boss]: _, ...common } = FT.enemyRoster(plan);
+    const { captain: captains = 0, raiderPorter: porters = 0, [plan.boss]: _, ...common } = FT.enemyRoster(plan);
     const list = Object.entries(common).flatMap(([type, count]) => Array.from({ length: count }, () => ({ type })));
     const packs = Array.from({ length: spec.groups }, () => []);
     list.forEach((u, i) => packs[i % packs.length].push(u));
@@ -146,8 +148,18 @@
       else groups[groups.length - 1].advanceAt += 15 * pace; // 적장은 부하를 먼저 보낸다
     }
 
+    // 짐꾼은 싸움이 무르익을 때 가장자리에서 들어와 다른 가장자리로 나간다.
+    let loot;
+    if (porters) {
+      const edges = [];
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (onEdge([c, r]) && open(c, r) && !taken.has(r * cols + c)) edges.push([c, r]);
+      const [from, to] = FT.Loot.route(rng, edges, start), [soon, late] = FT.LOOT.at;
+      groups.push({ arriveAt: soon + rng() * (late - soon), units: line([{ type: 'raiderPorter' }], from, to) });
+      loot = { exit: [to[0] + 0.5, to[1] + 0.5] };
+    }
+
     return {
-      n, level: plan.level, goal, boss: plan.boss, mapKind: plan.map, groups, groupLull, allies, cutoff: !!peril('cutoff'), perils: plan.perils,
+      n, level: plan.level, goal, boss: plan.boss, mapKind: plan.map, groups, groupLull, allies, cutoff: !!peril('cutoff'), perils: plan.perils, loot,
       tile: m.tile, cols, rows, cells, roads: m.roads, passes: m.passes,
       camp: [start[0] + 0.5, start[1] + 0.5], facing: far[0] > start[0] ? 0 : Math.PI
     };

@@ -7,7 +7,7 @@
   function flagState(b) {
     let ally = false, enemy = false;
     for (const u of b.units) {
-      if (!inZone(b, u, G.defend.radius)) continue;
+      if (!inZone(b, u, G.defend.radius) || FT.Loot.is(u)) continue;
       if (u.team === 'ally') ally = true;
       else enemy = true;
       if (ally && enemy) return 'both';
@@ -42,6 +42,7 @@
     annihilate: {
       name: '적 전멸',
       brief: '적을 모두 쓰러뜨리면 승리합니다.',
+      update: b => FT.Loot.leaveIfLast(b),
       check: b => (b.enemiesLeft() ? null : 'won'),
       progress(b) {
         const down = b.enemyTotal - b.enemiesLeft();

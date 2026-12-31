@@ -37,6 +37,7 @@
         }
       }
       FT.Fog.update(b);
+      FT.Loot.update(b);
       if (!b.points.length) return;
       for (const u of b.units) {
         u.outpost = false;
@@ -46,7 +47,7 @@
       for (const p of b.points) {
         let allies = false, enemies = false;
         for (const u of b.units) {
-          if (u.dead || u.adrift || FT.dist(u, p) > p.radius) continue;
+          if (u.dead || u.adrift || FT.Loot.is(u) || FT.dist(u, p) > p.radius) continue;
           if (u.team === 'ally') allies = true; else enemies = true;
         }
         p.contested = allies && enemies;

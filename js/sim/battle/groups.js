@@ -34,7 +34,8 @@
       g.active = true;
       if (g.waiting) {
         this.units.push(...g.waiting);
-        this.emit({ type: 'arrive', group: i, x: g.waiting[0].x, y: g.waiting[0].y });
+        // 짐꾼은 싸우러 오지 않으므로 증원으로 알리지 않는다.
+        if (!g.waiting.every(FT.Loot.is)) this.emit({ type: 'arrive', group: i, x: g.waiting[0].x, y: g.waiting[0].y });
         g.waiting = null;
       } else this.emit({ type: 'advance', group: i, boss: this.units.find(u => u.group === i && u.type.boss) });
     }

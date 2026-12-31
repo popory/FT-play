@@ -100,7 +100,7 @@
     target.hp = 0;
     target.dead = true;
     b.emit({ type: 'death', unit: target, x: target.x, y: target.y, mine });
-    if (target.team === 'enemy') { FT.Honors.kill(b, by); Combat.bury(b, target); Combat.leaderFell(b, target); FT.Keg.drop(b, attacker, target); }
+    if (target.team === 'enemy') { FT.Honors.kill(b, by); Combat.bury(b, target); Combat.leaderFell(b, target); FT.Keg.drop(b, attacker, target); FT.Loot.fell(b, target); }
     if (target.team === 'enemy' && attacker.type.skill) attacker.skillCd = Math.max(0, attacker.skillCd - attacker.type.skill.refund);
     FT.Relics.onDeath(b, attacker, target);
   };

@@ -2,3 +2,18 @@
 #goal .bar { position: relative; overflow: visible; }
 #goal .turn { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: #ffe7a3; box-shadow: 0 0 0 1px #1b1018; }
 #goal .turn.foes::before { content: ""; position: absolute; left: -2px; top: -4px; width: 6px; height: 6px; background: #ffb04b; box-shadow: 0 0 0 1px #1b1018; transform: rotate(45deg); }
+
+/* 초상화가 들어가는 목표판에서도 긴 이름과 체력을 배속 버튼 왼쪽에 둔다. */
+@media (min-width: 971px) and (min-height: 600px) {
+  .bar:has(.turn) ~ #goal-count { padding-inline: 1px 28px; word-spacing: -1px; }
+}
+
+/* 휴대폰에서도 보스의 단계, 이름, 체력을 한 줄에 둔다. 두 줄이 되면 체력이 떨어져 보이고 아래의 미니맵이 밀린다. 더 좁은 목표판에서는 줄을 나눈다. */
+@media (max-width: 700px) {
+  @container (min-width: 150px) {
+    .bar:has(.turn) ~ #goal-count { padding-inline: 1px 28px; word-spacing: -2px; }
+  }
+  @container (min-width: 150px) and (width < 167px) {
+    .bar:has(.turn) ~ #goal-count { font-size: 9px; }
+  }
+}

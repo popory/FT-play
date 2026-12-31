@@ -5,7 +5,8 @@
 
   FT.extend(FT.Battle, class {
     setOrder(name, target = this.orderTarget) {
-      for (const s of target === 0 ? [1, 2] : [target]) this.assign(s, name);
+      for (const s of target === 0 ? [1, 2] : [target]) this.assign(s, name, null, target === 0);
+      if (name === 'hold') FT.Bait.tell(this, target);
       this.stats.orders++;
       this.emit({ type: 'order', name, target });
     }
@@ -14,12 +15,13 @@
     orderOf(u) { return u.spirit ? FREE : this.orders[u.squad]; }
 
     // spots를 넘기면 그 자리를 이어받아 지킨다. 근접은 근접의, 원거리는 원거리의 자리를 먼저 맡는다.
-    assign(squad, name, spots) {
+    assign(squad, name, spots, all = false) {
       const members = this.livingAllies().filter(u => u.squad === squad && !u.spirit);
       const before = this.orders[squad], wasResting = before.name === 'retreat';
       const order = this.orders[squad] = { name, spots: null, haste: 1, hasteUntil: -1 };
       FT.Relics.onOrder(this, squad, before, order, members);
       const changed = name !== before.name;
+      if (changed && before.name === 'hold') FT.Bait.release(this, squad);
       order.rushUntil = before.rushUntil || 0;
       order.coverUntil = before.coverUntil || 0;
       order.coverReady = before.coverReady || 0;
@@ -31,6 +33,8 @@
       if (name === 'retreat' && changed && this.time >= order.coverReady) {
         order.coverUntil = this.time + 3;
         order.coverReady = this.time + 10;
+        // 전군 후퇴는 두 부대가 동시에 물러나므로 먼저 처리하는 1군도 유인하지 않는다.
+        if (!all) FT.Bait.start(this, squad, members);
       }
       if (name === 'hold') {
         const free = [...(spots || [])];

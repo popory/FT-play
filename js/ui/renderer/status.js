@@ -105,6 +105,7 @@
       const veteran = ally && FT.service(u.member) >= 4;
       this.drawRoused(ctx, u, x, top);
       this.drawMarked(ctx, u, x, top);
+      this.drawBaited(ctx, u, x, top);
       if (veteran) {
         ctx.save();
         ctx.translate(x - 14, top + 1);

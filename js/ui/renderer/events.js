@@ -157,7 +157,7 @@
     },
 
     // ── 부대 ──
-    shout(r, e) { r.shout(e.unit, e.text, 1.3); },
+    shout(r, e) { r.shout(e.unit, e.text, 1.3, { avoidLead: e.avoidLead }); },
     order(r, e) { r.showOrder(e.target ? [e.target] : [1, 2], e.name); },
     rotate(r, e) {
       r.showOrder([e.out], 'retreat');

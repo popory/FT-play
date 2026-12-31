@@ -36,6 +36,7 @@
   function orderName(name, squad) {
     const b = G.battle;
     if (name === 'charge' && b.allies.some(u => (!squad || u.squad === squad) && !u.dead && u.downhill && b.time <= u.downhill.until)) return '내리닫이 돌격';
+    if (name === 'retreat' && b.orders[squad]?.luring) return '유인 후퇴';
     return FT.ORDERS[name].name;
   }
 
@@ -131,7 +132,7 @@
     const order = orderName(b.orders[r.next].name, r.next);
     // 지휘관이나 다른 효과의 기세와 구분해 이번 교대에서 북이 울렸는지만 알린다.
     const drum = !b.has('drum') ? '' : wait > 0 ? ` · 북 대기 ${seconds(wait)}초` : ' · 교대의 북 발동';
-    report(`${r.out}군 후퇴 · ${r.next}군 ${order} ${r.swapped ? '시작' : '유지'}${drum}`);
+    report(`${r.out}군 ${orderName('retreat', r.out)} · ${r.next}군 ${order} ${r.swapped ? '시작' : '유지'}${drum}`);
     updateCommand();
   };
 

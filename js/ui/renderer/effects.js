@@ -450,7 +450,11 @@
     },
     shout(ctx, f, p, r) {
       const up = f.unit === r.b.controlled ? 62 : 46; // 조작 캐릭터는 머리 위 화살표보다 높이 띄운다
-      r.label(ctx, f.text, f.unit.x, f.unit.y - up - p * 6, 11, f.bad ? '#ff8a7a' : '#fff3c4');
+      let y = f.unit.y - up - p * 6;
+      // 유인에 걸린 적이 대장 곁에 있으면 대장의 머리 위 표식을 피한다.
+      const lead = r.b.controlled;
+      if (f.avoidLead && Math.abs(f.unit.x - lead.x) < 48 && y < lead.y + 10) y = Math.min(y, lead.y - 74 - p * 6);
+      r.label(ctx, f.text, f.unit.x, y, 11, f.bad ? '#ff8a7a' : '#fff3c4');
     },
     spark(ctx, f, p, r, dt) {
       f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 220 * dt;

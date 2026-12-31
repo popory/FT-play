@@ -51,6 +51,7 @@
         Combat.damage(b, target, u, target.type.atk * j.power, target.x, target.y, 0);
       return false;
     }
+    FT.Bait.strike(b, attacker, target); // 유인에 걸린 적은 여기서 기절해 방어력을 잃는다
     atk *= attacker.boost.attack;
     if (attacker.hidden || b.time < attacker.ambushUntil) {
       atk *= 1.3;

@@ -203,15 +203,21 @@
         ctx.fillRect(-6, -7, 12, 13);
         ctx.fillRect(-7, -5, 14, 9);
         ctx.fillRect(-3, 6, 6, 1);
+        // 위험이 다가올수록 금빛 깃이 바깥부터 줄어든다. 마지막에는 한 쌍만 남긴다.
+        const feathers = Math.min(3, Math.max(1, Math.ceil(this.leadWait / FT.CONFIG.cues.urgent) - 1));
         for (const side of [-1, 1]) {
           ctx.save();
           ctx.scale(side, 1);
-          ctx.fillStyle = '#291d32';
-          ctx.fillRect(6, -4, 6, 5);
-          ctx.fillRect(6, 1, 4, 2);
-          ctx.fillStyle = '#ffd56e';
-          ctx.fillRect(6, -2, 4, 2);
-          ctx.fillRect(6, 0, 2, 2);
+          for (let i = 0; i < feathers; i++) {
+            const dx = 6 + i * 4, dy = -2 - i;
+            ctx.fillStyle = '#291d32';
+            ctx.fillRect(dx - 1, dy - 1, 5, 7);
+            ctx.fillStyle = '#e7994c';
+            ctx.fillRect(dx, dy, 3, 4);
+            ctx.fillRect(dx, dy + 4, 2, 1);
+            ctx.fillStyle = '#ffe39b';
+            ctx.fillRect(dx, dy, 3, 2);
+          }
           ctx.restore();
         }
         // 발동 직전에는 깜박임 없이 양옆에 밝은 경고선을 더한다.

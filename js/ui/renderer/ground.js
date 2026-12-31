@@ -2,17 +2,23 @@
 (function () {
   const { SQUAD_COLOR, ENEMY_COLOR } = FT;
 
-  // 예고 목록은 시전을 시작한 틱부터 시간을 더하지만 실제 기술은 다음 틱부터 센다.
-  // 목록이 먼저 비면 아직 발동하지 않은 기술의 판정 범위로 마지막 예고를 그린다.
+  // 바닥 예고가 시전보다 한 틱 먼저 사라져도 남은 보스 기술과 화약통은 끝까지 보여 준다.
+  // 다른 예고가 함께 있는 경우에도 빠진 것만 보충하고 전투 목록은 건드리지 않는다.
   function visibleWarnings(b) {
-    if (b.telegraphs.length) return b.telegraphs;
-    const owner = b.targets.find(u => !u.dead && u.cast?.wait > 0);
-    if (!owner) return b.telegraphs;
-    const cast = owner.cast, move = owner.type.moves[cast.name];
-    const zones = cast.zones || (cast.name === 'charge'
-      ? [{ kind: 'line', angle: cast.angle, len: cast.left, width: move.width }]
-      : [{ kind: 'circle', r: move.radius }]);
-    return zones.map(z => ({ ...z, owner, t: move.windup - cast.wait, dur: move.windup }));
+    let list = b.telegraphs;
+    for (const owner of b.targets) {
+      const cast = owner.cast;
+      if (owner.dead || !cast || cast.wait <= 0 || list.some(t => t.owner === owner)) continue;
+      const move = owner.type.moves[cast.name];
+      const zones = cast.zones || (cast.name === 'charge'
+        ? [{ kind: 'line', angle: cast.angle, len: cast.left, width: move.width }]
+        : [{ kind: 'circle', r: move.radius }]);
+      list = list.concat(zones.map(z => ({ ...z, owner, dur: move.windup })));
+    }
+    for (const k of b.kegs) {
+      if (k.at > b.time && !list.includes(k.zone)) list = list.concat(k.zone);
+    }
+    return list;
   }
 
   // 바깥의 어두운 선은 밝은 길에서도 보인다. 범위와 판정은 안쪽 선의 중심에 맞춘다.
@@ -377,11 +383,15 @@
     drawTelegraphs(ctx) {
       // 바닥 예고와 같은 시점에 조작 표식도 갱신한다. 병사 교체와 예고 종료 뒤에는 남기지 않는다.
       this.leadWarning = null;
+      this.leadWait = Infinity;
       this.imminent = false;
       this.drawHorns(ctx);
       if (this.b.status !== 'playing') return;
       const { controlled: lead, rockfall } = this.b;
-      if (rockfall?.wait > 0 && FT.dist(lead, rockfall) <= rockfall.radius) this.leadWarning = 'rock';
+      if (rockfall?.wait > 0 && FT.dist(lead, rockfall) <= rockfall.radius) {
+        this.leadWarning = 'rock';
+        this.leadWait = rockfall.wait;
+      }
       for (const t of visibleWarnings(this.b)) {
         if (t.owner.dead || !t.owner.cast || t.owner.cast.wait <= 0) continue;
         const wait = t.owner.cast.wait, urgent = wait <= FT.CONFIG.cues.urgent;
@@ -389,7 +399,8 @@
         ctx.save();
         // 돌진과 내려찍기는 시전 중 밀려난 보스의 실제 위치와 조작 병사의 반경으로 판정한다.
         // 추적 망치, 포격, 충격파, 파열은 시전 때 고정된 영역을 그대로 쓴다.
-        const move = t.owner.cast?.name;
+        let hit = false;
+        const move = t.owner.cast.name;
         const origin = move === 'charge' || move === 'slam' ? t.owner : t;
         ctx.translate(origin.x, origin.y);
         ctx.fillStyle = urgent ? 'rgba(240, 85, 55, .28)' : 'rgba(230, 65, 50, .20)';
@@ -397,14 +408,14 @@
         ctx.lineWidth = urgent ? 3 : 2;
         if (t.kind === 'circle') {
           const r = move === 'slam' ? t.r + this.b.controlled.r / 2 : t.r;
-          if (FT.dist(lead, origin) <= r) this.leadWarning = 'boss';
+          hit = FT.dist(lead, origin) <= r;
           circleWarning(ctx, r, p);
         } else if (move === 'charge') {
           // 첫 이동부터 끝 지점까지의 원형 충돌 범위를 잇는다. 장애물에 부딪히면 도중에 멈춘다.
           const r = t.width / 2 + this.b.controlled.r;
           const step = t.owner.type.moves.charge.speed * FT.CONFIG.step;
           const { reach, inside } = chargeReach(this.b.map, t, step, lead, r);
-          if (inside) this.leadWarning = 'boss';
+          hit = inside;
           if (reach > 0) {
             const first = Math.min(reach, step);
             ctx.rotate(t.angle);
@@ -413,13 +424,18 @@
         } else {
           const dx = lead.x - t.x, dy = lead.y - t.y, c = Math.cos(t.angle), s = Math.sin(t.angle);
           const along = dx * c + dy * s;
-          if (along >= 0 && along <= t.len && Math.abs(dy * c - dx * s) <= t.width / 2) this.leadWarning = 'boss';
+          hit = along >= 0 && along <= t.len && Math.abs(dy * c - dx * s) <= t.width / 2;
           ctx.rotate(t.angle);
           lineWarning(ctx, 0, t.len, t.width / 2, false, p);
         }
-        if (urgent && this.leadWarning === 'boss') this.imminent = true;
+        // 먼저 터져도 내 발밑에 닿지 않는 공격은 머리 위 경고를 재촉하지 않는다.
+        if (hit && wait < this.leadWait) {
+          this.leadWarning = 'boss';
+          this.leadWait = wait;
+        }
         ctx.restore();
       }
+      this.imminent = this.leadWait <= FT.CONFIG.cues.urgent;
     }
 
     // 발이 (x, y)에 있는 병사의 몸이 이 그림 뒤로 숨는가

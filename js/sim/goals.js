@@ -95,6 +95,11 @@
       name: '돌파전',
       brief: `영웅과 살아 있는 아군의 ${G.breakthrough.share * 100}% 이상이 깃발이 있는 곳에 도착하면 승리합니다. 뒤에서 추격대가 따라옵니다.`,
       radius: G.breakthrough.radius,
+      // 아직 도착하지 않은 추격대도 출전 안내의 적 총원에 포함된다.
+      bounty(total, kills) {
+        const need = Math.ceil(total * G.breakthrough.bountyPercent / 100);
+        return { need, gold: G.breakthrough.bountyGold, met: need > 0 && kills >= need };
+      },
       count(b) {
         const alive = b.livingAllies().filter(u => !u.summoned); // 지원병은 세지 않는다
         return { here: alive.filter(u => inZone(b, u, G.breakthrough.radius)).length, need: Math.ceil(alive.length * G.breakthrough.share) };

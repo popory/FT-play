@@ -29,7 +29,7 @@
     b.emit({ type: 'shout', unit: u, text: '모두 들어라!' });
     if (b.hornTold) return;
     b.hornTold = true;
-    b.emit({ type: 'notice', text: '대장의 호령! 회전베기(E)나 집중 공격으로 끊으세요', within: h.windup });
+    b.emit({ type: 'notice', text: '대장의 호령! 영웅의 E나 집중 공격으로 끊으세요', within: h.windup });
   }
 
   function blow(b, u, h) {

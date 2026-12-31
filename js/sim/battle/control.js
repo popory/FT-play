@@ -42,8 +42,7 @@
 
       if (inp.skill) {
         inp.skill = false;
-        if (!u.type.skill) this.emit({ type: 'shout', unit: u, text: '고유 스킬 없음' });
-        else Combat.useSkill(this, u);
+        Combat.useSkill(this, u);
       }
       if (this.guided && !len && !inp.attack) return this.guide(u, dt); // battle/walk.js
       // 마우스는 경로만 맡긴다. 공격과 스킬은 키보드 조작을 유지한다.

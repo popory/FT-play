@@ -14,14 +14,18 @@
     const x = u.x + Math.cos(angle) * len, y = u.y + Math.sin(angle) * len;
     if (b.map.lineClear(u.x, u.y, x, y, u.r)) Object.assign(u, { x, y, path: null });
   }
-  const burst = (b, p, radius) => b.emit({ type: 'blast', ...pos(p), radius });
+  // 연출에는 발동 시점의 위치만 넘긴다. 이후의 이동과 판정에는 관여하지 않는다.
+  const art = (b, id, p, more) => b.emit({ type: 'jobArt', id, ...pos(p), ...more });
+  const burst = (b, p, radius) => b.emit({ type: 'blast', ...pos(p), radius, jobArt: true });
 
   // 실패할 때만 안내 문구를 돌려준다. 이때 재사용 시간을 쓰지 않는다.
   const casts = {
     squire(b, h, j, [e]) {
       const a = b.livingAllies().filter(u => u !== h && d(u, h) <= j.range).sort(near(h))[0];
+      const from = pos(h), mate = a && pos(a);
       slide(b, h, e, j.dash);
       if (a) slide(b, a, e, j.dash);
+      art(b, 'squire', h, { from, mate, to: a && pos(a) });
       hit(b, e, j, j.push);
     },
     knight(b, h, j, list, f) { f.center = h; },
@@ -33,10 +37,14 @@
       const squad = fatigue(1) >= fatigue(2) ? 1 : 2;
       if (!fatigue(squad)) return '모두 피로가 없습니다';
       rest(b, squad, j.restore);
-      b.emit({ type: 'song', unit: b.livingAllies().find(a => a.squad === squad), radius: j.restore });
+      const group = b.livingAllies().filter(a => a.squad === squad);
+      art(b, 'chemist', group[0], { from: pos(h), points: group.map(pos) });
+      b.emit({ type: 'song', unit: group[0], radius: j.restore, jobArt: true });
     },
     monk(b, h, j, [e]) {
-      for (let i = 0; i < j.hits && !e.dead; i++) hit(b, e, j);
+      let count = 0;
+      for (; count < j.hits && !e.dead; count++) hit(b, e, j);
+      art(b, 'monk', e, { from: pos(h), count });
       const angle = Math.atan2(e.y - h.y, e.x - h.x);
       for (const u of foes(b)) if (u !== e && d(h, u) <= j.reach &&
         Math.abs(FT.angleDiff(Math.atan2(u.y - h.y, u.x - h.x), angle)) < j.arc) hit(b, u, j);
@@ -50,6 +58,7 @@
       e.cd = Math.max(j.delay, e.cd);
       if (!e.type.boss) e.swing = null;
       hit(b, e, j);
+      art(b, 'thief', e, { from: pos(h) });
       slide(b, h, e, -j.retreat);
     },
     geo(b, h, j) {
@@ -61,6 +70,7 @@
         if (!wet && !e.type.boss) e.stun = Math.max(e.stun, j.root);
         hit(b, e, j, wet ? j.push : 0);
       }
+      art(b, 'geo', h, { wet, points: list.filter(e => !e.type.boss && !e.hidden).map(pos) });
       burst(b, h, j.radius);
     },
     ninja(b, h, j, list, f) {
@@ -81,7 +91,9 @@
       const first = wounded.shift(), left = j.heal - (first.type.hp - first.hp);
       C.heal(b, first, j.heal, h);
       const other = wounded.sort(near(first))[0];
-      if (left > 0 && other && d(first, other) <= j.radius) C.heal(b, other, left, h);
+      const link = left > 0 && other && d(first, other) <= j.radius;
+      if (link) C.heal(b, other, left, h);
+      art(b, 'white', first, { to: link && pos(other) });
     },
     time() {},
     summon(b, h, j) {
@@ -92,12 +104,15 @@
       b.allies.push(pet);
       b.units.push(pet);
       b.orders[h.squad].spots?.set(pet, pos(pet));
+      art(b, 'summon', pet);
       b.emit({ type: 'rally', unit: pet });
     },
     orator(b, h, j, list) {
       const e = list.filter(u => !u.type.boss && u.typeId !== FT.CONFIG.morale.leader).pop();
       if (!e) return '범위에 일반병이 없습니다';
+      const from = pos(e);
       slide(b, e, h, j.pull);
+      art(b, 'orator', e, { from, speaker: pos(h) });
       e.cd = Math.max(e.cd, j.delay);
       e.target = h;
     },
@@ -105,6 +120,7 @@
     mime(b, h, j, [e]) {
       const a = b.lastStrike;
       if (!a) return '병사의 첫 공격을 기다리세요';
+      art(b, 'mime', h, { to: pos(e), ranged: a.ranged });
       if (a.ranged) {
         // 완벽 회피의 반격은 기본 공격의 몫이다. 피해를 병사의 공격으로 바꾸므로 쏘는 동안 치워 두어 헛되이 쓰지 않는다.
         const { counterUntil } = h;
@@ -118,12 +134,14 @@
       const r = b.rotate();
       if (!r) return '교대할 부대가 없습니다';
       f.center = b.camp;
+      art(b, 'bard', h, { points: b.livingAllies().filter(a => a.squad === r.out).map(pos) });
       f.out = r.out;
       f.next = r.next;
     },
     math(b, h, j, list) {
       if (list.length < j.stride) return '범위에 적이 세 명 이상 필요합니다';
       for (let i = j.stride - 1; i < list.length; i += j.stride) {
+        art(b, 'math', list[i], { count: i + 1 });
         hit(b, list[i], j);
         burst(b, list[i], list[i].r * 2);
       }
@@ -140,6 +158,7 @@
       if (id === 'ninja' && this.jobField && this.time < this.jobField.until) {
         const p = this.jobField.center;
         if (!this.map.isClear(p.x, p.y, h.r)) return fail('돌아갈 자리가 막혔습니다');
+        art(this, 'ninja', p, { from: pos(h) });
         Object.assign(h, p, { path: null });
         this.walk = this.jobField = null;
         return true;
@@ -164,6 +183,7 @@
         if (f.id === 'dragon') {
           if (this.map.isClear(p.x, p.y, h.r)) Object.assign(h, p, { path: null });
           for (const e of foes(this)) if (d(e, p) <= j.radius) hit(this, e, j);
+          art(this, 'dragon', p);
           burst(this, p, j.radius);
         }
         return;
@@ -171,6 +191,7 @@
       if (f.id === 'archer') {
         for (const e of foes(this)) {
           if (d(e, p) > j.radius || Math.abs((e.x - p.x) * Math.cos(f.angle) + (e.y - p.y) * Math.sin(f.angle)) > e.r) continue;
+          if (!e.hidden) art(this, 'archer', e, { bound: !e.type.boss });
           if (!e.type.boss) e.stun = Math.max(e.stun, j.root);
           hit(this, e, j);
           this.jobField = null;
@@ -186,6 +207,7 @@
         const out = this.livingAllies().filter(a => a !== this.controlled && a.squad === f.out && !a.summoned);
         if (out.length && out.every(a => a.state === 'rest' || d(a, this.camp) <= j.radius)) {
           rest(this, f.next, j.restore);
+          art(this, 'bard', p, { finish: true, points: this.livingAllies().filter(a => a.squad === f.next).map(pos) });
           this.emit({ type: 'song', unit: h, radius: j.radius });
           this.jobField = null;
         }

@@ -140,6 +140,12 @@
       const t = still ? 0 : scene.clock;
       view.b.time = view.clock = t;
       g.clearRect(0, 0, canvas.width, canvas.height);
+      const night = document.getElementById('haven').dataset.light === 'night';
+      if (night) {
+        const light = g.createRadialGradient(fire.x, fire.y, 26, fire.x, fire.y, 150 + 6 * Math.sin(t * 4));
+        light.addColorStop(0, '#ff903675'); light.addColorStop(1, '#ff8c2800');
+        g.fillStyle = light; g.fillRect(fire.x - 160, fire.y - 160, 320, 320);
+      }
       flames(g, t);
       for (const a of scene.actors) {
         if (still) a.joining = undefined;
@@ -147,6 +153,15 @@
       }
       scene.actors.sort((a, b) => a.unit.y - b.unit.y);
       for (const a of scene.actors) drawActor(scene, a);
+      for (let i = 0; i < 18; i++) {
+        const phase = (t * (night ? 0.32 : 0.13) + i * 0.37) % 1;
+        const x = night ? fire.x + 28 * Math.sin(i * 37 + phase * 3) : (i * 127 + phase * 70) % 768;
+        const y = night ? fire.y - 18 - 80 * phase : 90 + 140 * phase + 36 * Math.sin(i * 7);
+        g.globalAlpha = Math.sin(phase * Math.PI) * 0.8;
+        g.fillStyle = night ? '#ffcd66' : '#fff1aa';
+        g.fillRect(Math.round(x), Math.round(y), 3, 2);
+      }
+      g.globalAlpha = 1;
       if (!still) frame = requestAnimationFrame(draw);
     }
     scene.refresh = () => draw(performance.now());

@@ -132,6 +132,7 @@
         y += Math.sin(angle) * step;
         if (attack.motion === 'pick' || attack.motion === 'chop') y -= 3 * scale * Math.sin(Math.min(1, progress) * Math.PI);
       }
+      if (u.type.boss) this.drawBossCrest(ctx, u, x, y);
       const weaponBehind = dir === 'up';
       if (weaponBehind) this.drawWeapon(ctx, u, x, y - bob, scale, action);
       ctx.save();
@@ -191,6 +192,12 @@
         ctx.rotate(u.facing + off * side);
         if (side < 0) ctx.scale(1, -1);
         ctx.drawImage(img, 5, -Math.floor(img.height / 2));
+        if (u.enraged || u.typeId === 'bossVarg' && u.phase >= 2) {
+          ctx.fillStyle = u.enraged ? '#ff7731' : '#86e8ff';
+          ctx.fillRect(img.width, -4, 3, 8);
+          ctx.fillStyle = '#fff8cf';
+          ctx.fillRect(img.width - 2, -1, 5, 2);
+        }
       }
       ctx.restore();
     }

@@ -44,7 +44,7 @@
     // 저장할 내용. 스테이지 후보와 전장은 시드로 다시 만들 수 있으므로 고른 번호만 남긴다.
     toSave() {
       const { seed, partyId, pool, stage, phase, relics, skills, upgrades, gold, history, party, reward, camp } = this;
-      return { jobs: this.jobs, training: { ...this.training }, path: this.path, heroId: this.heroId, seed, partyId, pool, stage, phase, relics, skills, upgrades, gold, history, party, reward, camp, option: this.option.index };
+      return { planning: this.planning, jobs: this.jobs, training: { ...this.training }, path: this.path, heroId: this.heroId, seed, partyId, pool, stage, phase, relics, skills, upgrades, gold, history, party, reward, camp, option: this.option.index };
     }
     static restore({ option, ...fields }) {
       const run = Object.assign(Object.create(FT.Run.prototype), fields, { status: 'active' });
@@ -79,7 +79,7 @@
 
     newBattle(armed = this.jobs.armed) {
       const def = FT.makeStage(this.seed, this.option, this.party);
-      return new FT.Battle({ ...def, armed, ...this.outfit, heroLevel: this.growth.level, training: { ...this.training }, path: this.path, relics: this.relics, skills: this.skills, upgrades: this.upgrades }, FT.hash(this.seed, this.stage, 3, this.option.index));
+      return new FT.Battle({ ...def, jobMaster: this.jobs.levels[this.jobs.id] === FT.JOB_MAX, armed, ...this.outfit, heroLevel: this.growth.level, training: { ...this.training }, path: this.path, relics: this.relics, skills: this.skills, upgrades: this.upgrades }, FT.hash(this.seed, this.stage, 3, this.option.index));
     }
 
     // 끝난 전투를 반영하고, 결과 화면에 보여줄 내용을 돌려준다.
@@ -89,10 +89,18 @@
         stage: this.stage, goal: o.goal, tier: o.tier, boss: o.boss, won, time: b.time, gold: won ? o.gold : 0,
         fallen: b.fallen.filter(u => !u.isHero).map(u => u.name), kills: b.enemyTotal - b.enemiesLeft(), called: b.allies.filter(u => u.summoned && !u.spirit).length
       };
+      if (won && o.goal === 'breakthrough') {
+        const bounty = FT.GOALS.breakthrough.bounty(b.initialEnemies, record.kills);
+        if (bounty.met) { record.bounty = bounty.gold; record.gold += bounty.gold; }
+      }
+      if (b.stats.firstHit != null) record.firstHit = b.stats.firstHit;
+      if (b.stats.firstRotate != null) record.firstRotate = b.stats.firstRotate;
+      if (this.planning != null) record.planning = Math.round(this.planning);
+      this.planning = undefined;
       const refund = won ? b.allies.reduce((sum, u) => sum + (u.dead && !u.summoned ? FT.salvage(u.member) : 0), 0) : 0;
       if (refund) { record.salvage = refund; record.gold += refund; }
       if (won && b.loot) { record.loot = b.loot; record.gold += b.loot; } // 잡은 짐꾼의 짐값(loot.js)
-      if (won) record.job = this.trainJob();
+      if (won) record.job = this.trainJob(record);
       record.honors = FT.Honors.record(b, won);
       this.history.push(record);
       this.gold += record.gold;

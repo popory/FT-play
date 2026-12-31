@@ -171,12 +171,12 @@
   }
 
   // 가장 강한 한 곳으로만 시선을 모은다. 화면 가장자리에서 시작하는 선은 공격 판정과 무관하다.
-  function spotlight(ctx, f, p, view, w, h) {
+  function spotlight(ctx, f, p, view, w, h, fast) {
     const finale = f.id === 'finish', counter = f.id === 'counter';
-    const c = colors[f.id] || gold;
+    const c = f.palette || colors[f.id] || gold;
     const x = round(f.x - view.x), y = round(f.y - view.y);
     if (x < 0 || y < 0 || x > w || y > h) return;
-    const power = (1 - p ** 2) ** 2 * (finale || f.empowered ? 1 : counter ? 0.59 : 0.87);
+    const power = (1 - p ** 2) ** 2 * (finale || f.empowered ? 1 : counter ? 0.59 : 0.87) * (finale ? 1 : fast ? 0.42 : 0.74);
     ctx.save();
     ctx.translate(f.x, f.y);
     const shade = ctx.createRadialGradient(0, 0, 15, 0, 0, Math.min(w, h) * 0.83);
@@ -301,13 +301,22 @@
       this.focusFx = null;
       if (this.calm || this.eye) return dt;
       for (const f of this.fx) {
+        // 스페셜의 긴 궤적은 양 끝 사이를 비춘다. 보스 처치만 이 초점보다 우선한다.
+        if (f.kind === 'special') {
+          const line = FT.SPECIALS[f.id].shape === 'line';
+          this.focusFx = {
+            id: 'special', t: f.t, dur: f.dur, palette: FT.specialPalette(f.id), empowered: true,
+            x: line ? (f.x + f.tx) / 2 : f.tx, y: line ? (f.y + f.ty) / 2 : f.ty
+          };
+          continue;
+        }
         if (f.kind !== 'flare' || f.echo) continue;
         if (f.id === 'finish') {
           this.focusFx = f;
           if (this.b.status === 'won' && f.t < settings.finishHold) return Math.min(dt, this.commandDt * settings.finishRate);
           break;
         }
-        if (colors[f.id] || (f.id === 'counter' && !this.focusFx)) this.focusFx = f;
+        if (this.focusFx?.id !== 'special' && (colors[f.id] || (f.id === 'counter' && !this.focusFx))) this.focusFx = f;
       }
       return dt;
     }
@@ -323,7 +332,7 @@
       const approach = smooth(Math.min(1, t / (f.id === 'finish' ? 0.11 : 0.19)));
       const release = smooth(FT.clamp((1 - t) / 0.69, 0, 1));
       const k = settings.zoom;
-      const amount = colors[f.id] ? (f.empowered ? k.empowered : k.skill) : k[f.id];
+      const amount = f.empowered ? k.empowered : colors[f.id] ? k.skill : k[f.id];
       const gain = amount * approach * release * (w < h ? k.narrow : 1);
       return { zoom: 1 + gain, dx: (f.x - cx) * gain * 2, dy: (f.y - cy) * gain * 2 };
     }
@@ -332,7 +341,7 @@
       const f = this.focusFx;
       if (!f) return;
       const p = (f.t + this.flareDt) / (f.dur * settings.focus);
-      if (p < 1) spotlight(ctx, f, p, this.view, this.viewW, this.viewH);
+      if (p < 1) spotlight(ctx, f, p, this.view, this.viewW, this.viewH, this.fastEffects);
     }
 
     flare(id, x, y, scale = 1, angle = 0) {

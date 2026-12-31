@@ -74,6 +74,13 @@
   }
 
 
+  function milestones(record) {
+    const stamp = t => Number.isFinite(t) ? FT.clockText(t) : '—';
+    const times = ['첫 교전 ' + stamp(record.firstHit), '첫 교대 ' + stamp(record.firstRotate)];
+    if (Number.isFinite(record.planning)) times.push('출전 준비 ' + stamp(record.planning));
+    return times.join(' · ');
+  }
+
   // 패배 순간의 목표 진행도와 다음에 시도할 행동을 함께 보여 준다.
   function lossHint(b, foe, move) {
     const goal = FT.GOALS[b.goal.kind];
@@ -381,10 +388,11 @@
         ['전사', record.fallen.length ? `${record.fallen.length}명 (${record.fallen.join(', ')})` : '없음'],
         ['쓰러뜨린 적', `${record.kills} / ${b.enemyTotal}명`],
         ['전투 시간', FT.clockText(record.time)],
+        ['주요 시점', milestones(record)],
         ['생존자 평균 체력', before === after ? after : `${before} → ${after}`],
         ...(record.called ? [['지원병', `${record.called}명을 부름 <span>부대에는 남지 않습니다</span>`]] : []),
         ...(record.job ? [['직업 성장', record.job]] : []),
-        ['얻은 금화', `${record.gold}${record.salvage ? ` (장비 회수 ${record.salvage} 포함)` : ''} · 모두 ${run.gold}`],
+        ['얻은 금화', `<b class="gold-earned">${record.gold}</b>${record.bounty ? ` (돌파 보너스 ${record.bounty} 포함)` : ''}${record.salvage ? ` (장비 회수 ${record.salvage} 포함)` : ''} · 모두 ${run.gold}`],
         ...(unlocks.length ? [['원정 종료 시 해금', unlocks.join('　')]] : []),
         ...this.taleRow(tales)
       ]);
@@ -417,7 +425,7 @@
       const sub = $('over-sub');
       if (won) sub.textContent = `${josa(b.targets[0].name, ['과', '와'])}의 싸움이 끝나고, 닫혀 있던 관문이 열렸습니다.`;
       else {
-        const [progress, tip] = lossHint(b, foe, move), hint = FT.heroText(tip, run.heroId);
+        const [progress, tip] = lossHint(b, foe, move), hint = FT.heroText(tip, run.heroId, run.jobs.armed);
         const cause = b.hero.dead ? `영웅 ${b.hero.name} 전사` : '군기 함락';
         const summary = document.createElement('strong');
         summary.textContent = `${cause} · ${progress}`;
@@ -425,7 +433,7 @@
       }
       // 원정 종료 화면에서는 마지막 전투에서만 얻은 단계도 명부에서 확인할 수 있다.
       const ranks = Object.keys(FT.UPGRADES).filter(t => (b.upgrades[t] ?? run.rankOf(t)) > 0);
-      const gains = [...run.relics.map(id => FT.RELICS[id].name), ...run.skills.map(id => FT.skillCard(id, run.heroId).name)];
+      const gains = [...run.relics.map(id => FT.RELICS[id].name), ...run.skills.map(id => FT.skillCard(id, run.heroId, run.jobs.armed).name)];
       if (ranks.length) gains.push(`병과 강화 ${ranks.length}종`);
       $('over-rows').innerHTML = rows([
         ...this.growthReport(run),
@@ -438,6 +446,8 @@
         ['쓰러뜨린 적', `${H.reduce((n, r) => n + r.kills, 0)}명`],
         ['전사한 병사', fallen.length ? `${fallen.length}명 (${fallen.join(', ')})` : '없음'],
         ['전투 시간 합계', FT.clockText(H.reduce((n, r) => n + r.time, 0))],
+        ...(H.some(r => Number.isFinite(r.planning)) ? [['출전 준비 합계', FT.clockText(H.reduce((n, r) => n + (Number.isFinite(r.planning) ? r.planning : 0), 0)) + ' · 측정된 구간만']] : []),
+        ['마지막 전투', milestones(H.at(-1))],
         ['영웅', `${FT.HEROES[run.heroId].name} · ${FT.HEROES[run.heroId].job}`],
         ['시작 편성', `${FT.PARTIES[run.partyId]?.name || '—'} · ${FT.PATHS[run.path]?.name || '—'}`],
         ['시드', `<b class="run-seed">${Number(run.seed)}</b>`]

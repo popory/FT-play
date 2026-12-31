@@ -28,6 +28,10 @@
       this.targetBtns.forEach(btn => { btn.onclick = () => actions.target(Number(btn.dataset.target)); });
       $('rotate').onclick = () => actions.rotate();
       $('summon').onclick = () => actions.summon();
+      this.setupSpecial?.();
+      $('me-skill').onclick = () => {
+        if (FT.Game.mode === 'playing') FT.Game.journal.skill();
+      };
       this.reels = new FT.Reels($('slot-reels'));
       // HUD 버튼이 포커스를 가져가면 Space 공격이 버튼 클릭이 되므로 막는다.
       $('hud').addEventListener('mousedown', e => e.preventDefault());
@@ -37,6 +41,7 @@
       this.inspect(null);
       this.b = b;
       this.resetToast();
+      this.clearSpecial?.();
       this.cards = new Map();
       for (const s of [1, 2]) {
         const own = b.allies.filter(a => !a.summoned), list = $(`squad${s}-list`), members = own.filter(a => a.squad === s);
@@ -84,6 +89,7 @@
       this.timer -= dt;
       if (this.timer <= 0) { this.update(); this.hint(); }
       this.turnToast(dt, fighting); // hud/toast.js
+      this.tickSpecial?.(dt, fighting);
     }
 
     // 놓치기 쉬운 것을 알려준다: 아직 굴러 보지 않았는데 영웅이 위험할 때, 슬롯이 처음 찼을 때, 자리만 지켜서 남은 적과 끝이 나지 않을 때
@@ -117,6 +123,8 @@
       if (this.portrait !== c) {
         this.portrait = c;
         $('me-face').innerHTML = FT.Icons.portrait(c.typeId, b.def);
+        $('me-face').classList.toggle('job-master', !!(c.isHero && b.def.jobMaster));
+        $('me-face').title = c.isHero && b.def.jobMaster ? FT.JOBS[b.def.jobId].name + '의 달인' : '';
       }
       $('me-name').textContent = c.name;
       $('me-type').textContent = `${c.squad}군 ${c.isHero ? FT.PATHS[b.path].name + ' · ' + (FT.JOBS[b.def.jobId]?.name || '') : c.type.name}`;
@@ -129,14 +137,26 @@
       if (!action.hidden) {
         const back = b.jobField?.id === 'ninja', wait = Math.ceil(b.jobReady - b.time);
         action.disabled = !back && wait > 0;
+        action.classList.toggle('return', back);
         action.textContent = 'X · ' + (back ? '잔상으로 복귀' : job.skill) + (action.disabled ? ' ' + wait + '초' : '');
         action.title = job.name + ' · ' + job.desc;
       }
-      const sk = c.type.skill;
-      $('recharge').hidden = !sk;
-      if (sk) $('recharge').style.setProperty('--ready', pct(1 - c.skillCd / sk.cooldown));
-      $('me-skill').classList.toggle('off', !sk || c.skillCd > 0);
-      $('me-skill-text').textContent = !sk ? '고유 스킬 없음' : c.skillCd > 0 ? `${sk.name} ${Math.ceil(c.skillCd)}초` : `${sk.name} 준비됨`;
+      this.updateSpecial?.(b, c);
+      const key = $('me-skill'), sk = c.type.skill || FT.UNIT_SKILLS[c.typeId];
+      key.hidden = !sk || !!c.summoned;
+      if (!key.hidden) {
+        const tech = FT.eSkill(c.typeId, b.def.armed && b.def.jobId);
+        const cd = c.isHero ? sk.cooldown : FT.gearCooldown(sk.cooldown, c.member?.gear);
+        key.disabled = c.skillCd > 0 || c.dead;
+        key.classList.toggle('off', key.disabled);
+        key.classList.toggle('manual', !c.isHero);
+        key.title = tech.name + ' · ' + tech.desc + ' · ' + cd + '초';
+        const state = c.skillCd > 0 ? ' ' + Math.ceil(c.skillCd) + '초' : '';
+        $('me-skill-text').textContent = tech.name + state;
+        key.querySelector('.skill-ready').hidden = !!state;
+        key.setAttribute('aria-label', '고유 기술 E · ' + tech.name + (state || ' 준비됨'));
+        $('recharge').style.setProperty('--ready', pct(1 - c.skillCd / cd));
+      }
       const roll = c.type.roll, counter = b.time < c.counterUntil;
       $('me-roll').hidden = !roll;
       if (roll) {
@@ -159,8 +179,16 @@
       const goal = FT.GOALS[b.goal.kind].progress(b);
       $('goal-count').textContent = (b.def.boss ? (b.targets[0].phase || 1) + '단계 · ' : '') + goal.text;
       $('goal-fill').style.width = pct(goal.value);
-      $('goal-alert').hidden = !goal.alert;
-      $('goal-alert').textContent = goal.alert || '';
+      // 깃발 근처에서는 승리 조건을 먼저 알린다.
+      let bonus = '';
+      if (b.goal.kind === 'breakthrough' && !goal.alert && b.status === 'playing') {
+        const killed = b.enemyTotal - b.enemiesLeft();
+        const { need, gold, met } = FT.GOALS.breakthrough.bounty(b.initialEnemies, killed);
+        bonus = met ? `돌파 시 금화 +${gold}` : `추가 금화 · 처치 ${killed}/${need}`;
+      }
+      $('goal-alert').hidden = !goal.alert && !bonus;
+      $('goal-alert').classList.toggle('bounty', !!bonus);
+      $('goal-alert').textContent = goal.alert || bonus;
       $('clock').textContent = clock(b.time);
 
       this.updateSlot();
@@ -171,7 +199,14 @@
         $(`squad${s}`).classList.toggle('selected', b.orderTarget === s || b.orderTarget === 0);
         this.updateChip(s);
       }
-      $('rotate').classList.toggle('urge', this.shouldRotate());
+      const rotate = $('rotate'), plan = b.rotationPlan();
+      const rotationText = plan ? `${plan.out}군 후퇴 · ${plan.next}군 ${FT.ORDERS[plan.order].name} ${plan.swapped ? '시작' : '유지'}` : '교대 불가 · 조작자 외 각 군 1명 필요';
+      if (rotate.title !== rotationText) {
+        rotate.title = rotationText;
+        rotate.setAttribute('aria-label', '교대 (R) · ' + rotationText);
+        $('rotate-plan').textContent = rotationText;
+      }
+      rotate.classList.toggle('urge', this.shouldRotate());
       const cur = b.orderTarget ? [b.orders[b.orderTarget].name] : [b.orders[1].name, b.orders[2].name];
       for (const [name, btn] of Object.entries(this.orderBtns)) btn.classList.toggle('on', cur.includes(name));
       for (const btn of this.targetBtns) btn.classList.toggle('on', Number(btn.dataset.target) === b.orderTarget);

@@ -11,7 +11,7 @@
 #gear-open .mark { display: block; width: 20px; height: 20px; }
 
 /* 레벨로 얻은 영웅의 장비 강화가 남아 있으면 대장간 탭에 표시한다. */
-#haven-tabs .ready::after { content: " ↑"; color: #a53a22; font-weight: bold; }
+#haven-tabs .ready::after { content: " " attr(data-steps) "회"; color: #a53a22; font-weight: bold; }
 #haven-tabs .ready[aria-pressed=true]::after { color: #ffd676; }
 
 #gear-dialog {

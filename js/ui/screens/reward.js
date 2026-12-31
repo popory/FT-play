@@ -3,26 +3,32 @@
   const { $, Icons, redraw, typeName } = FT.ScreenParts;
 
   // 같은 축척의 두 원으로 회전베기의 반경을 비교한다. 적의 몸집은 원의 면적에 넣지 않는다.
-  function radiusPreview() {
-    const base = FT.UNIT_TYPES.hero.skill.radius, wide = FT.SKILLS.wide.change.radius;
+  function skillRadius(run, extra) {
+    const hero = run.party.find(m => FT.isHero(m.type));
+    return FT.typeOf(hero, [...run.skills, ...extra], run.upgrades).skill.radius;
+  }
+
+  function radiusPreview(run, keep) {
+    const others = keep.map(i => run.reward.cards[i]).filter(c => c.kind === 'skill' && c.id !== 'wide').map(c => c.id);
+    const base = skillRadius(run, others), wide = skillRadius(run, [...others, 'wide']);
     const area = Math.round(100 * ((wide / base) ** 2 - 1));
     const disc = (radius, color) => {
       const r = 10 * radius / wide;
-      return `<svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true" shape-rendering="crispEdges" style="vertical-align:middle">
-        <circle cx="11" cy="11" r="${r}" fill="${color}" fill-opacity=".22" stroke="${color}" stroke-width="1.5"/>
-        <path fill="#fff1bf" d="M10 8h2v2h2v2h-2v2h-2v-2H8v-2h2z"/>
-      </svg>`;
+      return `<svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true" shape-rendering="crispEdges" style="vertical-align:middle">` +
+        `<circle cx="11" cy="11" r="${r}" fill="${color}" fill-opacity=".22" stroke="${color}" stroke-width="1.5"/>` +
+        '<path fill="#fff1bf" d="M10 8h2v2h2v2h-2v2h-2v-2H8v-2h2z"/></svg>';
     };
-    return `반경 ${disc(base, '#b6c9e1')}${base}→${disc(wide, '#81e2f9')}${wide}px` +
+    return `반경 ${disc(base, '#744529')}${base}→${disc(wide, '#006961')}${wide}px` +
       `<span class="skill-link">면적 약 ${area}% 증가</span>`;
   }
 
   // 두 번째 베기도 같은 범위와 적중 효과를 쓴다. 재사용 대기와 함성은 처음 쓸 때만 처리한다.
-  function skillLink(id, owned, others, on) {
+  function skillLink(id, run, others, on) {
+    const owned = run.skills;
     const effects = { wide: '범위 확대', daze: '기절', leech: '회복' };
     if (id === 'twice') {
       const has = key => owned.includes(key) || others.includes(key);
-      const radius = has('wide') ? FT.SKILLS.wide.change.radius : FT.UNIT_TYPES.hero.skill.radius;
+      const radius = skillRadius(run, others);
       const active = ['daze', 'leech'].filter(has).map(k => effects[k]).join('·');
       return [`반경&nbsp;${radius}px`, active].filter(Boolean).join(' · ');
     }
@@ -59,16 +65,16 @@
   // 새 카드를 고르면 밀려나는 선택은 빼고, 남는 강화와 유물만 함께 계산한다.
   function skillText(run, id, keep) {
     const skill = FT.SKILLS[id];
-    if (id === 'wide') return radiusPreview();
+    if (id === 'wide') return radiusPreview(run, keep);
     if (id === 'twice') {
       const power = Math.round(skill.change.twice * 100), { aim, blink } = FT.UNIT_TYPES[run.heroId].skill;
-      return `${aim && !blink ? '떨어진 자리에' : '영웅 위치에서'} 한 번 더<br>위력은 첫 타의 ${power}%`;
+      return `${(aim || run.jobs.armed && FT.JOB_ATTACKS[run.jobs.id].shot) && !blink ? '떨어진 자리에' : '영웅 위치에서'} 한 번 더<br>위력은 첫 타의 ${power}%`;
     }
     if (id === 'daze') {
       const { stun, bossStun } = skill.change;
       return `일반 적&nbsp;${stun}초 · 보스&nbsp;${bossStun}초 기절<br>기절 중 방어력 0<span class="skill-link">보스는 큰 기술 준비 중 기절 면역</span>`;
     }
-    if (id !== 'quick' && id !== 'cheer') return recoveryText(run, id) || FT.skillCard(id, run.heroId).desc;
+    if (id !== 'quick' && id !== 'cheer') return recoveryText(run, id) || FT.skillCard(id, run.heroId, run.jobs.armed).desc;
 
     const has = key => run.skills.includes(key) || run.relics.includes(key) || keep.some(i => run.reward.cards[i].id === key);
     const hero = FT.UNIT_TYPES.hero, base = hero.skill, quick = FT.SKILLS.quick.change;
@@ -107,7 +113,7 @@
     // 피의 회전은 한 번 벨 때 맞힌 수를 곱한 뒤 반올림한다. 두 번째 베기는 별도로 판정한다.
     const skill = FT.SKILLS.leech;
     const heal = n => Math.round(hp * skill.change.leech * n);
-    return `${FT.skillCard('leech', run.heroId).desc}<span class="skill-link">1명&nbsp;최대&nbsp;+${heal(1)} · 3명&nbsp;최대&nbsp;+${heal(3)}</span>`;
+    return `${FT.skillCard('leech', run.heroId, run.jobs.armed).desc}<span class="skill-link">1명&nbsp;최대&nbsp;+${heal(1)} · 3명&nbsp;최대&nbsp;+${heal(3)}</span>`;
   }
 
   // 실제 수령 순서로 남는 강화만 반영한다. 사용 피로는 함성으로 회복하기 전에 더하는 값이다.
@@ -122,7 +128,7 @@
       </svg>`;
       return `${icon} ${name} +${before}&nbsp;→&nbsp;+${before * flag.tire}`;
     };
-    const spin = row(FT.UNIT_TYPES[run.heroId].skill.name, 'M4 1h6v1h2v2h1v5h-1v2h-2v1H7v-2h3V8h1V5h-1V4H8V3H4v1H2V2h2zM1 6h4v2h2v2H5v3H3v-3H1z', skill.fatigue);
+    const spin = row(FT.eSkill(run.heroId, run.jobs.armed && run.jobs.id).name, 'M4 1h6v1h2v2h1v5h-1v2h-2v1H7v-2h3V8h1V5h-1V4H8V3H4v1H2V2h2zM1 6h4v2h2v2H5v3H3v-3H1z', skill.fatigue);
     const roll = row('구르기', 'M5 1h5v1h2v2h1v5h-1v2h-2v1H5v-1H3V9H2V5h2v4h2v1h3V9h2V5h-1V4H6v1h3v3H6V7H5V5H4V2h1z', hero.roll.fatigue);
     const wolf = has('wolf') ? '<br>늑대 발동 시 둘 다 +0' : '';
     return `영웅과 ${flag.radius}px 미만 아군<br>피로 누적 ${Math.round((1 - flag.tire) * 100)}% 감소` +
@@ -214,6 +220,21 @@
   }
 
   // 영입이 끝난 정규 부대와 원정에 남는 강화만 센다. 다음 전투의 지원병과 임시 강화는 미정이다.
+  // 이미 가지고 있거나 함께 받을 수 있는 두 유물의 실제 발동 조건을 알려 준다.
+  const pairs = [
+    ['boots', 'drum', '교대할 때 후퇴조는 보호받고 전투조는 기세 상승'],
+    ['stakes', 'thorns', '사수 중인 중장병은 정면 피해를 줄이고 근접 공격자에게 반사'],
+    ['horn', 'chalice', '돌격 첫 타격으로 적을 처치하면 공격자가 회복'],
+    ['horn', 'dagger', '측면으로 돌격하면 첫 타격과 측면 피해가 함께 증가'],
+    ['pierce', 'frost', '궁수의 화살에 관통당한 적도 둔화'],
+    ['wolf', 'laststand', '혼자 포위된 영웅은 두 공격력 효과가 함께 발동']
+  ];
+  FT.extend(FT.ScreenParts, {
+    relicLinks(ids) {
+      return pairs.filter(([a, b]) => ids.includes(a) && ids.includes(b));
+    }
+  });
+
   function relicHint(run, id, keep) {
     const type = FT.RELICS[id].needs;
     if (!type) return '';
@@ -234,7 +255,9 @@
   FT.extend(FT.Screens, {
     rewardText(o) {
       const picks = FT.TIERS[o.tier].picks;
-      return `${FT.REWARD_KINDS[o.reward]} 위주 3개 중 ${picks}개, 금화 ${o.gold} · 경험치 ${FT.victoryXP(o)}`;
+      const bonus = o.goal === 'breakthrough' && FT.GOALS.breakthrough.bounty(o.enemies, 0);
+      const tip = bonus ? ` · ${bonus.need}명 이상 처치하고 돌파 시 금화 +${bonus.gold}` : '';
+      return `${FT.REWARD_KINDS[o.reward]} 위주 3개 중 ${picks}개, 금화 ${o.gold} · 경험치 ${FT.victoryXP(o)}${tip}`;
     },
 
     reward(run, picked) {
@@ -253,24 +276,30 @@
       showBudget(run, picked);
       take.disabled = left > 0;
       take.textContent = left ? `받기 (${picked.length}/${picks})` : `${chosen} 받기`;
+      // 두 장을 고를 때 먼저 고른 카드가 다시 빛나지 않도록 이전 선택을 비교한다.
+      const previous = $('reward-cards').children;
       redraw($('reward-cards'), cards.map((c, i) => {
         const on = picked.includes(i);
-        const open = `<button class="pick" data-kind="${c.kind}" data-act="pick" data-arg="${i}" data-focus="r${i}" data-key="${i + 1}" aria-pressed="${on}">`;
+        const added = on && previous[i]?.getAttribute('aria-pressed') === 'false';
+        const open = `<button class="pick${added ? ' just-picked' : ''}" data-kind="${c.kind}" data-act="pick" data-arg="${i}" data-focus="r${i}" data-key="${i + 1}" aria-pressed="${on}">`;
         // 교체를 가정할 때는 먼저 고른 카드부터 빠진다.
         const keep = on ? picked : [...picked, i].slice(-picks);
         if (c.kind === 'relic') {
           const r = FT.RELICS[c.id], text = relicHint(run, c.id, keep);
           const desc = c.id === 'ember' ? emberPreview() :
             formationRelicText(run, c.id, keep, on) || orderRelicText(run, c.id, keep, on) || recoveryText(run, c.id) || r.desc;
+          const ids = run.relics.concat(keep.map(j => cards[j]).filter(card => card.kind === 'relic').map(card => card.id));
+          const combo = FT.ScreenParts.relicLinks(ids).find(([a, b]) => a === c.id || b === c.id);
+          const tag = combo ? '연계 · ' + FT.RELICS[combo[0] === c.id ? combo[1] : combo[0]].name : '유물 · ' + r.style;
           const hint = text ? `<span class="skill-link">${text}</span>` : '';
-          return `${open}${FT.choiceEmblem(c.id)}${this.choiceContent(r.name, `유물 · ${r.style}`, desc + hint)}</button>`;
+          return `${open}${FT.choiceEmblem(c.id)}${this.choiceContent(r.name, tag, desc + hint)}</button>`;
         }
         if (c.kind === 'skill') {
-          const s = FT.skillCard(c.id, run.heroId);
+          const s = FT.skillCard(c.id, run.heroId, run.jobs.armed);
           const others = keep.filter(j => j !== i && cards[j].kind === 'skill').map(j => cards[j].id);
-          const link = skillLink(c.id, run.skills, others, on);
-          const hint = link ? `<span class="skill-link">${FT.heroText(link, run.heroId)}</span>` : '';
-          return `${open}${FT.choiceEmblem(c.id)}${this.choiceContent(s.name, `스킬 강화 · ${FT.UNIT_TYPES[run.heroId].skill.name}`, skillText(run, c.id, keep) + hint)}</button>`;
+          const link = skillLink(c.id, run, others, on);
+          const hint = link ? `<span class="skill-link">${FT.heroText(link, run.heroId, run.jobs.armed)}</span>` : '';
+          return `${open}${FT.choiceEmblem(c.id)}${this.choiceContent(s.name, `스킬 강화 · ${FT.eSkill(run.heroId, run.jobs.armed && run.jobs.id).name}`, skillText(run, c.id, keep) + hint)}</button>`;
         }
         const preview = previewParty(run, keep.slice(0, keep.indexOf(i)));
         preview.gold = 0; // 카드에는 이 카드에서만 받는 금화를 표시한다.

@@ -18,7 +18,7 @@
         const map = FT.MAP_KINDS[o.map];
         return `<button class="pick ${o.tier}" data-act="stage" data-arg="${i}" data-focus="s${i}" data-key="${i + 1}" aria-pressed="${o === run.option}">
           <span class="lineup" data-map="${o.map}"><i data-field-map="${i}"></i></span>
-          ${this.choiceContent(FT.GOALS[o.goal].name, FT.TIERS[o.tier].name, map.name + ' · 적 ' + o.enemies)}
+          ${this.choiceContent(FT.GOALS[o.goal].name, FT.TIERS[o.tier].name, `${map.name} <span class="scout">적 ${o.enemies}명 · 금화 ${o.gold}</span>`)}
         </button>`;
       }).join(''));
       fieldMaps($('choose-cards'), run);

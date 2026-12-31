@@ -18,6 +18,7 @@
       this.commandReady = 0;
       this.grid = new FT.Grid(this.map.width, this.map.height, 48);
       this.time = 0;
+      this.specialReady = 0;
       this.jobReady = 0;
       this.jobField = null;
       this.status = 'playing';
@@ -57,6 +58,7 @@
       }));
       this.units.push(...this.allies);
       def.groups.forEach(g => this.addGroup(g));
+      this.initialEnemies = this.enemyTotal; // 짐꾼이 달아나도 돌파 보너스의 기준은 출전 당시와 같다.
       // 소환 슬롯. 얼굴은 이 전투에 데려온 병사들이고, charge는 부른 뒤로 쓰러뜨린 적의 수다. 고립된 전장에서는 비어 있다.
       this.slot = { faces: this.allies.filter(u => !u.isHero && !def.cutoff).map(u => ({ type: u.typeId, level: u.level, personality: u.personality })), charge: 0, used: 0, spin: null };
       this.targets = this.units.filter(u => u.isTarget);
@@ -121,6 +123,7 @@
       this.updateAwareness(dt);
       FT.Field.update(this, dt);
       FT.Relics.refresh(this);
+      if (this.input.special) { this.input.special = false; this.castSpecial(); }
       if (this.followUp && this.followUp.at <= this.time) {
         const h = this.hero, target = Combat.findInFront(this, h, h.facing, 14);
         if (target && !h.dead && !h.roll && h.stun <= 0 && h.type.ranged) Combat.shoot(this, h, { angle: Math.atan2(target.y - h.y, target.x - h.x), target });

@@ -4,9 +4,10 @@
   const Combat = FT.Combat;
 
   Combat.useSkill = function (b, u) {
+    if (!u.isHero) return !b.legacySkill && Combat.useUnitSkill(b, u);
     const sk = u.type.skill;
     if (!sk || u.skillCd > 0 || u.dead) return false;
-    const at = sk.aim ? Combat.skillAim(b, u) : u;
+    const at = Combat.skillRange(b, u) ? Combat.skillAim(b, u) : u;
     if (!at) {
       b.emit({ type: 'shout', unit: u, text: '스킬이 닿는 적 없음' });
       return false;
@@ -22,8 +23,8 @@
       }
     }
     if (sk.bless) for (const a of b.livingAllies()) if (FT.dist(a, u) <= sk.radius + a.r) Combat.heal(b, a, a.type.hp * sk.bless, u);
-    const spot = sk.aim && !sk.blink ? { x: at.x, y: at.y } : null; // 멀리 쓰는 스킬은 떨어진 자리가 정해진다
-    Combat.spin(b, u, sk.mult, spot || u);
+    const spot = at !== u && !sk.blink ? { x: at.x, y: at.y } : null; // 멀리 쓰는 스킬은 떨어진 자리가 정해진다
+    Combat.spin(b, u, sk.mult, spot || u, false, true);
     if (sk.gearRank === FT.GEAR.skill.steps.length) {
       // 잔광은 첫 타격 위치에 남고 회복이나 상태 이상을 중복 적용하지 않는다.
       b.echoes.push({ at: b.time + FT.GEAR.skill.delay, unit: u, mult: sk.mult * FT.GEAR.skill.echo,
@@ -33,18 +34,20 @@
     return true;
   };
 
-  Combat.spin = function (b, u, mult, at = u, aftershock = false) {
+  Combat.spin = function (b, u, mult, at = u, aftershock = false, first = false) {
     const sk = u.type.skill, targets = [];
     if (u.isHero && b.path === 'fury' && b.rank >= 3) mult *= 1.25;
-    if (!aftershock) u.spin = 0.35;
-    b.emit({ type: 'spin', x: at.x, y: at.y, radius: sk.radius, hero: u.typeId, rank: sk.gearRank, aftershock });
+    const form = !b.legacySkill && b.def.armed && FT.JOB_SKILLS[b.def.jobId];
+    if (!aftershock && !form && u.typeId === 'hero') u.spin = 0.35;
+    if (!form || aftershock) b.emit({ type: 'spin', x: at.x, y: at.y, radius: sk.radius, hero: u.typeId, rank: sk.gearRank, aftershock });
     b.grid.near(at.x, at.y, sk.radius + 16, e => {
-      if (!e.dead && e.team !== u.team && FT.dist(at, e) <= sk.radius + e.r) targets.push(e);
+      if (!e.dead && (!form || !e.hidden && !e.roll) && e.team !== u.team && FT.dist(at, e) <= sk.radius + e.r) targets.push(e);
     });
     if (aftershock) {
       for (const e of targets) Combat.damage(b, u, e, u.type.atk * mult, at.x, at.y, 0);
       return;
     }
+    const strike = form && Combat.jobSkill(b, u, at, targets, first);
     if (sk.leech) Combat.heal(b, u, Math.round(u.type.hp * sk.leech * targets.length));
     for (const e of targets) {
       if (!e.type.boss) e.swing = null; // 맞은 적은 휘두르던 공격이 끊긴다
@@ -52,7 +55,9 @@
       // 큰 기술을 준비하던 보스는 멈추지 않는다.
       if (sk.stun && !e.cast) { e.stun = Math.max(e.stun, e.type.boss ? sk.bossStun : sk.stun); e.swing = null; }
       if (sk.chill) e.chill = Math.max(e.chill, sk.chill);
-      Combat.damage(b, u, e, u.type.atk * mult, at.x, at.y, sk.knockback);
+      const power = u.type.atk * mult;
+      if (strike) strike(e, power, sk.knockback);
+      else Combat.damage(b, u, e, power, at.x, at.y, sk.knockback);
     }
     if (u.typeId === 'hero') Combat.throwToWall(b, u, targets); // combat/wall.js
   };
@@ -60,8 +65,9 @@
   // 스킬 사거리 안에서 한 번에 가장 많이 맞는 적의 자리. 같으면 가까운 쪽이고, 닿는 적이 없으면 null이다.
   Combat.skillAim = function (b, u) {
     const sk = u.type.skill;
+    const reach = Combat.skillRange(b, u);
     let foes = [];
-    b.grid.near(u.x, u.y, sk.aim + 16, e => { if (!e.dead && !e.hidden && e.team !== u.team && FT.dist(u, e) <= sk.aim + e.r) foes.push(e); });
+    b.grid.near(u.x, u.y, reach + 16, e => { if (!e.dead && !e.hidden && e.team !== u.team && FT.dist(u, e) <= reach + e.r) foes.push(e); });
     // 뛰어드는 스킬은 누른 적에게 먼저 간다. 터치로 조작하는 동안에는 플레이어가 누르지 않은 곳으로 옮겨 가지 않는다.
     if (sk.blink && u === b.controlled && !b.selfDriving) {
       const { walk } = b;
@@ -91,7 +97,7 @@
     const sk = u.type.skill;
     if (!sk || u.skillCd > 0) return false;
     if (sk.nerve && u.hp < u.type.hp * sk.nerve) return false;
-    const at = sk.aim ? Combat.skillAim(b, u) : u;
+    const at = Combat.skillRange(b, u) ? Combat.skillAim(b, u) : u;
     if (!at || u.surrounded) return !!at;
     if (u.fatigue + sk.fatigue >= C.fatigue.exhausted) return false;
     return !!at.chosen || weigh(b, u, at) >= C.touch.skillFoes;

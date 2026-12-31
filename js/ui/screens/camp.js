@@ -79,11 +79,16 @@
   function upgrades(run, last, rolling, hidden) {
     const { max } = FT.CONFIG.upgrade, here = new Set(run.party.filter(m => !hidden(m)).map(m => m.type));
     const list = Object.keys(FT.UPGRADES).filter(t => here.has(t) || (run.rankOf(t) && !(rolling && rolling.type === t)));
+    // 저장에서 돌아오거나 명단만 다시 그릴 때는 반짝이지 않는다. 릴이 멈춘 뒤에는 실제 오른 별만 밝힌다.
+    const shown = new Map();
+    if (!$('camp').hidden) for (const p of $('upgrades').querySelectorAll('.pips')) shown.set(p.dataset.type, Number(p.dataset.rank));
     redraw($('upgrades'), list.map(t => {
       const U = FT.UPGRADES[t], rank = run.rankOf(t) - (rolling && rolling.type === t ? rolling.gained : 0), full = rank >= max;
       const raised = !rolling && last && last.upgrade && last.type === t;
+      const before = Math.min(rank, shown.get(t) ?? (raised && !$('camp').hidden ? rank - last.gained : rank));
+      const gained = rank > before ? `<span class="rank-gain">${'★'.repeat(rank - before)}</span>` : '';
       return `<div class="man ${raised ? 'raised' : ''}" title="${U.name}: 단계마다 ${U.desc}. ${max}단계에서 ${U.topDesc}.">${Icons.portrait(t)}
-        <span class="man-who"><b>${typeName(t)}<span class="pips" role="img" aria-label="${max}단계 중 ${rank}단계">${'●'.repeat(rank)}<u>${'●'.repeat(max - rank)}</u></span></b>
+        <span class="man-who"><b>${typeName(t)}<span class="pips" role="img" aria-label="${max}단계 중 ${rank}단계" data-type="${t}" data-rank="${rank}">${'★'.repeat(before)}${gained}<u>${'☆'.repeat(max - rank)}</u></span></b>
           <i>${rank >= max - 1 ? U.topDesc : U.desc}</i></span>
         <button class="small" data-act="upgrade" data-arg="${t}" data-focus="u${t}" ${!rolling && run.canUpgrade(t) ? '' : 'disabled'}>${full ? '완료' : `금화 ${FT.CONFIG.upgrade.cost[rank]}`}</button></div>`;
     }).join('') || '<p class="none">업그레이드할 병과가 없습니다.</p>');
@@ -100,7 +105,10 @@
     const steps = run.heroSteps, men = run.party.filter(m => !FT.isHero(m.type) && FT.canEquip(run, m)).length;
     const offers = [steps && `영웅\u00a0${steps}회`, men && `용병\u00a0${men}명`].filter(Boolean).join('\u00a0· '); // 좁은 화면에서는 가운뎃점 뒤에서만 줄을 바꾼다
     $('gear-open').querySelector('b + span').textContent = offers || (run.armoryOpen ? '영웅 · 용병' : `용병은 ${FT.GEAR.open}명부터`);
-    $('haven-tabs').querySelector('[data-station="smith"]').classList.toggle('ready', steps > 0);
+    const tab = $('haven-tabs').querySelector('[data-station="smith"]');
+    tab.classList.toggle('ready', steps > 0);
+    tab.dataset.steps = steps;
+    tab.setAttribute('aria-label', steps ? '대장간 · 영웅 무료 강화 ' + steps + '회' : '대장간');
   }
 
   // 버튼 안에서 두 선택을 비교한다. 훈련은 최대 체력 증가분만 회복한다.
@@ -145,9 +153,31 @@
   }
 
   function belongings(run) {
-    const owned = [...run.relics.map(id => [id, FT.RELICS[id]]), ...run.skills.map(id => ['skill', FT.skillCard(id, run.heroId)])];
-    $('camp-owned').hidden = !owned.length;
-    $('camp-owned').innerHTML = `<h2>가진 유물과 강화</h2>${owned.map(([art, o]) => `<span class="owned" title="${o.desc}">${Icons.img(art)}${o.name}</span>`).join('')}`;
+    const owned = [...run.relics.map(id => [id, FT.RELICS[id]]), ...run.skills.map(id => ['skill', FT.skillCard(id, run.heroId, run.jobs.armed)])];
+    const box = $('camp-owned');
+    box.hidden = !owned.length;
+    const links = FT.ScreenParts.relicLinks(run.relics).map(([a, b, tip]) =>
+      `<p class="camp-link"><b>${FT.RELICS[a].name} + ${FT.RELICS[b].name}</b> · ${tip}</p>`);
+    box.innerHTML = `<h2>가진 유물과 강화</h2>${owned.map(([art, o]) =>
+      `<button type="button" class="owned" title="${o.desc}" aria-expanded="false" aria-controls="owned-effect">${Icons.img(art)}${o.name}</button>`
+    ).join('')}<div id="owned-effect" role="status" hidden></div>${links.join('')}`;
+    const effect = $('owned-effect');
+    let active = null;
+    function reveal(button, desc) {
+      active?.setAttribute('aria-expanded', 'false');
+      active = button;
+      effect.hidden = !button;
+      effect.textContent = desc || '';
+      if (!button) return;
+      button.setAttribute('aria-expanded', 'true');
+      effect.scrollIntoView({ block: 'nearest' });
+    }
+    box.querySelectorAll('.owned').forEach((button, i) => {
+      const desc = owned[i][1].desc;
+      button.onfocus = () => { if (button.matches(':focus-visible')) reveal(button, desc); };
+      button.onclick = () => active === button ? reveal(null) : reveal(button, desc);
+      button.onkeydown = e => { if (e.key === 'Escape') reveal(null); };
+    });
   }
 
   FT.extend(FT.Screens, {

@@ -8,6 +8,7 @@
   const help = hint.textContent;
   hint.setAttribute('role', 'status');
   G.resetCommandHint = () => {
+    if (G.testing) document.getElementById('leave-battle').textContent = '나가기 (저장 안 됨)';
     hint.style.minHeight = '';
     hint.textContent = pendingSummon() ? summonReport() : help;
   };

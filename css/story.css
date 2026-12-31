@@ -18,12 +18,11 @@
 #story .locked { display: flex; align-items: center; color: #6f5544; }
 #story .locked .mark { width: 13px; height: 13px; margin-right: 6px; flex: none; }
 
-/* 본문은 긴 글이라 도트 글꼴 대신 읽기 편한 글꼴을 쓴다. */
-.prose { font: 16px/1.95 "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", Batang, serif; color: #38241f; }
-.prose .story-art {
-  display: block; width: min(100%, 36em, 88vh); height: auto; margin: 2px auto 1.1em;
-  border-radius: 4px; box-shadow: 0 0 0 1px #794526, 0 0 0 2px #e1bb78;
-}
+/* 긴 글은 대화보다 획을 가볍게 하고 문단 사이에 여백을 둔다. */
+.prose { font: 440 17px/1.85 var(--ui-font); letter-spacing: -.01em; color: #38241f; }
+.prose .story-march { max-width: 36em; margin: 0 auto .85em; }
+.story-march .small { font: 600 13px var(--ui-font); min-height: 36px; }
+.story-march .small::before { content: '▶'; margin-right: 7px; font-size: 10px; }
 #story .prose p { color: inherit; max-width: 36em; margin: 0 auto 1.05em; word-break: keep-all; overflow-wrap: break-word; text-wrap: wrap; }
 .prose hr { width: 72px; height: 7px; margin: 1.9em auto; border: 0; background: radial-gradient(circle, #a4673c 2.5px, transparent 3px) center / 24px 7px; }
 
@@ -53,14 +52,13 @@ button.chapter:hover { background: #ffdf9f; }
 @media (max-width: 580px) {
   #story { padding-inline: 12px; }
   #story-body { padding-inline: 3px; }
-  .prose { font-size: 15px; line-height: 1.85; }
+  .prose { font-size: 16px; line-height: 1.8; }
   .chapters { grid-template-columns: 1fr; }
   .chapter { min-height: 40px; }
   #title-story-count { display: none; }
 }
 @media (max-height: 480px) {
   #story-sub { display: none; }
-  .prose .story-art { max-width: 64vh; margin-bottom: .7em; }
   #story h1 { margin-bottom: 8px; }
 }
 /* 메뉴가 네 개라 좁은 휴대폰에서는 간격을 줄여 이름이 두 줄로 꺾이지 않게 한다. */

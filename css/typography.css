@@ -1,0 +1,10 @@
+/* 게임과 전체 원고 보기에서 같은 한글 글꼴을 쓴다. */
+@font-face {
+  font-family: "Pretendard Variable";
+  font-weight: 45 920;
+  font-display: swap;
+  src: url("../assets/fonts/PretendardVariable.woff2") format("woff2");
+}
+:root {
+  --ui-font: "Pretendard Variable", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}

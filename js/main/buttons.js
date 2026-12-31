@@ -6,11 +6,17 @@
   const BUTTONS = {
     start() {
       if (G.mode !== 'title') return;
-      if (G.saved && !G.dropping) { G.dropping = true; G.showTitle(); document.getElementById('start').focus(); return; }
+      if (G.saved && !G.dropping) { G.dropping = true; G.showTitle(); document.getElementById('cancel-replace').focus(); return; }
       G.saved = null;
       const seed = document.getElementById('seed').value;
       G.newRun(seed === '' ? null : Number(seed) >>> 0);
       G.play(FT.Saga.before(G.run.stage), () => G.enterBrief());
+    },
+    'cancel-replace'() {
+      if (G.mode !== 'title' || !G.dropping) return;
+      G.dropping = false;
+      G.showTitle();
+      document.getElementById('continue').focus();
     },
     continue() {
       if (G.mode !== 'title' || !G.saved) return;
@@ -44,7 +50,15 @@
     pause() { G.togglePause(); },
     speed() { G.changeSpeed(); },
     resume() { G.togglePause(); },
-    'leave-battle'() { if (G.mode === 'paused') { G.persist(); G.newRun(null); G.enterTitle(); } }
+    'leave-battle'() {
+      if (G.mode !== 'paused') return;
+      if (!G.testing && !G.persist()) {
+        document.querySelector('#paused > span').textContent = '저장 실패 · 다시 저장하거나 전투를 계속하세요.';
+        return;
+      }
+      G.newRun(null);
+      G.enterTitle();
+    }
   };
 
   // 카드와 목록의 버튼(data-act). in은 이 버튼이 통하는 화면(여럿이면 배열)이고, do는 data-arg를 받는다.
@@ -63,6 +77,7 @@
       FT.Tales.mark(id);
       FT.Screens.story(id);
     } },
+    march: { in: ['title', 'result', 'over', 'brief', 'choose', 'camp'], do(id) { G.replayMarch(id); } },
     scene: { in: ['title', 'result', 'over', 'brief', 'choose', 'camp'], do(arg) { G.replayScene(arg); } },
     pick: { in: 'reward', do(arg) {
       const i = Number(arg);
@@ -80,7 +95,10 @@
 
   G.bindButtons = function () {
     // 버튼을 누를 때마다 진행을 저장한다. 어느 화면에서 창을 닫아도 그 화면부터 이어진다.
-    for (const [id, fn] of Object.entries(BUTTONS)) document.getElementById(id).onclick = () => { fn(); G.persist(); };
+    for (const [id, fn] of Object.entries(BUTTONS)) document.getElementById(id).onclick = () => {
+      fn();
+      if (id !== 'leave-battle') G.persist(); // 전투에서 나갈 때는 저장 결과를 먼저 확인했다.
+    };
     // 카드는 화면을 다시 그려도 되도록 문서에서 한 번에 받는다.
     document.addEventListener('click', e => {
       const b = e.target.closest('[data-act]'), act = b && ACTS[b.dataset.act];
@@ -98,6 +116,6 @@
     if (G.fixedSeed !== null) seedBox.value = G.fixedSeed;
     seedBox.oninput = () => { seedBox.value = seedBox.value.replace(/\D/g, ''); };
     // 화면이 바뀌며 초점이 옮겨 가므로, 막지 않으면 같은 Enter가 다음 버튼까지 누른다.
-    seedBox.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); BUTTONS.start(); G.persist(); } };
+    seedBox.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('company-done').click(); } };
   };
 })();

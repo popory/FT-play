@@ -108,7 +108,7 @@
         pending.length = 0;
         $('growth-profile').innerHTML = `${Icons.portrait(run.heroId, run.outfit)}
           <span><b>${FT.HEROES[run.heroId].name} · Lv.${g.level}</b>
-          <small>누적 경험치 ${g.xp}${run.heroSteps ? ` · 장비 강화 ${run.heroSteps}회` : ''}</small></span>${meter(g)}`;
+          <small>누적 경험치 ${g.xp}${run.heroSteps ? ` · 대장간 무료 강화 ${run.heroSteps}회` : ''}</small></span>${meter(g)}`;
         options.innerHTML = Object.entries(training).map(([id, t]) => `
           <button data-train-hero="${id}"><span class="growth-emblem">${FT.choiceEmblem(t.art)}</span>
           <b>${t.name}</b><span class="growth-pips"></span>

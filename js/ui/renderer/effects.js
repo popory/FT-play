@@ -289,7 +289,8 @@
   const herbs = '#a9ec72', song = '#ff9ac0';
   const supportWave = f => f.color === herbs || f.color === song;
   // 큰 기술이 병사와 보스의 위험 경계를 덮지 않도록 먼저 그린다.
-  const groundKinds = new Set(['flare', 'dust', 'blast', 'meteor', 'rain', 'radiance', 'cuts', 'streak', 'scrape']);
+  const technique = f => f.kind === 'special' || f.kind === 'unitSkill' || f.kind === 'jobSkill';
+  const groundKinds = new Set(['unitSkill', 'jobSkill', 'special', 'flare', 'dust', 'blast', 'meteor', 'rain', 'radiance', 'cuts', 'streak', 'scrape']);
   const groundSprite = f => groundKinds.has(f.kind) || (f.kind === 'wave' && (f.order || f.ground));
   const groundEffect = f => groundSprite(f) || (f.kind === 'wave' &&
     (f.color === dodgeBlue || f.color === wardBlue || supportWave(f)));
@@ -435,7 +436,8 @@
   const DRAW = FT.DrawFx = {
     num(ctx, f, p, r) {
       const color = f.color || (f.marked ? '#ffb25e' : f.team === 'ally' ? '#ff9989' : f.flank ? '#ffda86' : f.important ? '#fff5d2' : '#f2efdf');
-      if (f.team && !f.important && !f.flank && !f.marked) ctx.globalAlpha *= 0.78;
+      if (f.team && !f.important && !f.flank && !f.marked) ctx.globalAlpha *= 0.82 * (1 - p * p);
+      if (f.flank && !r.calm) ctx.globalAlpha = Math.min(1, ctx.globalAlpha * 1.2);
       const text = f.text + (f.flank ? '!' : '');
       const counter = f.text === '반격!';
       const note = text === '♪' ? 'note' : text === '♫' ? 'pair' : null;
@@ -443,7 +445,10 @@
         const spot = f.spot ??= numberSpot(r, f, text, counter, note);
         const y = spot.y - rise(f);
         if (note) ctx.drawImage(emblem(note, color), Math.round(spot.x) - 7, Math.round(y) - 6);
-        else r.label(ctx, text, spot.x, y, f.flank || f.important ? 13 : f.team ? 10 : 11, color);
+        else {
+          const size = f.flank && !r.calm && p < 0.16 ? 15 : f.flank || f.important ? 13 : f.team ? 10 : 11;
+          r.label(ctx, text, spot.x, y, size, color);
+        }
       } else {
         r.label(ctx, text, f.x, f.y - 16 * (1 - (1 - p) ** 2), 10, color);
       }
@@ -472,6 +477,35 @@
     slash,
     spin,
     blast,
+    // 회피 때는 양쪽으로 열리는 푸른 깃, 반격 때는 금빛 교차 검격.
+    riposte(ctx, f, p) {
+      ctx.save();
+      ctx.translate(Math.round(f.x), Math.round(f.y));
+      const spread = 1 - (1 - p) ** 3;
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.scale(side, 1);
+        if (f.strike) {
+          ctx.rotate(-Math.PI / 4);
+          const span = Math.round(10 + 25 * spread);
+          ctx.fillStyle = '#e97832';
+          ctx.fillRect(-span, -2, span * 2, 5);
+          ctx.fillStyle = '#fff6b0';
+          ctx.fillRect(-span, -1, span * 2, 2);
+        } else {
+          ctx.translate(Math.round(9 + spread * 21), 0);
+          for (let j = -4; j <= 4; j++) {
+            const x = -Math.abs(j) * 2;
+            ctx.fillStyle = '#147eaa';
+            ctx.fillRect(x - 3, j * 3, 6, 4);
+            ctx.fillStyle = '#baffff';
+            ctx.fillRect(x, j * 3, 3, 3);
+          }
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    },
     wave(ctx, f, p) {
       const r = f.r * (0.1 + p * 0.9);
       ctx.globalAlpha *= 0.7;
@@ -627,7 +661,15 @@
     if (!sweeps.has(key)) sweeps.set(key, sweepFrame(r, slam, frame));
     ctx.save();
     ctx.translate(Math.round(f.x), Math.round(f.y));
-    if (!slam) ctx.rotate(p * 9);
+    if (!slam) {
+      ctx.rotate(p * 9);
+      ctx.fillStyle = '#ffe180';
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.fillRect(r - 6, -3, 8, 2);
+        ctx.fillRect(r - 3, -6, 2, 8);
+      }
+    }
     ctx.drawImage(sweeps.get(key), -r, -r);
     ctx.restore();
   }
@@ -692,7 +734,27 @@
     ctx.save();
     ctx.translate(Math.round(f.x), Math.round(f.y));
     ctx.rotate(f.angle + (f.thrust ? 0 : turn));
-    ctx.drawImage(img, 0, -Math.floor(img.height / 2));
+    if (f.mine && f.weapon === 'gauntlet') {
+      ctx.fillStyle = '#ffac42';
+      ctx.fillRect(r - 12, -2, 19, 4);
+      ctx.fillRect(r - 3, -9, 4, 18);
+      ctx.fillStyle = '#fffde9';
+      ctx.fillRect(r - 4, -3, 6, 6);
+    } else {
+      ctx.drawImage(img, 0, -Math.floor(img.height / 2));
+      if (f.mine && f.weapon === 'kunai') {
+        ctx.rotate(-turn * 2);
+        ctx.drawImage(img, 0, -Math.floor(img.height / 2));
+      } else if (f.mine && f.weapon === 'spear') {
+        ctx.fillStyle = '#affaff';
+        ctx.fillRect(r * 0.4, -3, r * 0.55, 1);
+        ctx.fillRect(r * 0.4, 2, r * 0.55, 1);
+      } else if (f.mine && !f.thrust) {
+        ctx.beginPath(); ctx.arc(0, 0, r - 3, -arc * 0.5, arc * 0.5);
+        ctx.strokeStyle = f.weapon === 'greatsword' ? '#ffe199' : '#bafff8';
+        ctx.lineWidth = f.weapon === 'greatsword' ? 3 : 1.5; ctx.stroke();
+      }
+    }
     ctx.restore();
   }
 
@@ -767,7 +829,8 @@
       this.drawSpotlight?.(ctx);
       for (const f of this.fx) {
         if (!groundEffect(f)) continue;
-        const p = (f.t + (f.kind === 'flare' ? this.flareDt : dt)) / f.dur;
+        if (technique(f) && this.calm) continue;
+        const p = (f.t + (f.kind === 'flare' || technique(f) ? this.flareDt : dt)) / f.dur;
         if (p >= 1) continue;
         // 기술 본체와 지면 효과는 뒤에, 튀는 불씨와 피해 숫자는 앞에 남긴다.
         if (groundSprite(f)) {
@@ -804,8 +867,8 @@
       }
       for (const f of this.fx) {
         // 빠른 전투에서도 지시 표시는 읽을 수 있도록 실제 경과 시간을 쓴다. 정지 중에는 유지한다.
-        if (f.kind === 'bossLight') { f.t += this.flareDt; continue; }
-        if (f.kind === 'flare') f.t += this.flareDt;
+        if (f.kind === 'bossLight' || f.kind === 'jobArt') { f.t += this.flareDt; continue; }
+        if (f.kind === 'flare' || f.kind === 'riposte' || technique(f)) f.t += this.flareDt;
         else f.t += f.kind === 'mark' && dt > 0 ? Math.min(dt, this.commandDt) : dt;
         if (groundEffect(f) || f.kind === 'mark') continue;
         const p = Math.min(1, f.t / f.dur);

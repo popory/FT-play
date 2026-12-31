@@ -2,7 +2,7 @@
 (function () {
   const { $, Icons } = FT.ScreenParts;
   const parts = { weapon: '무기', armor: '방어구', skill: '스킬' };
-  const weapons = {
+  const weapons = FT.weaponNames = {
     sword: '한손검', dagger: '단검', mace: '철퇴', staff: '지팡이', bow: '활', spear: '창',
     censer: '향로', sprig: '약초', lute: '류트', orb: '수호구', falcon: '사냥매',
     trap: '덫', hook: '갈고리', lantern: '혼등'
@@ -27,10 +27,12 @@
       return change('최대 체력', now.hp, next?.hp) + (FT.isHero(m.type) ? '' : change('방어', now.armor, next?.armor));
     }
     if (!FT.isHero(m.type)) {
-      return change(now.support ? '지원 간격' : '공격 간격', now.interval, next?.interval, '초');
+      const sk = FT.UNIT_SKILLS[m.type];
+      return change(now.support ? '지원 간격' : '공격 간격', now.interval, next?.interval, '초') +
+        change('E ' + sk.name, FT.gearCooldown(sk.cooldown, m.gear), gear && FT.gearCooldown(sk.cooldown, gear), '초');
     }
     const job = FT.JOBS[run.jobs.id];
-    return change('E ' + now.skill.name, now.skill.cooldown, next?.skill.cooldown, '초') +
+    return change('E ' + FT.eSkill(m.type, run.jobs.armed && run.jobs.id).name, now.skill.cooldown, next?.skill.cooldown, '초') +
       change('X ' + job.skill, FT.gearCooldown(job.cd, m.gear), gear && FT.gearCooldown(job.cd, gear), '초') +
       '<span class="gear-extra">' + (gear ? '다음 · ' + FT.GEAR.skill.steps[gear.skill - 1] :
         '최대 · ' + FT.GEAR.skill.steps.at(-1)) + '</span>';
@@ -149,6 +151,7 @@
         game.showCamp();
         game.persist();
         render(member.name + ' · ' + labelOf(member, part) + ' +' + member.gear[part] + ' 완료');
+        choices.querySelector('[data-part="' + part + '"]')?.classList.add('forged');
         FT.Sound.play('gain');
       };
     }

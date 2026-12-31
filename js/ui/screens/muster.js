@@ -38,13 +38,34 @@
       const trait = FT.veteranTrait(m);
       const speed = FT.isHero(m.type) ? '스킬' : FT.UNIT_TYPES[m.type].support ? '지원' : '공속';
       row.querySelector('small').textContent = role;
-      const parts = [trait?.name, kit?.weapon && '무기+' + kit.weapon,
+      const wins = FT.service(m);
+      const milestone = wins < 2 ? [2, '특성'] : wins < 4 ? [4, '정예'] : [FT.GROWTH.veteran.battles, '고참'];
+      const progress = FT.isHero(m.type) ? '영웅 Lv.' + run.growth.level :
+        trait ? trait.name : '생존 ' + wins + '/' + milestone[0] + '승 · 다음 ' + milestone[1];
+      const parts = [progress, kit?.weapon && '무기+' + kit.weapon,
         kit?.armor && '방어구+' + kit.armor, kit?.skill && speed + '+' + kit.skill];
       const ready = run.phase === 'camp' && FT.canEquip(run, m);
       const gearText = parts.filter(Boolean).join(' · ');
-      row.querySelector('.muster-info em').textContent = (gearText ? ' · ' + gearText : '') + (ready ? ' ↑' : '');
+      row.querySelector('.muster-info em').textContent = (gearText ? ' · ' + gearText : '') + (ready ? ' ↑강화 가능' : '');
       if (ready) row.title = '개인 강화 가능';
       row.lastElementChild.textContent = 'Lv.' + level;
+      if (FT.isHero(m.type)) {
+        row.lastElementChild.className = 'job-level';
+        row.lastElementChild.setAttribute('aria-label', '직업 레벨 ' + level);
+      }
+      const art = FT.SPECIALS?.[m.type];
+      if (art) {
+        const extra = document.createElement('details');
+        extra.className = 'muster-special';
+        const tech = FT.eSkill(m.type, run.jobs.armed && run.jobs.id);
+        const cd = FT.isHero(m.type) ? run.typeOf(m).skill.cooldown : FT.gearCooldown(tech.cooldown, m.gear);
+        extra.innerHTML = '<summary></summary><p><span></span><span></span></p>';
+        extra.querySelector('summary').textContent = 'E ' + tech.name + '  ·  V ' + art.name;
+        const [e, v] = extra.querySelectorAll('p span');
+        e.textContent = 'E · 개인 ' + cd + '초  ' + tech.desc;
+        v.textContent = 'V · 스페셜 공용 ' + FT.SPECIAL_RULE.cooldown + '초  ' + art.desc;
+        row.append(extra);
+      }
       const move = document.createElement('button');
       move.className = 'small';
       move.textContent = '→' + (3 - number) + '군';

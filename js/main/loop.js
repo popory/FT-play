@@ -21,6 +21,7 @@
       if (e.jackpot) hud.banner('잭팟!', `${text}, 이번 전투 동안`); else hud.notify(`${text}!`, FT.CONFIG.notice.news);
     }
     else if (e.type === 'advance' && e.boss) hud.banner(e.boss.name, e.boss.type.tip, 'boss', e.boss.typeId);
+    else if (e.type === 'special') hud.showSpecial(e);
     else if (e.type === 'counter') stop(0.07);
     else if (e.type === 'death' && e.mine) stop(0.05);
     else if (e.type === 'slam' || e.type === 'crash') stop(0.07);
@@ -51,7 +52,12 @@
   }
 
   function frame(now) {
-    const real = Math.min(0.1, (now - last) / 1000);
+    const elapsed = Math.max(0, (now - last) / 1000);
+    const real = Math.min(0.1, elapsed);
+    // 배속과 무관하게 화면이 보인 동안만 센다. 탭 복귀 직후의 긴 공백은 빼고 다음 전투에 귀속한다.
+    if (!document.hidden && elapsed < 1 && ['result', 'reward', 'camp', 'choose', 'brief'].includes(G.mode)) {
+      G.run.planning = (G.run.planning || 0) + elapsed;
+    }
     last = now;
     if (real > 0) fps += (1 / real - fps) * 0.05;
     // 배속, 멈춤, 느린 화면은 전투를 진행하는 빠르기만 바꾼다. 한 틱의 계산은 그대로라 결과에는 영향이 없다.

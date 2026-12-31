@@ -18,28 +18,17 @@
     }
 
     drawJobField(ctx) {
-      const f = this.b.jobField;
-      if (!f) return;
-      const p = f.center, j = FT.JOBS[f.id];
-      ctx.save();
-      ctx.strokeStyle = { black: '#ff953b', time: '#ae94ff', dancer: '#ffc2d0', knight: '#98e7ff' }[f.id] || '#fff2a7';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      if (f.trail) {
-        for (const a of f.trail) ctx.lineTo(a.x, a.y);
-        ctx.lineWidth = 7;
-        ctx.globalAlpha = 0.75;
-      } else if (f.id === 'archer') {
-        const dx = Math.sin(f.angle) * j.radius, dy = Math.cos(f.angle) * j.radius;
-        ctx.moveTo(p.x - dx, p.y + dy);
-        ctx.lineTo(p.x + dx, p.y - dy);
-      } else {
-        ctx.setLineDash([7, 4]);
-        ctx.arc(p.x, p.y, j.radius || 18, 0, Math.PI * 2);
-        if (f.id === 'black') { ctx.lineWidth = j.width; ctx.globalAlpha = 0.65; }
+      const b = this.b;
+      if (b.jobField) {
+        ctx.save();
+        FT.JobArt.field(ctx, b.jobField, this.calm ? 0 : this.clock, b.time, b.projectiles, b.def.jobLook);
+        ctx.restore();
       }
-      ctx.stroke();
-      ctx.restore();
+      for (const f of this.fx) if (f.kind === 'jobArt' && f.t < f.dur) {
+        ctx.save();
+        FT.JobArt.instant(ctx, f, this.calm ? 0.55 : f.t / f.dur);
+        ctx.restore();
+      }
     }
 
     drawStone(ctx, u, x, y) {

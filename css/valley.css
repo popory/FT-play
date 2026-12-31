@@ -1,0 +1,76 @@
+/* 가로에서는 원화의 좌표에 빛과 꽃잎만 얹고 세로에서는 성과 절벽을 분리한다. */
+#title::before { background: linear-gradient(transparent 48%, #19152a2b 70%, #08142beb); }
+.valley-view {
+  position: absolute; inset: 0; z-index: -2; overflow: hidden; pointer-events: none;
+  background: #132842; filter: var(--scene-tone);
+}
+.valley-cliff, .valley-keep {
+  position: absolute; top: 50%; left: 50%; translate: -50% -50%;
+  width: max(100vw, 177.68vh); aspect-ratio: 1672/941;
+  background: url(../assets/ui/valley.png) center / cover; image-rendering: pixelated;
+}
+.valley-keep { display: none; }
+.valley-cliff::before, .valley-keep::before {
+  content: ""; position: absolute; left: 86%; top: 49%; width: 2.7%; height: 7%;
+  background: repeating-linear-gradient(102deg, transparent 0 17%, #f4ffffae 20% 24%, transparent 25% 44%);
+  mask-image: repeating-linear-gradient(transparent, black 35%, transparent 70%); mask-size: 100% 65%;
+}
+.valley-cliff::after {
+  content: ""; position: absolute; top: 58.8%; left: 7.4%; width: 9.4%; height: 6.5%;
+  background: #ff898073; transform-origin: right;
+  clip-path: polygon(0 18%, 14% 2%, 35% 8%, 80% 73%, 100% 83%, 75% 82%, 31% 17%, 11% 12%);
+}
+.valley-view i {
+  position: absolute; width: 10px; height: 7px; background: #ffd5dd;
+  box-shadow: inset -3px -2px #f490b0; left: -5%; top: 5%;
+  clip-path: polygon(0 0, 65% 0, 100% 45%, 76% 100%, 20% 80%);
+}
+#title-name { position: relative; }
+#title-name::after {
+  content: ""; position: absolute; inset: 0; mask: url(../assets/ui/logo.svg) center/contain no-repeat;
+  background: linear-gradient(115deg, transparent 41%, #fffdebde 48%, transparent 54%) 100% 0 / 320% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .valley-view i { animation: valley-petal 12s linear infinite; }
+  .valley-view i:nth-of-type(2) { animation-delay: -8s; top: 18%; }
+  .valley-view i:nth-of-type(3) { animation-delay: -4s; left: 22%; }
+  .valley-view i:nth-of-type(4) { animation-delay: -6s; top: 13%; width: 6px; }
+  .valley-view i:nth-of-type(5) { animation-delay: -9s; left: 29%; width: 7px; }
+  .valley-view i:nth-of-type(6) { animation-delay: -2s; top: 23%; }
+  .valley-cliff::before, .valley-keep::before { animation: cascade 1.5s steps(12) infinite; }
+  .valley-cliff::after { animation: ribbon-light 2s steps(5) infinite alternate; }
+  #title-name::after { animation: bell-glint 6.5s ease-out infinite; }
+  #party-preview .face:first-child { animation: hero-walk .8s step-end infinite; }
+}
+@keyframes cascade { to { mask-position: 0 185.71%; } }
+@keyframes ribbon-light { to { transform: skewY(2deg); opacity: .2; } }
+@keyframes bell-glint { 0% { background-position: 100% 0; } 20%,100% { background-position: 0 0; } }
+@keyframes valley-petal {
+  0% { opacity: 0; transform: translate(0,0) rotate(0); }
+  14%,68% { opacity: .88; }
+  34% { transform: translate(17vw,17vh) rotate(160deg); }
+  57% { transform: translate(24vw,37vh) rotate(310deg); }
+  100% { opacity: 0; transform: translate(56vw,63vh) rotate(650deg); }
+}
+@media (max-aspect-ratio: 1/1) {
+  .valley-view { --view: min(74vh, 160vw); background: linear-gradient(#93c6fe 35%, #526f97 58%, #132942 78%); }
+  .valley-cliff {
+    top: 0; left: 0; translate: -10% 0; height: var(--view); width: auto;
+    mask-image: linear-gradient(black 86%, transparent);
+  }
+  .valley-keep {
+    display: block; top: calc(var(--view) * .29); left: auto; right: -3%; translate: 0;
+    width: auto; height: calc(var(--view) * .55);
+    mask-image: linear-gradient(to right, transparent 58%, black 76%), linear-gradient(transparent,black 12% 56%,transparent 83%);
+    mask-composite: intersect;
+  }
+  .valley-cliff::before { display: none; }
+  #title-name { margin-top: 5vh; width: min(80vw, 49vh); }
+  #title::before { background: linear-gradient(transparent 53%, #0d19362b 64%, #08152ce6 92%); }
+  #title:has(#title-saved:not([hidden])) .valley-view { --view: min(62vh, 145vw); }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 660px) {
+  .valley-view { --view: 66vh; }
+  #title:has(#title-saved:not([hidden])) .valley-view { --view: 51vh; }
+  #title-name { margin-top: 3vh; width: min(72vw, 44vh); }
+}

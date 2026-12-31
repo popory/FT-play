@@ -50,12 +50,12 @@
   // 빈 줄은 문단, * * * 한 줄은 장면이 바뀌는 자리다.
   const prose = text => text.split(/\n\s*\n/).map(p => p === '* * *' ? '<hr>' : `<p>${p}</p>`).join('');
 
-  // 서장을 열 때만 그림을 불러온다. 읽던 위치를 복구하기 전에 그림의 자리를 확보한다.
+  // 기록을 펼쳐도 자동으로 재생하지 않는다. 닫히기 전의 본문과 읽던 자리를 그대로 둔다.
   function chapter(c) {
-    const art = c.illustration
-      ? `<img class="story-art" src="assets/characters/story/${c.hero}.png" width="1983" height="793" alt="${c.illustration}">`
+    const play = c.hero && c.id === `${c.hero}-0`
+      ? `<div class="story-march"><button type="button" class="small" data-act="march" data-arg="${c.hero}">출정 대화 보기</button></div>`
       : '';
-    return art + prose(c.text);
+    return play + prose(c.text);
   }
 
   // 앞뒤 글은 같은 영웅의 이야기 안에서만 넘긴다. 다른 영웅의 것은 목차에서 고른다.
@@ -87,7 +87,7 @@
       const from = dialog.dataset.chapter;
       dialog.dataset.chapter = c ? c.id : '';
       $('story-heading').textContent = saga ? saga.title : c ? c.title : FT.STORY.title;
-      $('story-sub').textContent = saga ? saga.sub : !c ? '영웅마다 다른 다섯 이야기. 그 영웅으로 멀리 갈수록 다음 장이 열립니다.'
+      $('story-sub').textContent = saga ? saga.sub : !c ? '원정을 이어 가면 함께한 영웅의 다음 이야기가 열립니다.'
         : c.hero ? `${FT.HEROES[c.hero].name}의 이야기 「${FT.STORY.tales[c.hero].title}」 · ${c.name}` : `${FT.STORY.title} · ${c.name}`;
       $('story-tabs').hidden = !!c;
       $('story-tabs').innerHTML = Object.entries(TABS).map(([key, name]) =>

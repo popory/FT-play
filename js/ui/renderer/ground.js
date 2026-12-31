@@ -380,7 +380,24 @@
     }
 
     // 보스 기술 예고. 안쪽이 다 차면 맞는다.
+    // 1차 예고의 좌표와 잘린 돌진 거리를 그대로 써서 병사들 위에 윤곽만 다시 찍는다.
+    drawDangerRims(ctx) {
+      if (!this.dangerRims || this.eye) return;
+      ctx.save();
+      for (const { path, matrix, urgent } of this.dangerRims) {
+        ctx.setTransform(matrix);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#491a29ae';
+        ctx.stroke(path);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = urgent ? '#ffefad' : '#ff8061';
+        ctx.stroke(path);
+      }
+      ctx.restore();
+    }
+
     drawTelegraphs(ctx) {
+      this.dangerRims = null;
       // 바닥 예고와 같은 시점에 조작 표식도 갱신한다. 병사 교체와 예고 종료 뒤에는 남기지 않는다.
       this.leadWarning = null;
       this.leadWait = Infinity;
@@ -400,6 +417,7 @@
         // 돌진과 내려찍기는 시전 중 밀려난 보스의 실제 위치와 조작 병사의 반경으로 판정한다.
         // 추적 망치, 포격, 충격파, 파열은 시전 때 고정된 영역을 그대로 쓴다.
         let hit = false;
+        const rim = t.owner.type?.boss ? new Path2D() : null;
         const move = t.owner.cast.name;
         const origin = move === 'charge' || move === 'slam' ? t.owner : t;
         ctx.translate(origin.x, origin.y);
@@ -409,6 +427,7 @@
         if (t.kind === 'circle') {
           const r = move === 'slam' ? t.r + this.b.controlled.r / 2 : t.r;
           hit = FT.dist(lead, origin) <= r;
+          rim?.arc(0, 0, r, 0, Math.PI * 2);
           circleWarning(ctx, r, p);
         } else if (move === 'charge') {
           // 첫 이동부터 끝 지점까지의 원형 충돌 범위를 잇는다. 장애물에 부딪히면 도중에 멈춘다.
@@ -419,6 +438,7 @@
           if (reach > 0) {
             const first = Math.min(reach, step);
             ctx.rotate(t.angle);
+            rim?.roundRect(first - r, -r, reach - first + 2 * r, 2 * r, r);
             lineWarning(ctx, first - r, reach - first + 2 * r, r, true, p, reach < t.len);
           }
         } else {
@@ -426,8 +446,10 @@
           const along = dx * c + dy * s;
           hit = along >= 0 && along <= t.len && Math.abs(dy * c - dx * s) <= t.width / 2;
           ctx.rotate(t.angle);
+          rim?.rect(0, -t.width / 2, t.len, t.width);
           lineWarning(ctx, 0, t.len, t.width / 2, false, p);
         }
+        if (rim) (this.dangerRims ??= []).push({ path: rim, matrix: ctx.getTransform(), urgent });
         // 먼저 터져도 내 발밑에 닿지 않는 공격은 머리 위 경고를 재촉하지 않는다.
         if (hit && wait < this.leadWait) {
           this.leadWarning = 'boss';
@@ -442,6 +464,23 @@
     covers(p, x, y) {
       const img = this.terrain.sprites[p.kind][p.v];
       return p.y > y && Math.abs(p.x - x) < img.width / 2 && p.y - img.height + 6 < y - 16;
+    }
+
+    drawStandards(ctx) {
+      if (this.b.def.mapKind !== 'arena') return;
+      for (const p of this.terrain.props) {
+        if (p.kind !== 'ruin') continue;
+        const x = Math.round(p.x), y = Math.round(p.y);
+        const hot = this.b.def.boss === 'bossGordan';
+        ctx.fillStyle = '#33263a'; ctx.fillRect(x - 1, y - 54, 3, 54);
+        ctx.fillStyle = '#ffd381'; ctx.fillRect(x - 2, y - 56, 5, 5);
+        for (let i = 0; i < 20; i += 2) {
+          const h = y - 49 + Math.round(Math.sin(i / 4 + (this.calm ? 0 : this.clock * 2)) * 2);
+          ctx.fillStyle = hot ? '#932c38' : '#253d72'; ctx.fillRect(x + i, h, 2, 18 - i % 5);
+          ctx.fillStyle = hot ? '#ffa348' : '#8ee8fa'; ctx.fillRect(x + i, h, 2, 2);
+          if (i >= 6 && i <= 12) ctx.fillRect(x + i, h + 6, 2, 5);
+        }
+      }
     }
 
     drawProp(ctx, p) {

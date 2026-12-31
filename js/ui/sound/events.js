@@ -9,6 +9,15 @@
     flame: [['blast', 1.3, 0.85]], ranger: [['bow', 1.6, 0.85], ['arrow', 1.5, 0.9]],
     paladin: [['ward', 1.7, 0.8], ['bash', 1.2, 0.8]], assassin: [['spin', 0.8, 1.25], ['stab', 1.4, 1.1]]
   };
+  // 스페셜은 시전자의 첫 소리와 타격점의 울림을 각 위치에서 따로 들려준다.
+  const specialSounds = {
+    hero: ['heavy', 'counter'], flame: ['cast', 'blast'], ranger: ['bow', 'shatter'],
+    paladin: ['ward', 'rally'], assassin: ['dodge', 'spin'], sword: ['swing', 'spin'],
+    heavy: ['heavy', 'slam'], archer: ['bow', 'arrow'], spear: ['thrust', 'stab'],
+    mage: ['cast', 'shatter'], cleric: ['ward', 'heal'], herbalist: ['heal', 'song'],
+    bard: ['song', 'rally'], warden: ['cast', 'ward'], falconer: ['falcon', 'flank'],
+    trapper: ['trap', 'snap'], chainer: ['hook', 'clank'], necromancer: ['raise', 'cast']
+  };
   const SCALE = [0, 2, 4, 7, 9, 12, 14, 16]; // 연속 처치가 이어질수록 이 순서로 높아진다(반음)
 
   const HEAR = {
@@ -28,6 +37,13 @@
     shock(s, e) { s.play('slam', e); },
     capture(s, e) { s.play(e.team === 'ally' ? 'rally' : 'warn', e.point); },
     death(s, e) { s.play(e.unit.team === 'ally' && !e.unit.summoned ? 'lost' : 'fall', e, e.mine ? 1.4 : 1); },
+    unitSkill(s, e) { s.play(specialSounds[e.id][0], e, 1.1, 1.18); },
+    jobSkill(s, e) { s.play(FT.JOB_SKILLS[e.id].sound, { x: e.tx, y: e.ty }, e.repeat ? 0.75 : 1.25, e.repeat ? 1.16 : 1); },
+    special(s, e) {
+      const [start, impact] = specialSounds[e.id];
+      s.play(start, e, 1.05, 1.08);
+      s.play(impact, { x: e.tx, y: e.ty }, 1.3, 0.84);
+    },
     spin(s, e) { for (const [name, boost, pitch] of SKILL[e.hero] || [['spin', 1, 1]]) s.play(name, e, boost, pitch); },
     blink(s, e) { s.play('dodge', e, 0.7, 1.15); },
     spinup(s) { s.play('roll'); },

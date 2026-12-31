@@ -1,0 +1,85 @@
+/* 네 가지 작은 표식은 같은 24픽셀 격자에 그린다. */
+#camp .camp-top { --badge: 0%; }
+#reward .camp-top { --badge: 33.3333%; background: linear-gradient(100deg, #3c2530, #754034 63%, #3c2530); }
+#choose .camp-top { --badge: 66.6667%; background: #233b3e; }
+#story-heading { --badge: 100%; }
+:is(#camp,#reward,#choose) .camp-top h1::before, #story-heading::before {
+  display: inline-block; width: 1.26em; height: 1.26em; margin: 0 .38em .12em 0;
+  background: url("../assets/ui/expedition.svg") var(--badge) center / 400% 100% no-repeat;
+  clip-path: none; vertical-align: middle; image-rendering: pixelated;
+}
+:is(#camp,#reward,#choose) .camp-top h1::after, #story-heading::after { display: none; }
+#company .camp-top { --scene-y: 59.96%; }
+#job-dialog .camp-top { --scene-y: 79.88%; }
+:is(#company,#job-dialog) .camp-top::before { opacity: .52; }
+:is(#reward,#choose,#camp) .camp-top {
+  border: none; border-radius: 9px 9px 3px 3px; min-height: clamp(52px, 8vh, 76px);
+}
+#reward .camp-top::before {
+  background: repeating-linear-gradient(45deg, #ffda901c 0 1px, transparent 1px 15px),
+              repeating-linear-gradient(-45deg, #ffda901c 0 1px, transparent 1px 15px);
+  mask-image: linear-gradient(90deg, transparent 27%, #000 66%, transparent);
+}
+#choose .camp-top::before {
+  background: linear-gradient(90deg, transparent, #e2c48a20, transparent),
+              linear-gradient(90deg, #ffe0a222 1px, transparent 1px) center / 24px 24px,
+              linear-gradient(#ffe0a222 1px, transparent 1px) center / 24px 24px;
+  mask-image: linear-gradient(90deg, transparent, #000 32% 92%, transparent);
+}
+#camp .camp-top::before { mask-image: linear-gradient(90deg, transparent 15%, #000 52% 62%, transparent 86%); }
+
+/* 바깥 금테는 두고 명단과 글 목록에서는 겹치는 선을 덜어낸다. */
+#company-body section, .hero-intro, #brief-rows,
+#camp .camp-grid section, #camp-service, #choose .condition, #reward-sub {
+  border-color: transparent;
+}
+#company-body section, #camp .camp-grid section { background: #b0763810; border-radius: 9px; }
+#title-parties .party:disabled, #title-heroes .hero-card:not([aria-pressed=true],:hover),
+#saga-heroes button:not([aria-pressed=true],:hover) { border-color: transparent; box-shadow: 0 1px #a4794740; }
+#story .chapter.locked { border: 1px solid transparent; border-bottom-color: #9b6a3d32; border-radius: 0; }
+#story button.chapter:not(:hover) { border-color: #a475463d; }
+#story-heading { text-wrap: balance; }
+#brief-rows > * { border-color: #955b3426; }
+#camp .man:not(.chosen,.raised,.joined) { border-color: transparent; background: #fff9ea8f; }
+#camp .troop .man:not(.chosen,.joined):nth-child(even) { background: transparent; }
+#camp .man:not(.chosen):focus-within { background: #ffedc9; }
+#camp .camp-grid section h2 { border: none; padding-left: 1px; }
+#camp :is(.s1,.s2)::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 7px 2px 2px; transform: rotate(45deg); background: currentColor; }
+#camp .camp-grid .night { background: #e6c67d2b; }
+#camp-service, #reward-sub { background: none; padding-block: 3px; }
+#camp .small:not(:disabled):not(:hover):not([aria-pressed=true]) { border-color: transparent; }
+#camp .man-who b { text-wrap: balance; }
+
+@media (min-width: 971px) and (max-height: 760px) {
+  #camp .camp-top, #camp-service, #camp .camp-grid h2 { margin-bottom: 6px; }
+  #camp .man { padding-block: 3px; }
+  #camp .camp-grid { gap: 8px; }
+  #camp .camp-grid section { padding: 8px; }
+}
+@media (max-width: 970px), (max-height: 700px) {
+  #camp-owned .owned { min-height: 36px; }
+  :is(#camp,#reward,#choose) .camp-top { margin-bottom: 6px; padding-block: 6px; }
+  #choose .condition { margin-top: 4px; padding-block: 4px; }
+  #camp .camp-grid { gap: 8px; }
+}
+@media (max-width: 580px) {
+  :is(#camp,#reward,#choose) .camp-top { min-height: 46px; gap: 3px 6px; }
+  #camp .camp-top { padding-inline: 8px; }
+  #camp-size, #camp-gold { font-size: 12px; white-space: nowrap; }
+  #camp .camp-top::before { opacity: .55; }
+  #story-heading::before { width: 1.12em; height: 1.12em; }
+  #camp .camp-grid section { padding: 7px; }
+}
+@media (max-height: 520px) {
+  :is(#camp,#reward,#choose) .camp-top { min-height: 36px; padding-block: 3px; margin-bottom: 4px; }
+  .dialog:is(#camp,#reward,#choose) .camp-top h1 { font-size: 17px; margin-bottom: 0; }
+  #company .camp-top, #job-dialog .camp-top { min-height: 36px; padding-block: 3px; }
+  :is(#camp,#reward,#choose) .sheet-actions { padding-top: 5px; }
+  #choose .condition, #reward-sub { padding-block: 1px; margin-top: 0; }
+  #choose .map-legend { font-size: 11px; }
+  #choose .track { margin-bottom: 0; }
+  #camp .camp-grid section { padding: 6px 8px; }
+  #camp .camp-grid h2, #camp-service { margin-bottom: 4px; }
+  #camp-service summary { padding: 3px; }
+  #camp .troop .man { padding-block: 3px; }
+}

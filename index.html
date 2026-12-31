@@ -6,6 +6,8 @@
   <title>하르벤의 종</title>
   <link rel="preload" as="image" href="assets/characters/portraits.png">
   <link rel="preload" as="image" href="assets/ui/treasures.png">
+  <link rel="preload" href="assets/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/typography.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/dialog.css">
   <link rel="stylesheet" href="css/title.css">
@@ -25,8 +27,14 @@
   <link rel="stylesheet" href="css/gear.css">
   <link rel="stylesheet" href="css/field-map.css">
   <link rel="stylesheet" href="css/saga.css">
+  <link rel="stylesheet" href="css/expedition.css">
+  <link rel="stylesheet" href="css/honors.css">
+  <link rel="stylesheet" href="css/field-focus.css">
+  <link rel="stylesheet" href="css/valley.css">
+  <link rel="stylesheet" href="css/finery.css">
   <link rel="stylesheet" href="css/haven.css">
   <link rel="stylesheet" href="css/growth.css">
+  <link rel="stylesheet" href="css/special.css">
 </head>
 <body class="modal">
   <canvas id="view"></canvas>
@@ -36,9 +44,12 @@
       <header><span id="me-face"></span><b id="me-name"></b><span id="me-type"></span><strong id="me-alert" hidden>포위! 방어 절반</strong></header>
       <div class="stat"><label>체력</label><div class="bar hp big"><em id="me-hp"></em></div><span id="me-hp-text"></span></div>
       <div class="stat"><label>피로</label><div class="bar ft big"><em id="me-ft"></em></div><span id="me-ft-text"></span></div>
-      <div id="me-skill"><kbd>E</kbd><span id="me-skill-text"></span><i id="recharge" class="recharge" aria-hidden="true"></i></div>
+      <button type="button" id="me-skill" aria-keyshortcuts="E"><kbd>E</kbd><span id="me-skill-text"></span><span class="skill-ready">준비됨</span><i id="recharge" class="recharge" aria-hidden="true"></i></button>
       <div id="me-roll"><kbd>C</kbd><span id="me-roll-text"></span><i id="roll-recharge" class="recharge" aria-hidden="true"></i></div>
-      <button id="job-action" hidden></button>
+      <div id="techniques">
+        <button id="job-action" hidden></button>
+        <button id="special-action" hidden><kbd>V</kbd><span></span><i aria-hidden="true"></i></button>
+      </div>
       <div id="me-ground" hidden></div>
       <div id="me-relics" hidden></div>
     </section>
@@ -61,6 +72,7 @@
     </div>
 
     <div id="toast" aria-live="polite"></div>
+    <div id="special-title" hidden aria-live="polite"><b></b></div>
     <div id="danger"></div>
 
     <div id="unit-info" hidden aria-hidden="true"></div>
@@ -72,7 +84,7 @@
       <section id="command" class="panel">
         <div id="targets"><kbd>Q</kbd>
           <button data-target="1">1군</button><button data-target="2">2군</button><button data-target="0">전체</button>
-          <button id="rotate" title="지친 부대를 물리고 쉬던 부대를 넣습니다"><kbd>R</kbd>교대</button>
+          <button id="rotate" title="지친 부대를 물리고 쉬던 부대를 넣습니다"><kbd>R</kbd>교대<span id="rotate-plan" aria-hidden="true"></span></button>
         </div>
         <div id="orders"></div>
       </section>
@@ -88,13 +100,14 @@
   <pre id="debug" hidden></pre>
 
   <div id="paused" hidden>
-    <b>일시정지</b><span>명령, 대상, 조작 캐릭터를 바꿀 수 있습니다.</span>
+    <b>일시정지</b><span>지휘 가능 · F6 메뉴 전환 · Tab 이동</span>
     <button id="resume" class="primary"><kbd>P</kbd> 계속</button>
     <div class="settings"></div>
     <button id="leave-battle" class="plain">저장하고 처음으로</button>
   </div>
 
   <div id="title" class="dialog">
+    <div class="valley-view" aria-hidden="true"><div class="valley-cliff"></div><div class="valley-keep"></div><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="title-rim" aria-hidden="true"></div>
     <div class="motes" aria-hidden="true"></div>
     <h1 id="title-name"></h1>
@@ -106,6 +119,7 @@
       <button id="party-preview" aria-haspopup="dialog" aria-controls="company">
         <span class="faces"></span><b></b><i data-icon="next"></i>
       </button>
+      <button id="cancel-replace" class="plain" hidden>취소</button>
       <button id="start" class="primary">원정 시작</button>
       <p id="title-note" class="note" hidden></p>
     </div>
@@ -153,13 +167,14 @@
       <button class="close" aria-label="닫기" data-icon="close"></button>
       <h1 id="guide-heading">조작법과 전투 요령</h1>
         <p>전투에서 이기면 보상을 고르고 부대를 정비합니다. 쓰러진 병사는 돌아오지 않고, 영웅이 쓰러지면 처음부터 다시 시작합니다.</p>
-        <p class="touch-help"><b>휴대폰</b> 가고 싶은 곳을 누르면 그곳으로 걸어가고, 적을 누르면 쫓아가 싸웁니다. 누르고 있으면 손가락을 따라갑니다. 피할 쪽을 빠르게 두 번 누르면 구릅니다. 공격과 영웅 스킬은 스스로 씁니다. 조작할 아군은 아래의 병사 이름을 눌러 바꿉니다.</p>
+        <p class="touch-help"><b>휴대폰</b> 가고 싶은 곳을 누르면 그곳으로 걸어가고, 적을 누르면 쫓아가 싸웁니다. 누르고 있으면 손가락을 따라갑니다. 피할 쪽을 빠르게 두 번 누르면 구릅니다. 공격과 영웅 기술은 자동입니다. 왼쪽 위 기술 이름을 누르면 영웅과 용병의 고유 기술을 직접 쓸 수 있습니다. 조작할 아군은 아래의 병사 이름을 눌러 바꿉니다.</p>
         <dl class="keys">
           <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>이동 (방향키 또는 전장 왼쪽 클릭)</dd>
           <dt><kbd>Space</kbd></dt><dd>공격, 누르고 있으면 연속 공격</dd>
           <dt><kbd>C</kbd></dt><dd>영웅 구르기: 구르는 동안은 맞지 않고, 적 사이로 빠져나갑니다</dd>
+          <dt><kbd>V</kbd></dt><dd>스페셜 · 왼쪽 위에서 기술 이름을 눌러도 됩니다. 조작 대원에 따라 기술이 달라지며 전 부대가 재사용 시간 18초를 공유합니다. 야영지 명부에서 기술 이름을 눌러 효과를 확인하세요.</dd>
           <dt><kbd>X</kbd></dt><dd>직업 기술 · 영웅을 조작할 때 왼쪽 위 버튼으로도 사용합니다. 출전 전 직업 변경에서 기술과 전직 조건을 확인하세요.</dd>
-          <dt><kbd>E</kbd></dt><dd>영웅 스킬: 영웅마다 다르며, 맞은 적의 공격을 끊습니다. 로웬은 회전베기로 적을 바위·나무·물가에 부딪혀 기절시킵니다</dd>
+          <dt><kbd>E</kbd></dt><dd>고유 기술 · 조작 중인 대원의 기술을 씁니다. 영웅은 전직에 따라, 용병은 병과에 따라 기술이 달라집니다. 재사용 시간은 개인별로 적용됩니다.</dd>
           <dt><kbd>Tab</kbd></dt><dd>조작할 아군 바꾸기</dd>
           <dt><kbd>Q</kbd></dt><dd>명령 대상 바꾸기: 1군, 2군, 전체</dd>
           <dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></dt><dd>돌격, 집결, 사수, 후퇴</dd>
@@ -190,6 +205,7 @@
     <div class="haven-frame">
       <header id="haven-heading">
         <h1><i data-icon="crest"></i>용병단 야영지</h1>
+        <button id="haven-fold" aria-expanded="true" aria-controls="haven-field haven-talk">야영지 접기 ▴</button>
         <span id="haven-time"></span>
         <b id="haven-funds"></b>
         <button id="haven-home" title="저장하고 처음으로"><i data-icon="book"></i><span>저장 후 나가기</span></button>
@@ -274,19 +290,25 @@
       <span id="job-current"></span>
       <b>전직 가능 <span id="job-count"></span></b>
     </header>
-    <p id="job-hint">승리마다 직업 레벨 +1 · 최대 8 · 모든 영웅이 공유</p>
+    <div id="job-hint"><span>승리마다 직업 레벨 +1 · 모든 영웅이 공유</span>
+      <button id="job-switch" class="small" aria-controls="job-map" aria-pressed="false">전직 계통도</button>
+    </div>
     <div id="job-body">
       <div id="job-list" class="roster-cards"></div>
+      <div id="job-map" aria-label="전직 계통도" hidden></div>
       <div id="job-side">
         <div id="job-detail">
           <h2 id="job-title"></h2>
           <div id="job-looks" class="roster-cards" aria-label="외형 선택"></div>
           <div id="job-attack">
-            <canvas id="job-preview" width="160" height="112" aria-hidden="true"></canvas>
+            <button type="button" id="job-demo" aria-label="기본 공격, X 기술, E 고유기 미리보기 전환"><canvas id="job-preview" width="160" height="112" aria-hidden="true"></canvas><small></small></button>
             <div><small id="job-range"></small><b id="job-weapon"></b><span id="job-motion"></span></div>
           </div>
+          <b id="job-e"></b><p id="job-e-info"></p>
+          <div id="job-compare"></div>
           <b id="job-skill"></b><p id="job-info"></p>
           <strong>전직 조건 · 현재 / 필요</strong><div id="job-needs"></div>
+          <div id="job-branches"></div><div id="job-mastery"></div>
         </div>
         <footer><button id="close-jobs" class="small">닫기</button><button id="apply-job" class="primary"></button></footer>
       </div>
@@ -438,6 +460,9 @@
   <script src="js/data/camp-talk.js"></script>
   <script src="js/data/brace.js"></script>
   <script src="js/data/jobs.js"></script>
+  <script src="js/data/specials.js"></script>
+  <script src="js/data/unit-skills.js"></script>
+  <script src="js/data/job-skills.js"></script>
   <script src="js/data/growth.js"></script>
   <script src="js/data/gear.js"></script>
   <script src="js/data/job-attacks.js"></script>
@@ -519,6 +544,9 @@
   <script src="js/sim/growth.js"></script>
   <script src="js/sim/gear.js"></script>
   <script src="js/sim/combat/jobs.js"></script>
+  <script src="js/sim/combat/special.js"></script>
+  <script src="js/sim/combat/unit-skills.js"></script>
+  <script src="js/sim/combat/job-skills.js"></script>
   <script src="js/sim/upgrades.js"></script>
   <script src="js/sim/journal.js"></script>
 
@@ -539,6 +567,7 @@
   <script src="js/ui/job-weapons.js"></script>
   <script src="js/ui/icons.js"></script>
   <script src="js/ui/reels.js"></script>
+  <script src="js/ui/landscape.js"></script>
   <script src="js/ui/terrain.js"></script>
   <script src="js/ui/renderer.js"></script>
   <script src="js/ui/renderer/ground.js"></script>
@@ -555,10 +584,14 @@
   <script src="js/ui/renderer/beacon.js"></script>
   <script src="js/ui/renderer/focus.js"></script>
   <script src="js/ui/renderer/jobs.js"></script>
+  <script src="js/ui/renderer/job-art.js"></script>
   <script src="js/ui/renderer/job-attacks.js"></script>
   <script src="js/ui/renderer/skills.js"></script>
   <script src="js/ui/renderer/flare.js"></script>
   <script src="js/ui/renderer/skill-light.js"></script>
+  <script src="js/ui/renderer/special.js"></script>
+  <script src="js/ui/renderer/unit-skills.js"></script>
+  <script src="js/ui/renderer/job-skills.js"></script>
   <script src="js/ui/renderer/boss-light.js"></script>
   <script src="js/ui/renderer/events.js"></script>
   <script src="js/ui/renderer/guide.js"></script>
@@ -570,9 +603,11 @@
   <script src="js/ui/hud.js"></script>
   <script src="js/ui/hud/toast.js"></script>
   <script src="js/ui/hud/touch.js"></script>
+  <script src="js/ui/hud/special.js"></script>
   <script src="js/ui/hud/turns.js"></script>
   <script src="js/ui/screens.js"></script>
   <script src="js/ui/screens/career.js"></script>
+  <script src="js/ui/screens/skill-preview.js"></script>
   <script src="js/ui/screens/title.js"></script>
   <script src="js/ui/screens/muster.js"></script>
   <script src="js/ui/screens/camp-cast.js"></script>
@@ -606,6 +641,7 @@
   <script src="js/main/keyboard.js"></script>
   <script src="js/main/touch.js"></script>
   <script src="js/main/loop.js"></script>
+  <script src="js/ui/screens/job-map.js"></script>
   <script src="js/ui/screens/jobs.js"></script>
   <script src="js/ui/screens/growth.js"></script>
   <script src="js/main.js"></script>

@@ -5,10 +5,12 @@
     이동: 'energy', 방어력: 'energy', 기절: 'control', 둔화: 'control', 관통: 'power',
     피해: 'power', 공격력: 'power', 위력: 'power', 폭발: 'power'
   };
-  // 수치 비교용 그림과 태그를 보존하고 본문의 효과 이름에만 색을 더한다.
-  const pattern = new RegExp('<[^>]*>|(' + Object.keys(effects).join('|') + ')', 'g');
-  const accent = html => html.replace(pattern, (text, key) =>
-    key ? `<span class="effect-${effects[key]}">${key}</span>` : text);
+  // 그림과 태그는 그대로 두고 효과 이름과 수치를 본문에서 구분한다.
+  const pattern = new RegExp('<[^>]*>|(' + Object.keys(effects).join('|') + ')|([+−-]?[0-9]+(?:[.][0-9]+)?(?:%|px|초|명|배|회|칸)?)', 'g');
+  const accent = html => html.replace(pattern, (text, key, amount) => {
+    if (amount) return `<span class="amount">${amount}</span>`;
+    return key ? `<span class="effect-${effects[key]}">${key}</span>` : text;
+  });
 
   FT.extend(FT.Screens, {
     choiceContent(title, kind, desc, recruit = false) {

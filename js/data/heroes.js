@@ -83,12 +83,13 @@
   FT.isHero = type => Object.hasOwn(FT.HEROES, type);
   // 로웬의 스킬 이름으로 쓴 문장을 다른 영웅의 것으로 바꾼다. 스킬 이름은 모두 받침 없이 끝나므로 조사가 그대로 맞는다.
   // 날붙이를 쓰지 않는 영웅의 '베기'는 '공격'이라고 쓴다.
-  FT.heroText = (text, id) => {
-    const own = text.replaceAll('회전베기', T[id].skill.name).replaceAll('로웬', FT.HEROES[id].name);
+  FT.heroText = (text, id, armed = false) => {
+    const own = text.replaceAll('회전베기', armed ? '고유기' : T[id].skill.name).replaceAll('로웬', FT.HEROES[id].name);
     return ['sword', 'dagger'].includes(T[id].weapon) ? own : own.replace(/(추가|다음|두 번째) 베기/g, '$1 공격');
   };
-  FT.skillCard = (id, hero) => {
+  FT.skillCard = (id, hero, armed = false) => {
+    if (armed && id === 'twice') return { name: '연속 발동', desc: '고유기가 한 번 더 적중해 70%의 위력으로 공격합니다. 직업 효과는 첫 타격에만 적용됩니다.' };
     const s = { ...FT.SKILLS[id], ...(FT.HEROES[hero].skills || {})[id] };
-    return { name: s.name, desc: FT.heroText(s.desc, hero) };
+    return { name: s.name, desc: FT.heroText(s.desc, hero, armed) };
   };
 })();

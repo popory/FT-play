@@ -1,0 +1,91 @@
+/* 전투에서는 부대색으로 지휘 대상을, 금색으로 조작 병사와 현재 명령을 구분한다. */
+#hud {
+  --metal: inset 0 1px #fff0ce18, 0 2px 4px #1017284d;
+}
+#hud .panel {
+  background: linear-gradient(#29394eef, #18283deb);
+  border-color: #9fafc084;
+}
+#hud .panel::after { opacity: .45; }
+#hud #goal, #hud #command {
+  background: linear-gradient(#513d3cf0, #312a32ef);
+  border-color: #d2aa739c;
+}
+#hud #command::after, #hud .squad:not(.selected)::after { opacity: 0; }
+
+#hud #squad1, #targets [data-target="1"] { --c: #95d3f7; }
+#hud #squad2, #targets [data-target="2"] { --c: #95e1c0; }
+#hud .squad.selected {
+  border-color: var(--c);
+  box-shadow: inset 0 2px var(--c), var(--metal);
+}
+#hud .squad.selected header b {
+  background: var(--c);
+  color: #17293b;
+  border-color: #f5faee;
+}
+#hud .squad:not(.selected) header b {
+  background: none;
+  border-color: transparent;
+}
+#hud .squad:not(.selected) header strong { color: #d1dae3; }
+
+/* 대기 중인 부대의 인물만 차분하게 하고 체력·피로·포위 표시는 선명하게 남긴다. */
+#hud .card:not(.mine,.danger,.rally) {
+  border-color: transparent;
+  background: #0c182754;
+}
+#hud .squad:not(.selected) .card:not(.mine,.danger,.rally,.dead,:hover,:focus-visible) .portrait,
+#orders .order:not(.on,:hover,:focus-visible) .art { filter: var(--ink-tone) saturate(.56); }
+#hud .card:not(.dead,.mine,.danger):hover { background: #496075; }
+#hud .card.danger:hover { background: #803449; }
+#hud .card.mine {
+  border-color: #f6cf86;
+  box-shadow: inset 0 2px #f6cf86;
+}
+#hud .card.mine:not(.danger) { background: linear-gradient(#614838, #423237); }
+#hud .card.mine .who b, #hud .card.mine .state { color: #ffe0a0; }
+#hud .card:not(.dead):has(.hp .bad) .hp { box-shadow: 0 0 0 1px #ffa79b; }
+
+#targets [data-target]:not(.on), #orders .order:not(.on) {
+  background: #273649;
+  border-color: #a1b0bf24;
+  color: #e8e8e1;
+  box-shadow: none;
+}
+#targets [data-target].on {
+  color: #15243a;
+  background: var(--c, #ebd198);
+  border-color: #fff0cead;
+  box-shadow: inset 0 -2px #13253236;
+}
+#orders .order.on {
+  background: linear-gradient(#795332, #51392b);
+  border-color: #ebc37e;
+  box-shadow: inset 0 -2px #e6b870;
+  color: #fff0bd;
+}
+#orders .order.on .art { box-shadow: 0 0 0 1px #dcb579; }
+
+/* 체력 위험은 진입할 때 한 번 알리고 가장자리에는 잔잔한 경고만 남긴다. */
+#danger { transition: none; box-shadow: inset 0 0 74px 8px #cd4248a6; }
+body:not(.modal) #danger.on { opacity: .62; animation: none; }
+#me:has(~ #danger.on) #me-hp-text { color: #ffb4a6; }
+#me:has(~ #danger.on) .bar.hp { box-shadow: 0 0 0 1px #ff9e90; }
+@media (prefers-reduced-motion: no-preference) {
+  #danger:not(.on) { transition: opacity .25s; }
+  body:not(.modal) #danger.on { animation: field-alert .45s ease-out; }
+  @keyframes field-alert {
+    0% { opacity: 0; }
+    35% { opacity: 1; }
+    100% { opacity: .62; }
+  }
+
+  /* 재사용 시간이 끝나면 준비된 기술의 줄만 짧게 밝힌다. */
+  #me-skill:not(.off), #me-roll:not(.off), #job-action:enabled {
+    animation: field-ready .4s ease-out;
+  }
+  @keyframes field-ready {
+    30% { box-shadow: inset 0 0 0 16px #ffeab529; text-shadow: 0 0 6px currentColor; }
+  }
+}

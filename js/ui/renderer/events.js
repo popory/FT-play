@@ -23,14 +23,14 @@
         r.addFx('num', cues.damage, { targetId: e.targetId, x: e.x + around(12), y: e.y - 34,
           text: String(e.amount), flank: e.flank, team: e.team, important, marked });
       }
-      r.sparks(strong ? 7 : 4, e.x, e.y - 8, e.team === 'ally' ? '#ff9b8a' : '#ffe08a');
+      r.sparks(r.calm ? 0 : r.fastEffects ? (strong ? 3 : 1) : strong ? 7 : 4, e.x, e.y - 8, e.team === 'ally' ? '#ff9b8a' : '#ffe08a');
       if (strong) r.addFx('impact', 0.12, { x: e.x, y: e.y - 9, r: e.flank ? 13 : 10, spin: Math.random() * 3 });
       if (e.mine && !e.unit?.hidden) r.flare?.('hit', e.x, e.y - 9, e.flank ? 1.3 : 1, (e.targetId % 7) + r.clock * 3);
       if (e.controlled) r.shake = Math.max(r.shake, 3);
     },
     slash(r, e) {
       if (e.mine) r.flare?.(e.thrust ? 'thrust' : 'slash', e.x, e.y - 6, (e.range + (e.wide ? 10 : 4)) / 44, e.angle);
-      r.addFx('slash', e.wide ? 0.18 : 0.14, { x: e.x, y: e.y - 6, angle: e.angle, r: e.range + (e.wide ? 10 : 4), team: e.team, thrust: e.thrust, wide: e.wide });
+      r.addFx('slash', e.wide ? 0.18 : 0.14, { x: e.x, y: e.y - 6, angle: e.angle, r: e.range + (e.wide ? 10 : 4), team: e.team, thrust: e.thrust, wide: e.wide, weapon: e.weapon, mine: e.mine });
     },
     death(r, e) {
       const u = e.unit, big = u.type.scale;
@@ -45,12 +45,19 @@
       if (u.summoned) r.shout(u, '지원병 쓰러짐', 1.3);
       else if (u.team === 'ally') r.shout(u, `${u.name} 전사`, 2, { bad: true });
     },
-    heal(r, e) { if (r.showsHeal(e)) r.addFx('num', 0.9, { x: e.x, y: e.y - 31, text: `+${e.amount}`, color: '#9dff8a' }); },
+    heal(r, e) {
+      if (e.unit.team === 'ally' && !r.calm) r.addFx('wave', 0.32, { x: e.x, y: e.y, r: 15, color: '#85ffc4', ground: true });
+      if (r.showsHeal(e)) r.addFx('num', 0.9, { x: e.x, y: e.y - 31, text: `+${e.amount}`, color: '#9dff8a' });
+    },
     herbs(r, e) {
       r.addFx('wave', 0.45, { x: e.x, y: e.y, r: e.radius, color: '#a9ec72' });
       r.sparks(6, e.x, e.y - 8, i => (i % 2 ? '#9ddb5a' : '#ff8fb4'));
     },
+    jobArt(r, e) {
+      if (!r.eye) r.addFx('jobArt', FT.CONFIG.jobArt.duration, e);
+    },
     song(r, e) {
+      if (e.jobArt) return;
       const { unit } = e;
       r.addFx('wave', 0.7, { x: unit.x, y: unit.y, r: e.radius, color: '#ff9ac0' });
       for (let i = 0; i < 3; i++) r.addFx('num', 1 + i * 0.2, { x: unit.x + (i - 1) * 13, y: unit.y - 34 - i % 2 * 7, text: i % 2 ? '♫' : '♪', color: '#ffc1d8' });
@@ -58,6 +65,7 @@
     ward(r, e) { r.addFx('wave', 0.3, { x: e.unit.x, y: e.unit.y - 8, r: 24, color: '#9fd0ff' }); },
     block(r, e) { r.sparks(e.broken ? 9 : 3, e.unit.x, e.unit.y - 10, '#bfe0ff'); },
     blast(r, e) {
+      if (e.jobArt) return;
       r.addFx('blast', 0.32, { x: e.x, y: e.y - 4, r: e.radius });
       r.sparks(9, e.x, e.y - 6, i => (i % 2 ? '#ffb347' : '#ff7a3d'));
       if (!e.keg) return;
@@ -100,6 +108,17 @@
     },
 
     // ── 영웅 ──
+    unitSkill(r, e) {
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) r.addFx('unitSkill', 0.68, e);
+    },
+    jobSkill(r, e) {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (e.rank) r.addFx('wave', 0.32, { x: e.tx, y: e.ty, r: e.r, color: ['#a4e9e1', '#94d9ff', '#ffce70'][e.rank - 1], ground: true });
+      r.addFx('jobSkill', 0.66, e);
+    },
+    special(r, e) {
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) r.specialFx(e);
+    },
     spin(r, e) {
       if (e.rank) {
         const color = e.aftershock ? '#ffda85' : ['#a4e9e1', '#94d9ff', '#ffce70'][e.rank - 1];
@@ -116,6 +135,7 @@
     },
     roll(r, e) { r.dusts(7, e.x, e.y + 2); },
     dodge(r, e) {
+      if (!r.calm && !r.eye) r.addFx('riposte', FT.CONFIG.flare.dodge, { x: e.x, y: e.y - 10, strike: false });
       r.flare?.('dodge', e.x, e.y);
       r.shout(e.unit, '완벽 회피!', 0.8);
       r.addFx('wave', 0.35, { x: e.x, y: e.y, r: 46, color: '#9fe3ff' });
@@ -133,6 +153,7 @@
       }
     },
     counter(r, e) {
+      if (!r.calm && !r.eye) r.addFx('riposte', FT.CONFIG.flare.counter, { x: e.x, y: e.y - 10, strike: true });
       r.flare?.('counter', e.x, e.y - 9);
       r.addFx('wave', 0.27, { x: e.x, y: e.y - 9, r: 36, color: '#ffdf8c' });
       r.addFx('num', 0.8, { x: e.x, y: e.y - 51, text: '반격!', color: '#ffdb70' });

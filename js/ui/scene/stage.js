@@ -23,6 +23,7 @@
     야영지: { file: 'landscapes', row: 5, x: 597, own: '밤', fire: [597, 168] },
     관문: { file: 'gate', row: 0, x: GATE.mid, own: '낮', gate: true },
     골짜기: { file: 'terrace', row: 0, x: 230, own: '낮' },
+    진영: { camp: true, x: 512, own: '낮' },
     책: { desk: true, x: 0 }
   };
   // tint는 배경에 곱하는 색, body는 사람에게 얹는 색과 짙기다.
@@ -131,7 +132,7 @@
       const yields = ready && spot >= FRONT && !who.crew && near.find(o => o.who.crew && o.spot < FRONT);
       if (yields) { const front = yields.spot; this.stand(yields, spot); spot = front; }
       this.stand(a, spot);
-      if (!ready) a.x = this.at.x + side * (Math.max(this.w || 0, 200) / 2 + 40);
+      if (!ready) a.x = this.at.camp ? a.goal + side * 42 : this.at.x + side * (Math.max(this.w || 0, 200) / 2 + 40);
       this.actors.push(a);
       return a;
     }
@@ -207,7 +208,7 @@
 
     // ── 매 프레임 ──
     left() { return this.at.desk ? 0 : FT.clamp(Math.round(this.cam - this.w / 2), 0, Math.max(0, this.width() - this.w)); }
-    top() { return HEIGHT - this.h; }
+    top() { return this.at.camp ? FLOOR - Math.round(this.h * (this.w < this.h ? .6 : .72)) : HEIGHT - this.h; }
     width() { const img = this.at.file && image(this.at.file); return img ? img.naturalWidth : 1e4; }
 
     step(a, dt) {
@@ -340,7 +341,8 @@
       g.fillRect(0, 0, w, h);
       const x0 = this.left(), night = this.hour === '밤', light = LIGHT[this.hour].body;
       g.translate(0, -this.top());
-      const back = this.backdrop();
+      if (at.camp) this.drawCamp(g, x0);
+      const back = at.camp ? null : this.backdrop();
       if (back) {
         g.drawImage(back.scene, -x0, 0);
         if (at.gate) {
@@ -364,4 +366,31 @@
       if (this.sky) P[{ 눈: 'snow', 비: 'rain', 안개: 'fog' }[this.sky]](g, w, h, clock, x0);
     }
   };
+
+  // 전투의 지형과 소품을 그대로 비춘다. 배우만 따로 움직여 원정의 위치·시간·난수는 건드리지 않는다.
+  FT.extend(FT.SceneStage, class {
+    drawCamp(g, x0) {
+      const { renderer, battle } = FT.Game, { ground, props } = renderer.terrain;
+      // 길이 시작하는 곳에 한 사람이 서고, 반대편 사람이 길 안쪽에 서도록 비춘다.
+      const middle = battle.camp.x + Math.cos(battle.def.facing) * SPOTS[0][0];
+      const left = Math.round(FT.clamp(middle - this.at.x + x0, 0, ground.width - this.w));
+      const top = Math.round(FT.clamp(battle.camp.y - (FLOOR - this.top()), 0, ground.height - this.h));
+      g.save();
+      g.translate(-left, this.top() - top);
+      g.drawImage(ground, 0, 0);
+      for (const p of props) {
+        if (p.x < left - 96 || p.x > left + this.w + 96 || p.y < top || p.y > top + this.h + 128) continue;
+        // 바닥 그림자가 따로 남지 않게 동선과 겹치는 수풀과 나무만 옅게 그린다.
+        const near = Math.abs(p.x - middle) < 104 && Math.abs(p.y - battle.camp.y) < 36;
+        g.globalAlpha = near && (p.kind === 'tree' || p.kind === 'bush') ? .55 : 1;
+        renderer.drawProp(g, p);
+      }
+      g.restore();
+    }
+
+    approach(key) {
+      const a = this.find(key);
+      if (a) a.goal = this.at.x + a.side * 24;
+    }
+  });
 })();

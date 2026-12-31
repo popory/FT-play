@@ -109,6 +109,7 @@
       return wait(calm ? 0.05 : 0.5);
     },
     등장: ({ name, args }) => enter(name, args),
+    다가감: ({ name }) => stage.approach(name),
     퇴장: ({ name }) => { stage.leave(name); if (S.talker === name) hide(talk); },
     자세: ({ name, args }) => stage.sit(name, args.includes('앉음')),
     무리: ({ args }) => { if (args[0] === '안으로') stage.goIn(); else stage.gather(Number(args[0])); },
@@ -327,7 +328,8 @@
       const { code } = e, onButton = !!e.target.closest?.('#scene button');
       if (code === 'KeyL') { toggleLog(); return; }
       if (!log.hidden) { if (code === 'Escape') toggleLog(); return; }
-      if (code === 'Escape') { skip(); return; }
+      // 같은 Esc 입력이 건너뛴 직후 다시 열린 이야기 창까지 닫지 않게 한다.
+      if (code === 'Escape') { e.preventDefault(); skip(); return; }
       if (S.waiting === 'choose') {
         const n = /^(?:Digit|Numpad)([12])$/.exec(code);
         if (n) pick(Number(n[1]));

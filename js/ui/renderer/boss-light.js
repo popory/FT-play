@@ -143,6 +143,43 @@
       return true;
     }
 
+    // 처음 모습을 드러낼 때 한 번, 새 기술이 열릴 때 한 번씩 짧은 문장을 펼친다.
+    drawBossCrest(g, u, x, y) {
+      if (this.eye || u.dead || u.hidden) return;
+      const ice = u.typeId === 'bossVarg', phase = u.phase || 1;
+      if (this.crestUnit !== u || this.crestPhase !== phase) {
+        this.crestUnit = u; this.crestPhase = phase; this.crestAt = this.clock;
+      }
+      const elapsed = this.clock - this.crestAt;
+      const spread = this.calm ? 0 : Math.max(0, 1 - elapsed / FT.CONFIG.jobArt.entrance);
+      if (!spread && phase === 1 && !u.cast) return;
+      g.save();
+      g.translate(Math.round(x), Math.round(y - 21));
+      const edge = ice ? '#a5eafe' : '#ffbb55', base = ice ? '#34476c' : '#7f2946';
+      for (const side of [-1, 1]) {
+        g.save(); g.scale(side, 1);
+        const lift = u.cast?.name === 'charge' ? 9 : 0;
+        for (let i = 0; i < phase; i++) {
+          const a = 11 + i * 4, b = -6 + i * 5 + lift;
+          g.fillStyle = base; g.fillRect(a, b, 9, 7);
+          g.fillStyle = edge; g.fillRect(a, b, 8, 2);
+          g.fillRect(a + 5, b - 3, 3, 4);
+        }
+        if (spread > 0) {
+          g.globalAlpha = Math.min(1, spread * 3);
+          const length = 12 + Math.round(48 * Math.sin(spread * Math.PI));
+          for (let k = 0; k < length; k += 3) {
+            const a = 15 + k, b = -12 + Math.round(3 * Math.sin(k / 10 + spread * 6));
+            g.fillStyle = base; g.fillRect(a, b, 3, 18 - k % 7);
+            g.fillStyle = edge; g.fillRect(a, b, 3, 2);
+            if (k < length - 9) g.fillRect(a, b + 11, 3, 1);
+          }
+        }
+        g.restore();
+      }
+      g.restore();
+    }
+
     drawBossLight(ctx, dt) {
       if (still.matches || this.eye || !this.b.def.boss) return;
       const u = this.b.targets[0];

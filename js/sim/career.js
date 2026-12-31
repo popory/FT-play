@@ -58,7 +58,8 @@
           battles === FT.GROWTH.veteran.battles ? FT.GROWTH.veteran[u.personality]?.name || '' : battles === 4 ? '정예' :
           battles === 2 ? FT.traits[u.personality].name : '';
         return { name: u.name, type: u.typeId, damage: Math.round(u.damage), healed: Math.round(u.healed),
-          kills: u.kills, total: (m?.kills || 0) + u.kills, battles, promotion, dead: u.dead };
+          kills: u.kills, total: (m?.kills || 0) + u.kills, battles, promotion, dead: u.dead,
+          killer: u.dead && u.hitBy?.team === 'enemy' ? u.hitBy.typeId : undefined };
       });
       const score = m => m.damage + m.healed + m.kills * 30;
       const mvp = roster.filter(m => !FT.isHero(m.type) && score(m) > 0).sort((a, c) => score(c) - score(a))[0];

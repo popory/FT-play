@@ -30,11 +30,13 @@
       Object.assign(this.jobs, { id, look, original, armed: true });
       return true;
     }
-    trainJob() {
+    trainJob(record) {
       const { id, levels } = this.jobs, before = levels[id];
       const locked = ids.filter(k => !this.jobOpen(k));
       levels[id] = Math.min(before + 1, FT.JOB_MAX);
       const fresh = locked.filter(k => this.jobOpen(k)).map(k => jobs[k].name);
+      if (record && fresh.length) record.jobUnlocks = fresh;
+      if (record && before < FT.JOB_MAX && levels[id] === FT.JOB_MAX) record.jobMaster = id;
       return jobs[id].name + ' ' + (before === levels[id] ? '최고 레벨' : 'Lv.' + before + ' → ' + levels[id]) +
         (fresh.length ? ' · 전직 가능 ' + fresh.join(', ') : '');
     }

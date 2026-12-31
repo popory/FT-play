@@ -46,7 +46,7 @@
   content: ""; position: absolute; inset: -35% -8% -20%; z-index: -1;
   background: radial-gradient(ellipse, #07172cba 14%, transparent 70%);
 }
-#title .title-menu .primary { width: 100%; min-height: clamp(54px, 9vh, 70px); font-size: 22px; letter-spacing: .12em; }
+#title .title-menu .primary { width: 100%; min-height: clamp(54px, 9vh, 70px); font-size: 22px; letter-spacing: .04em; }
 #party-preview {
   display: flex; align-items: center; gap: 14px; min-height: 49px; padding: 4px 20px;
   background: linear-gradient(90deg, transparent, #0b1c32de 13% 87%, transparent);
@@ -79,6 +79,8 @@
 #title-saved b { color: var(--gold); font-size: 15px; }
 #title-saved:not([hidden]) ~ #party-preview { grid-column: 1; grid-row: 2; gap: 3px; min-height: 38px; padding: 3px; }
 #title-saved:not([hidden]) ~ #party-preview .faces { display: none; }
+#title #cancel-replace { grid-column: 1; grid-row: 2; }
+#title .title-menu:has(#cancel-replace:not([hidden])) #party-preview { display: none; }
 #title-saved:not([hidden]) ~ #start { grid-column: 2; grid-row: 2; white-space: nowrap; }
 #title-saved, #title-note { grid-column: 1 / -1; }
 #title-note { background: #141d32ed; padding: 5px; }
@@ -255,7 +257,7 @@
 .party-line + .party-line .company-tag { background: #296451; }
 .party-line .faces { gap: 3px; }
 #title-parties .party-line .portrait { width: 30px; height: 30px; margin: 0; }
-.company-hp { display: flex; gap: 4px; align-items: center; width: 45px; color: #73372d; font: bold 13px Galmuri, sans-serif; }
+.company-hp { display: flex; gap: 4px; align-items: center; width: 45px; color: #73372d; font: 700 13px var(--ui-font); font-variant-numeric: tabular-nums; }
 .company-hp::before {
   content: ""; width: 11px; height: 10px; background: linear-gradient(#cc6153 60%,#a3403b 60%);
   clip-path: polygon(0 20%,18% 20%,18% 0,41% 0,41% 20%,59% 20%,59% 0,82% 0,82% 20%,100% 20%,100% 50%,82% 50%,82% 70%,64% 70%,64% 87%,55% 87%,55% 100%,45% 100%,45% 87%,36% 87%,36% 70%,18% 70%,18% 50%,0 50%);

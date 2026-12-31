@@ -18,6 +18,12 @@
       const g = FT.Game, canvas = $('camp-cast');
       $('haven-orders').append($('brief'), $('camp'), $('choose'));
       this.setupMuster();
+      const fold = $('haven-fold');
+      fold.onclick = () => {
+        const collapsed = $('haven').classList.toggle('folded');
+        fold.setAttribute('aria-expanded', !collapsed);
+        fold.textContent = collapsed ? '야영지 펼치기 ▾' : '야영지 접기 ▴';
+      };
       for (const button of $('haven-tabs').children) button.onclick = () => this.station(button.dataset.station);
       const home = $('haven-home');
       const label = home.querySelector('span');
@@ -76,6 +82,8 @@
         return '<span>' + n + '군 ' + group.length + '</span>';
       }).join('');
       this.jobBadge(run);
+      const role = FT.HEROES[run.heroId].name + ' · 직업 ' + FT.JOBS[run.jobs.id].name + ' · 길 ' + FT.PATHS[run.path].name;
+      $('change-job').title = role;
       this.campCast($('camp-cast'), run, members);
       const keep = members.includes(speaker);
       speak(run, keep ? speaker : members.find(m => FT.isHero(m.type)) || members[0], keep ? turn : 0);

@@ -1,0 +1,74 @@
+/* 왼쪽 조작창의 기존 기술 한 줄 안에 직업 기술과 스페셜을 나란히 둔다. */
+#techniques { display: flex; align-items: stretch; gap: 4px; margin: 3px 0; }
+#me #techniques #job-action { margin: 0; min-width: 0; width: auto; flex: 1.25; line-height: 1.14; word-break: keep-all; }
+#me #special-action {
+  display: flex; position: relative; flex: 1; min-width: 0; min-height: 30px; align-items: center;
+  justify-content: center; gap: 5px; padding: 2px 1px; color: #fff2ca; font: bold 13px/1.15 var(--serif);
+  white-space: nowrap; border: 1px solid #e9bc72; border-radius: 7px 3px;
+  background: linear-gradient(#2a5161 0 46%, #20364c 48% 100%);
+  box-shadow: inset 0 0 0 1px #122338, inset 0 -3px 0 #0c172b75; text-shadow: 0 1px 1px #141a35; overflow: hidden;
+}
+#me #special-action kbd { color: var(--gem); background: none; border: 0; box-shadow: none; font: inherit; padding: 0; min-width: 0; }
+#me #special-action i { position: absolute; bottom: 0; left: 3px; right: 3px; height: 2px; background: var(--gem); transform-origin: left; transform: scaleX(var(--filled)); }
+#me #special-action:disabled { color: #c8cedb; background: #1b273c; border-color: #697084; opacity: 1; }
+#me #special-action:not(:disabled):hover { filter: brightness(1.22); }
+#me #special-action:not(:disabled):active { transform: translateY(1px); }
+#me #special-action[hidden] { display: none; }
+.touch #me #special-action kbd { font-size: 0; }
+.touch #special-action kbd::before { content: ''; display: block; width: 7px; height: 7px; background: var(--gem); transform: rotate(45deg); box-shadow: inset 0 0 0 1px #162039, 0 0 0 1px var(--gem); }
+#me #job-action[hidden] + #special-action:not(:disabled) span::before { content: '스페셜 · '; font-weight: 400; color: var(--gem); }
+/* 기존 재사용 표시의 자리를 그대로 눌러 수동으로도 기술을 쓸 수 있다. */
+#me button#me-skill {
+  width: 100%; min-height: 21px; padding: 2px 3px; border: 0; border-radius: 4px; gap: 5px;
+  box-shadow: inset 0 0 0 1px #e8c2833d; background: #48362359; color: var(--gold); font-family: inherit;
+  text-shadow: none; line-height: 1.2; white-space: nowrap; letter-spacing: 0; font-weight: bold;
+}
+#me button#me-skill:disabled { color: var(--dim); opacity: 1; background: #0c182a85; }
+#me button#me-skill:not(:disabled):hover { background: #83593677; }
+#me button#me-skill:not(:disabled):active { transform: translateY(1px); }
+.touch #me #me-skill { min-height: 26px; gap: 3px; }
+.touch #me #me-skill.manual kbd::after { content: '사용'; }
+#me #recharge { min-width: 8px; }
+.touch #me #me-skill.manual:disabled kbd::after { content: '대기'; }
+@media (max-width: 370px) {
+  #me #me-skill .skill-ready { display: none; }
+  .touch #me #me-skill kbd { min-width: 24px; }
+  #me button#me-skill { gap: 2px; padding-inline: 2px; }
+}
+#me #me-skill[hidden] { display: none; }
+#job-e { color: #14695e; }
+#job-e-info { font-size: 13px; margin: 3px 0 8px; }
+.muster-special p span { display: block; }
+.muster-special p span + span { margin-top: 4px; }
+.muster-special { grid-column: 1 / -1; grid-row: 3; margin-top: 2px; font-size: 12px; }
+@media (max-width: 960px) { .muster-special { grid-row: 4; } }
+.muster-special summary { width: fit-content; padding: 3px 5px; background: #e1b67833; border-radius: 4px; color: #894227; font-weight: bold; cursor: pointer; }
+.muster-special summary:hover, .muster-special[open] summary { background: #f0cd90; }
+.muster-special p { font-size: 12px; line-height: 1.45; margin: 3px 0 1px; overflow-wrap: anywhere; color: #3b2c27; }
+
+/* 금실 양끝이 펴지는 기술명. 공지와 전장 경보가 있는 자리는 비워 둔다. */
+#special-title:not([hidden]) {
+  position: absolute; top: 21%; left: 50%; transform: translateX(-50%); pointer-events: none;
+  display: flex; align-items: center; justify-content: center; width: min(320px,72vw);
+  background: linear-gradient(90deg, transparent, #10182cc9 26%, var(--tint) 50%, #10182cc9 74%, transparent);
+  color: #fff5d0; text-shadow: 1px 2px #140e28, 0 0 9px var(--gem);
+}
+#special-title b { padding: 5px 10px; font: bold clamp(17px,2.5vw,24px)/1.2 var(--serif); letter-spacing: .13em; white-space: nowrap; }
+#special-title::before, #special-title::after {
+  content: ''; flex: 1; height: 12px; background: linear-gradient(90deg,transparent,#ffd788,var(--gem));
+  clip-path: polygon(0 44%,85% 44%,92% 0,100% 50%,92% 100%,85% 56%,0 56%);
+  transform: scaleX(var(--open)); transform-origin: right;
+}
+#special-title::after { transform: scaleX(calc(-1 * var(--open))); transform-origin: center; }
+#hud:has(#toast.show) #special-title { visibility: hidden; }
+@media (max-width: 970px), (max-height: 599px) {
+  #me #special-action, #me #techniques #job-action { font-size: 11px; min-height: 27px; gap: 3px; }
+}
+@media (max-width: 700px) {
+  #techniques { gap: 3px; }
+  #me #special-action, #me #techniques #job-action { font-size: 10px; }
+  #special-title:not([hidden]) { top: max(176px, 22%); }
+}
+@media (max-height: 520px) {
+  #special-title:not([hidden]) { display: none; }
+}

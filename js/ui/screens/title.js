@@ -69,6 +69,7 @@
   }
 
   function showStart(saved, dropping) {
+    $('cancel-replace').hidden = !dropping;
     $('start').textContent = !saved ? '원정 시작' : dropping ? '기존 기록을 지우고 시작' : '새 원정 시작';
     $('start').className = !saved ? 'primary' : dropping ? 'plain danger' : 'plain';
   }
@@ -89,7 +90,10 @@
           }
           dialog.showModal();
           dialog.scrollTop = 0;
-          if (dialog.id === 'company') $('company-body').scrollTop = 0;
+          if (dialog.id === 'company') {
+            $('company-body').scrollTop = 0;
+            this.heroPreview($('title-heroes').querySelector('[aria-pressed=true]').dataset.arg);
+          }
           if (dialog.id === 'collection') $('title-unlocks').scrollTop = 0;
           dialog.querySelector('[aria-pressed=true], input[type=range], #title-unlocks')?.focus();
         };
@@ -116,10 +120,12 @@
       const skill = FT.UNIT_TYPES[hero].skill;
       $('title-hero-info').innerHTML = `
         <div class="hero-intro">
-          <div class="hero-scene" aria-hidden="true">${Icons.face(hero)}</div>
-          <div><b>${H.name}</b><strong>${H.role}</strong><p>${H.desc}</p></div>
+          <button type="button" class="hero-scene" aria-label="${skill.name} 미리보기">${Icons.face(hero)}<canvas width="180" height="144" aria-hidden="true"></canvas><small>▶ E</small></button>
+          <div><b>${H.name}</b><strong>${H.role}</strong><span class="hero-start-job">출전 직업 · ${FT.JOBS[FT.Game.run.jobs.id].name}</span><p>${H.desc}</p></div>
         </div>
         <div class="hero-skill"><b><kbd>E</kbd> ${skill.name} · ${skill.cooldown}초</b><p>${H.skill}</p></div>`;
+      $('title-hero-info').querySelector('.hero-scene').onclick = () => this.heroPreview(hero);
+      this.heroPreview(hero);
       redraw($('title-parties'), Object.entries(FT.PARTIES).map(([id, p]) => {
         const open = pool.parties.includes(id), lock = FT.UNLOCKS.find(u => u.kind === 'party' && u.ref === id);
         return `<button class="party" data-act="party" data-arg="${id}" data-focus="p-${id}" aria-pressed="${id === party}" ${open ? '' : 'disabled'}>
@@ -156,6 +162,8 @@
       $('title-unlock-count').textContent = total;
       $('collection-heading').innerHTML = `해금 도감 <small>${total}</small>`;
       this.showRenown(meta.stats);
+      const nearest = FT.UNLOCKS.filter(u => !meta.done.includes(u.id))
+        .sort((a, b) => meta.stats[b.stat] / b.at - meta.stats[a.stat] / a.at)[0];
       $('title-unlocks').innerHTML = FT.UNLOCKS.map(u => {
         const open = meta.done.includes(u.id);
         const name = (u.kind === 'unit' ? FT.UNIT_TYPES : u.kind === 'party' ? FT.PARTIES : FT.RELICS)[u.ref].name;
@@ -164,7 +172,7 @@
         // 작은 목표는 한 칸이 한 번이다. 누적 처치처럼 큰 목표는 열 칸으로 나눈다.
         const progress = open ? `${Icons.mark('check')}해금됨` :
           `<i aria-hidden="true" style="--cells:${Math.min(u.at, 10)};--filled:${now / u.at * 100}%"></i>${now}/${u.at}`;
-        return `<li class="${open ? 'open' : ''}">${art}<b>${FT.UNLOCK_KINDS[u.kind]} ${name}</b>
+        return `<li class="${open ? 'open' : u === nearest ? 'nearest' : ''}">${art}<b>${FT.UNLOCK_KINDS[u.kind]} ${name}</b>
           <span class="need">${u.need}</span><span class="unlock-progress">${progress}</span>
           <div class="unlock-info">${unlockInfo(u)}</div></li>`;
       }).join('');

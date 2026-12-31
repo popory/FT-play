@@ -46,6 +46,7 @@
       b.jobField = null;
       const j = FT.JOBS.samurai;
       target.facing = Math.atan2(attacker.y - target.y, attacker.x - target.x);
+      b.emit({ type: 'jobArt', id: 'samurai', x: target.x, y: target.y, angle: target.facing });
       for (const u of b.units) if (!u.dead && u.team === 'enemy' && FT.dist(u, target) <= j.radius &&
         Math.abs(FT.angleDiff(Math.atan2(u.y - target.y, u.x - target.x), target.facing)) <= Math.PI / 2)
         Combat.damage(b, target, u, target.type.atk * j.power, target.x, target.y, 0);
@@ -93,6 +94,7 @@
     by.damage += Math.min(dmg, target.hp);
     target.hp -= dmg;
     target.flash = 0.1;
+    b.stats.firstHit ??= b.time;
     b.stats.damage[attacker.team] += dmg;
     const mine = attacker === b.controlled;
     b.emit({ type: 'hit', targetId: target.id, unit: target, x: target.x, y: target.y, amount: dmg, flank, team: target.team, controlled: target === b.controlled, mine, metal: target.type.armor >= 9, weapon: attacker.type.weapon });

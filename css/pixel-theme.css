@@ -9,7 +9,7 @@
 }
 :root {
   --pixel: Galmuri, "Malgun Gothic", sans-serif;
-  --serif: var(--pixel);
+  --serif: var(--ui-font);
   --gold: #ffda8e;
   --bright: #fff0c7;
   --gilt: #b98a54;
@@ -19,7 +19,10 @@
   --parchment: linear-gradient(90deg, #e7c08e, #ffebc8 5%, #fff1d4 50%, #ffebc8 95%, #e7c08e);
   --metal: inset 0 0 0 2px #151628, inset 0 0 0 3px #a592715e, 0 2px #1213208a;
 }
-body, .track li, .track li.boss, .pick::before, .chip { font-family: var(--pixel); }
+/* 짧은 단계 번호와 전장 위 표식에는 도트 글꼴을 남긴다. */
+.track li, .track li.boss, .pick::before { font-family: var(--pixel); }
+body, .chip { font-family: var(--ui-font); }
+body { font-weight: 500; }
 
 /* 벚꽃 계곡과 원래의 로고, 부대 미리보기, 메뉴 */
 #title::before {
@@ -27,9 +30,9 @@ body, .track li, .track li.boss, .pick::before, .chip { font-family: var(--pixel
   image-rendering: pixelated;
 }
 #party-preview { background: linear-gradient(90deg,transparent,#19223af5 9% 91%,transparent); }
-#title nav button { text-shadow: 1px 2px #151123; }
+#title nav button { text-shadow: 0 1px 3px #101021; }
 .primary, .primary:hover, .primary:disabled {
-  color: #fff0c6; text-shadow: 1px 2px #321e2b; border-radius: 9px;
+  color: #fff0c6; font-weight: 750; text-shadow: 0 1px 2px #321e2baa; border-radius: 9px;
   background: linear-gradient(#26726b 48%,#185957 48% 85%,#113e41 85%);
   box-shadow: inset 0 0 0 2px #45232a, inset 0 0 0 4px #efbf6c, inset 0 0 0 6px #341e2766;
 }
@@ -46,7 +49,7 @@ body, .track li, .track li.boss, .pick::before, .chip { font-family: var(--pixel
   color: #422626; --dim: #694739; --line: #a1775166;
   scrollbar-color: #975339 #e6c492;
 }
-.sheet h1, #paused > b { color: var(--wine); text-shadow: 1px 2px #ffe7ac; }
+.sheet h1, #paused > b { color: var(--wine); font-weight: 780; letter-spacing: -.015em; text-shadow: 0 1px #fff4d9; }
 .sheet h1::before, .sheet h1::after, #paused > b::before, #paused > b::after { background: #ae7438; }
 .sheet p, .sheet dd i, .rows dd span, .party i, .tips, #paused span, .settings, .fresh i,
 .path-effects, .man-who i, .acts span, .ledger table, .laurels span, .ledger th, .career-stats { color: #563933; }

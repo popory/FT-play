@@ -39,6 +39,7 @@
 .goal-top { display: flex; align-items: baseline; gap: 8px; margin-bottom: 5px; font-variant-numeric: tabular-nums; }
 #goal-stage { padding: 0 6px; border-radius: 3px; background: rgba(255, 255, 255, .12); font-size: 11px; line-height: 17px; }
 #goal-count { display: block; margin-top: 4px; font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
+#goal-alert.bounty { color: #ffda85; }
 #goal-alert { display: block; font-size: 12px; text-align: center; color: #ff8a7a; }
 #goal time { margin-left: auto; color: var(--dim); }
 .bar.goal em { background: var(--enemy); }

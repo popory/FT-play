@@ -1,4 +1,4 @@
-/* 양피지, 야영지 머리글, 확인 버튼은 부대 정비와 같은 스타일을 쓴다. */
+/* 전리품과 전장 선택의 양피지와 확인 버튼은 부대 정비와 같은 스타일을 쓴다. */
 :is(#reward, #choose).dialog {
   padding: 16px;
   grid-template-columns: minmax(0, 1fr);
@@ -44,15 +44,15 @@
   grid-template-columns: repeat(auto-fit, minmax(0, 310px));
 }
 :is(#reward, #choose) button.pick {
-  --rim: #b17d4b;
+  --rim: #ad754750;
   --panel: #fff4d9;
   --stamp: #75392a;
   --stone: #452831;
   --gleam: #884535;
   min-width: 0;
   border: 1px solid var(--rim);
-  border-radius: 6px;
-  box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px #b576343f, 0 3px #854c2c42;
+  border-radius: 10px;
+  box-shadow: 0 2px 0 #8d5c322b;
   background: linear-gradient(180deg, #deb06b35, transparent 42%, #d09d5110), var(--panel);
   color: #422626;
   align-items: center;
@@ -82,10 +82,9 @@
   outline-offset: 2px;
 }
 :is(#reward, #choose) button.pick[aria-pressed=true] {
-  --panel: #ffdf9f;
+  --panel: #ffe6b2;
   --rim: #993927;
-  box-shadow: inset 0 0 0 1px var(--rim), inset 0 0 0 4px #ffeaaf,
-    inset 0 0 0 5px #bd742c, 0 3px #99433355;
+  box-shadow: inset 0 0 0 1px var(--rim), 0 2px #9c55384d;
 }
 :is(#reward, #choose) button.pick[aria-pressed=true]::after {
   top: 10px; right: 10px; width: 26px;
@@ -96,17 +95,17 @@
   box-shadow: 0 0 0 1px #163a38, 0 0 0 3px #ffe6ac;
 }
 :is(#reward, #choose) button.pick > b {
-  font: 700 21px/1.4 var(--pixel);
+  font: 750 21px/1.4 var(--ui-font);
   color: #48242a;
   margin: 0 0 5px;
   text-shadow: 0 1px #fff9e9;
 }
 :is(#reward, #choose) button.pick > .kind {
   color: var(--stamp);
-  border: 1px solid color-mix(in srgb, var(--stamp) 44%, transparent);
+  border: 1px solid transparent;
   background: color-mix(in srgb, var(--stamp) 8%, #fff6df);
-  border-radius: 3px;
-  font: 700 12px/1.45 var(--pixel);
+  border-radius: 9px;
+  font: 700 12px/1.45 var(--ui-font);
   padding: 1px 7px;
 }
 :is(#reward, #choose) button.pick .desc {
@@ -141,13 +140,13 @@
   border-radius: 50%;
   background: radial-gradient(circle at 48% 25%, var(--gleam), var(--stone) 72%);
   border: 2px solid #fbd486;
-  box-shadow: 0 0 0 2px #754130, 0 0 0 4px #edc076, 0 0 0 5px #a56b3980, 0 5px 0 2px #81462452;
+  box-shadow: 0 0 0 1px #784934, 0 3px 0 1px #7a4f323b;
 }
 #reward button.pick .faces { gap: 10px; }
 #reward button.pick .faces .face.portrait {
   width: calc(var(--size) * .72); height: auto; aspect-ratio: 1;
-  border-radius: 5px;
-  box-shadow: 0 0 0 2px #563235, 0 0 0 4px #f5c777, 0 0 0 5px #aa713e, 0 5px 0 2px #81462452;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #784934, 0 3px 0 1px #7a4f323b;
 }
 #reward button.pick .faces .face:only-child { width: calc(var(--size) * .91); }
 #reward .desc :is(.skill-link, .recruit-stats) { color: #764229; margin-top: 5px; font-size: 13px; }
@@ -227,4 +226,24 @@
   #reward .camp-top { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; text-align: left; padding-inline: 9px; }
   #reward .camp-top h1 { grid-column: 1 / -1; }
   #reward .camp-top span, #reward-gold { font-size: 12px; }
+}
+
+/* 설명 속 수치를 굵게 해 카드끼리 비교하기 쉽게 한다. */
+:is(#reward,#choose) .desc .amount { font-weight: 700; color: #55362c; white-space: nowrap; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #reward .pick.just-picked { animation: reward-edge .36s ease-out; }
+  @keyframes reward-edge {
+    40% { border-color: #eab54d; box-shadow: inset 0 0 0 3px #fffad6, inset 0 0 12px 3px #ffcb63, 0 0 5px #e69835a1; }
+  }
+}
+@media (max-width: 970px), (max-height: 620px) {
+  #reward button.pick .desc { text-wrap: pretty; }
+}
+@media (min-width: 761px) and (max-height: 520px) {
+  #reward button.pick { --size: 54px; padding: 9px 10px; min-height: 0; }
+  #reward button.pick > :is(.choice-emblem,.faces) { margin-bottom: 5px; }
+  #reward button.pick > b { font-size: 16px; margin: 0; }
+  #reward button.pick .desc { margin-top: 3px; padding: 2px 0 0; font-size: 13px; background: none; }
+  #reward button.pick > .kind { padding-block: 0; }
 }

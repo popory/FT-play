@@ -27,6 +27,7 @@
 
   // 전투가 진행되는 동안만 통하는 키
   const ACTIONS = {
+    KeyV: () => G.journal.special(),
     KeyX: () => G.journal.job(),
     KeyE: () => G.journal.skill(),
     KeyC() {
@@ -82,6 +83,22 @@
 
   function battleKey(e) {
     const { code } = e;
+    if (G.mode === 'paused') {
+      const menu = document.getElementById('paused');
+      if (code === 'F6') {
+        e.preventDefault();
+        if (menu.contains(document.activeElement)) document.activeElement.blur();
+        else document.getElementById('resume').focus();
+        return;
+      }
+      if (code === 'Tab' && menu.contains(document.activeElement)) {
+        e.preventDefault();
+        const items = [...menu.querySelectorAll('button, input, select')].filter(el => !el.disabled && el.offsetWidth);
+        const i = items.indexOf(document.activeElement);
+        items[(i + (e.shiftKey ? -1 : 1) + items.length) % items.length]?.focus();
+        return;
+      }
+    }
     if (G.mode === 'paused' && code === 'Space' && e.target.closest('#paused')) return; // 창의 버튼과 체크 상자
     if (MOVE[code] || code === 'Space' || code === 'Tab') e.preventDefault();
     if (e.repeat) return;

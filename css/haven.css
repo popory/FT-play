@@ -26,6 +26,7 @@
 #haven-heading h1 .mark { width: 30px; height: 30px; }
 #haven-time { color: #e3d4bc; }
 #haven-funds { margin-left: auto; color: #ffd883; white-space: nowrap; }
+#haven-fold { display: none; }
 #haven-home { padding: 7px 12px; border: 1px solid #cba47199; border-radius: 5px; background: #15212fbb; }
 #haven-home .mark, .haven-tools .mark { width: 20px; height: 20px; }
 #haven-life {
@@ -89,7 +90,7 @@
 #haven-orders .sheet-actions button.primary { width: 100%; flex: 1; margin: 0; min-height: 46px; font-size: 17px; }
 #haven-orders .camp-top { margin: 0 0 10px; padding: 10px; justify-content: space-between; gap: 6px; }
 #haven-orders .camp-top h1 { margin: 0; font-size: 19px; }
-#haven-orders .camp-top h1::before, #haven-orders .camp-top h1::after { display: none; }
+#haven-orders .camp-top h1::after { display: none; }
 #haven-orders .track { margin: 4px auto 10px; width: 100%; max-width: 410px; }
 #haven-orders .track li { max-width: 7.2%; }
 #haven-orders .track li.boss { max-width: 12%; }
@@ -102,6 +103,8 @@
 #haven-orders #brief .duel .portrait { width: auto; height: min(100%, 84px); aspect-ratio: 1; }
 #haven-orders .map-legend { gap: 2px 10px; font-size: 11px; }
 #haven-orders .sheet p { font-size: 13px; }
+#haven-orders .camp-link { margin: 5px 0 0; line-height: 1.5; }
+#haven-orders .camp-link b { color: var(--pine); }
 #haven-orders #camp-gold { display: none; }
 #haven-tabs {
   position: sticky; top: -4px; z-index: 2; display: grid; grid-template-columns: 1fr 1fr 1fr;
@@ -132,6 +135,7 @@
 #haven-orders #choose .field-map { width: 100%; height: 100%; border: 1px solid #3b2a1c; }
 #haven-orders #choose button.pick > b { font-size: 15px; margin-bottom: 2px; }
 #haven-orders #choose button.pick .desc { font-size: 12px; margin-top: 4px; }
+#haven-orders #choose .scout { display: block; }
 #haven-orders #choose button.pick::before, #haven-orders #choose button.pick[aria-pressed=true]::after {
   top: 4px; width: 19px; font: bold 12px/19px var(--pixel); box-shadow: 0 1px 2px #1e152e88;
 }
@@ -174,7 +178,13 @@
   #haven { padding: 9px; }
   .haven-frame { grid-template-columns: minmax(0,1fr); grid-template-rows: auto min(43dvh, 57vw + 128px) minmax(0,1fr); gap: 9px; }
   #haven-heading { border: 0; padding: 0; font-size: 12px; }
-  #haven-heading h1 { font-size: 15px; }
+  #haven-heading h1 { display: none; }
+  #haven-fold { display: block; padding: 7px 5px; border: 1px solid #cba47199; border-radius: 5px; color: #ffdfa3; background: #15212fbb; }
+  /* 보스 대응이 첫 화면에 들어오도록 출전 안내에는 작전판을 조금 더 넓게 잡는다. */
+  #haven[data-phase="brief"]:not(.folded) .haven-frame { grid-template-rows: auto min(40dvh, 57vw + 128px) minmax(0,1fr); }
+  #haven.folded .haven-frame { grid-template-rows: auto 52px minmax(0,1fr); }
+  #haven.folded :is(#haven-field, #haven-talk) { display: none; }
+  #haven-tabs button { font-size: 12px; }
   #haven-home { padding: 6px; font-size: 11px; }
   #haven-heading .mark, #haven-time::before { display: none; }
   #haven-time { font-size: 11px; }

@@ -108,6 +108,11 @@
     // 하늘에서 비스듬히 내리꽂힌 불꼬리. 위쪽부터 사라진다.
     meteor(ctx, f, p) {
       const from = p * p;
+      for (let i = 0; i < 10; i++) {
+        const a = i * Math.PI / 5, d = 8 + 26 * p;
+        ctx.fillStyle = i % 2 ? '#ffca57' : '#fffad0';
+        ctx.fillRect(f.x + d * Math.cos(a), f.y + d * Math.sin(a) - 12 * p, 3, 4);
+      }
       for (const [width, color, shift] of [[22, '#c8452e', 0], [14, '#ff8a3d', 3], [6, '#fff0b0', 5]]) {
         blade(ctx, f.x + 86 * (1 - from), f.y - 190 * (1 - from), f.x + shift, f.y - shift, width * (1 - p * 0.6), color);
       }
@@ -123,7 +128,13 @@
         const up = Math.round(Math.max(0, 1 - t * 2.4) * 120);
         ctx.fillStyle = '#5d7fa5'; ctx.fillRect(x + Math.round(up * 0.25), y - up - 15, 2, 15);
         ctx.fillStyle = '#f4fbff'; ctx.fillRect(x + Math.round(up * 0.25), y - up - 17, 2, 5);
-        if (up) continue;
+        if (up) {
+          const tip = x + Math.round(up * 0.25);
+          ctx.fillStyle = '#81eaff';
+          ctx.fillRect(tip - 2, y - up - 3, 6, 2);
+          ctx.fillRect(tip - 1, y - up - 18, 4, 4);
+          continue;
+        }
         ctx.fillStyle = '#a7e4ff';
         ctx.fillRect(x - 3, y, 8, 1); ctx.fillRect(x, y - 1, 2, 3);
       }
@@ -146,11 +157,14 @@
       const rim = shadowRims.get(f.r) || shadowRim(f.r), mid = (rim.width - 1) / 2;
       ctx.drawImage(rim, Math.round(f.x) - mid, Math.round(f.y) - mid);
       // 중심에서 비켜난 칼자국은 반지름 대신 원 안의 현 길이에 맞춘다.
+      const d = f.r * 0.69;
+      blade(ctx, f.x - d, f.y + d, f.x + d, f.y - d, 11 * (1 - p), '#36215c');
+      blade(ctx, f.x - d, f.y + d, f.x + d, f.y - d, 4 * (1 - p), '#ffedff');
       const offset = f.r * 0.2, limit = Math.sqrt(f.r * f.r - offset * offset) - 2;
       for (let i = 0; i < 6; i++) {
         const t = p * 2 - i * 0.16;
         if (t < 0 || t > 1.2) continue;
-        const a = i * 1.9 + 0.4, reach = limit * (0.72 + (i % 3) * 0.14), head = Math.min(1, t * 2.2) * 2 - 1, tail = Math.max(0, t - 0.35) * 2.2 - 1;
+        const a = i * 0.11 - 1.08, reach = limit * (0.72 + (i % 3) * 0.14), head = Math.min(1, t * 2.2) * 2 - 1, tail = Math.max(0, t - 0.35) * 2.2 - 1;
         if (tail >= head) continue;
         const cx = f.x - Math.sin(a) * offset, cy = f.y + Math.cos(a) * offset, x = Math.cos(a) * reach, y = Math.sin(a) * reach;
         blade(ctx, cx + x * tail, cy + y * tail, cx + x * head, cy + y * head, 7, '#6b4bb0');

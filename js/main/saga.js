@@ -31,6 +31,24 @@
     turn();
   };
 
+  // 서장 대화만 볼 때는 본편의 해금 기록과 원정 저장을 바꾸지 않는다.
+  G.replayMarch = function (hero) {
+    const dialog = document.getElementById('story'), body = document.getElementById('story-body');
+    if (!dialog.open || !Object.hasOwn(FT.HEROES, hero) || dialog.dataset.chapter !== hero + '-0') return;
+    const back = G.mode, scroll = body.scrollTop;
+    G.replay = true;
+    dialog.close();
+    const battle = back === 'camp' ? G.run.newBattle() : G.battle; // 정비 중에는 지금 고른 외형을 쓴다
+    open(FT.SAGA.march, FT.Saga.context(battle, 1, hero), { done() {
+      G.replay = false;
+      G.mode = back;
+      FT.Screens.show(back);
+      dialog.showModal();
+      body.scrollTop = scroll;
+      body.focus({ preventScroll: true });
+    } });
+  };
+
   // 이야기 창에서 고른 장면을 다시 본다. 원정에는 아무 영향이 없고, 끝나면 보던 창으로 돌아간다.
   G.replayScene = function (arg) {
     const [id, hero] = arg.split('/'), scene = FT.Saga.find(id), back = G.mode;

@@ -65,16 +65,25 @@
 
     // 교대: 싸우던 부대를 물리고, 쉬던 부대가 그 명령을 이어받는다.
     // 둘 다 싸우는 중이면 더 지친 쪽만 물린다.
-    rotate() {
+    rotationPlan() {
       const a = this.squadStatus(1), b = this.squadStatus(2);
       if (!a || !b) return null;
       const rest1 = this.orders[1].name === 'retreat', rest2 = this.orders[2].name === 'retreat';
       const out = rest1 !== rest2 ? (rest1 ? 2 : 1) : a.fatigue >= b.fatigue ? 1 : 2;
       const next = 3 - out, job = this.orders[out];
       const swapped = this.orders[next].name === 'retreat';
-      if (swapped) this.assign(next, job.name === 'retreat' ? 'gather' : job.name, job.spots && [...job.spots.values()]);
+      const order = swapped ? (job.name === 'retreat' ? 'gather' : job.name) : this.orders[next].name;
+      return { out, next, swapped, order };
+    }
+
+    rotate() {
+      const plan = this.rotationPlan();
+      if (!plan) return null;
+      const { out, next, swapped, order } = plan, job = this.orders[out];
+      if (swapped) this.assign(next, order, job.spots && [...job.spots.values()]);
       this.assign(out, 'retreat');
       FT.Relics.onRotate(this, next);
+      this.stats.firstRotate ??= this.time;
       this.stats.rotations++;
       if (swapped && this.path === 'marshal' && this.rank >= 3 && this.time >= this.commandReady) {
         this.commandReady = this.time + 12;

@@ -301,3 +301,15 @@
 @media (max-width: 420px) and (min-height: 561px) {
   #paused > b { font-size: min(6.8vw, 28px); line-height: 37.5px; }
 }
+
+/* 교대에 마우스를 올리거나 교대를 권할 때 다음 명령을 미리 보여 준다. */
+#rotate { position: relative; }
+#rotate-plan {
+  display: none; position: absolute; bottom: calc(100% + 8px); right: 0;
+  padding: 4px 8px; background: #201c2dee; border: 1px solid #f4c471;
+  color: #ffe7ae; box-shadow: 0 2px #191728; font-size: 12px; pointer-events: none;
+}
+#rotate:is(:hover,:focus-visible,.urge) #rotate-plan { display: block; }
+@media (max-width: 780px), (max-height: 465px) {
+  #rotate-plan { font-size: 11px; padding: 3px; }
+}

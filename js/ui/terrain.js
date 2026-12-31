@@ -40,7 +40,7 @@
   const T = FT.TILE;
 
   // roads: 흙길을 이루는 점 목록들(칸 단위). mapgen.js가 실제로 지나갈 수 있는 길로 만든다.
-  FT.buildTerrain = function (map, roads, seed, mapKind) {
+  FT.buildTerrain = function (map, roads, seed, mapKind, boss) {
     const rng = FT.makeRng(seed);
     const t = map.tile;
     const ground = FT.Sprites.canvas(map.width, map.height);
@@ -61,7 +61,7 @@
         g.restore();
       }
     }
-    const light = { forest: '#17615938', canyon: '#d98b495c', hills: '#ffdb5524', arena: '#ba6a543d' };
+    const light = { forest: '#00766362', canyon: '#dc743582', hills: '#cbef4024', river: '#38999f20' };
     if (light[mapKind]) R(0, 0, map.width, map.height, light[mapKind]);
     for (let i = 0; i < 45; i++) {
       const x = sceneryRng() * map.width, y = sceneryRng() * map.height;
@@ -104,6 +104,8 @@
       g.restore();
     }
 
+    FT.landscape(g, map, mapKind, boss, seed);
+
     // 흙길과 돌길은 같은 곡선을 쓴다. 갈림길에서도 가장자리가 끊어지지 않도록 한 색씩 그린다.
     const paths = roads.map(points => {
       const p = points.filter((_, i) => i % 3 === 0 || i === points.length - 1).map(([x, y]) => [x * t, y * t]);
@@ -120,11 +122,12 @@
       }
     }
     g.lineJoin = g.lineCap = 'round';
-    paintRoad([[38, '#859351'], [34, '#af864f'], [30, patterns.road]]);
+    if (mapKind === 'arena') paintRoad([[36, '#1c263e55'], [31, '#f8ddae38'], [26, '#38334933']]);
+    else paintRoad([[38, '#859351'], [34, '#af864f'], [30, patterns.road]]);
     // 둥글게 깎은 그림자가 아니라 사거리 보너스를 받는 칸에 맞춘다.
     g.save();
     g.clip(highGround);
-    paintRoad([[34, '#90834e'], [31, '#dfc880'], [28, paving(g)]]);
+    if (mapKind !== 'arena') paintRoad([[34, '#90834e'], [31, '#dfc880'], [28, paving(g)]]);
     g.restore();
     const onRoad = new Set(roads.flat().map(([x, y]) => Math.floor(y) * map.cols + Math.floor(x)));
 
@@ -210,7 +213,7 @@
             props.push({ kind: 'bush', x: x + 3 + rng() * (t - 6), y: y + 8 + rng() * 23, v });
           }
         }
-        if (v === T.GRASS && !onRoad.has(r * map.cols + c) && sceneryRng() < 0.034) {
+        if (v === T.GRASS && !onRoad.has(r * map.cols + c) && mapKind !== 'arena' && sceneryRng() < (mapKind === 'canyon' ? 0.006 : 0.018)) {
           const flower = flowers[Math.floor(sceneryRng() * flowers.length)];
           const count = 1 + Math.floor(sceneryRng() * 3);
           for (let j = 0; j < count; j++) {
@@ -239,6 +242,7 @@
             }
             kind = 'cliff';
           }
+          if (mapKind === 'arena' && row % 2 === 0) kind = 'ruin';
           const variant = Math.floor(sceneryRng() * sprites[kind].length);
           const jitter = kind === 'cliff' ? Math.round(sceneryRng() * 10 - 5) : 0;
           props.push({ kind, x: x + t / 2 + jitter, y: y + t - 4, v: variant });
@@ -303,6 +307,13 @@
         const first = c;
         while (c + 1 < map.cols && map.at(c + 1, r) === T.BRIDGE) c++;
         const x = first * t - 6, y = r * t, w = (c - first + 1) * t + 12;
+        if (map.at(first, r + 1) === T.WATER) {
+          R(x + 6, y + t, w - 12, 12, '#12335866');
+          for (let i = 9; i < w - 14; i += 9) {
+            R(x + i, y + t + 10 + i % 5, 6, 2, '#c2ffefdb');
+            R(x + i + 2, y + t + 15 + i % 3, 3, 1, '#faffff');
+          }
+        }
         R(x, y, w, t, patterns.bridge);
         if (map.at(first, r - 1) !== T.BRIDGE) railing(x, y, w);
         if (map.at(first, r + 1) !== T.BRIDGE) railing(x, y + t, w);

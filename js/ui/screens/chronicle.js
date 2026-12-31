@@ -3,7 +3,7 @@
 (function () {
   const { Icons } = FT.ScreenParts;
   const AT = { before: '출전 전', open: '전투 시작', after: '승리 뒤' };
-  const OTHER = { prologue: '모든 이야기의 앞', leave: '떠나는 날', ending: '원정이 끝난 뒤', true: '증거 다섯' };
+  const OTHER = { prologue: '이야기의 시작', leave: '떠나는 날', ending: '원정이 끝난 뒤', true: '증거 다섯' };
   const heroes = () => Object.keys(FT.HEROES);
 
   const when = scene => {
@@ -25,7 +25,7 @@
     const cards = heroes().map(id => `<button class="hero-card" data-act="story" data-arg="saga/${id}" data-focus="g-${id}" aria-pressed="${id === hero}">
       ${Icons.portrait(id)}<b>${FT.HEROES[id].name}</b><span class="${left.includes(id) ? 'kept' : ''}">${left.includes(id) ? proofs[id] : '증거 없음'}</span></button>`).join('');
     return `<div class="roster"><div id="saga-heroes" class="roster-cards" role="group" aria-label="대장">${cards}</div></div>
-      <p id="saga-proofs">남긴 증거 <b>${left.length} / ${heroes().length}</b> · ${left.length === heroes().length ? '다섯이 모여, 한 줄을 고쳐 적었습니다.' : '종장에서 이름을 적지 않으면 증거가 하나 남습니다.'}</p>
+      <p id="saga-proofs">남긴 증거 <b>${left.length} / ${heroes().length}</b> · ${left.length === heroes().length ? '증거가 모두 모여 연대기의 한 줄을 고쳐 썼습니다.' : '종장에서 이름을 적지 않으면 증거가 하나 남습니다.'}</p>
       ${chapters.map((c, i) => `<section aria-label="${c.name}"><h2>${c.name} <b>${c.title}</b></h2>
         <div class="chapters">${scenes.filter(s => s.chapter === i).map(s => sceneButton(s, hero)).join('')}</div></section>`).join('')}`;
   }
@@ -38,7 +38,7 @@
       return `<article>${face}<div><h2>${p.who} <small>${p.role || c.role}</small></h2>
         <p class="record"><small>왕국의 기록</small>${p.record}</p>
         ${known.length ? `<ul aria-label="기록관의 주">${known.map(([, text]) => `<li>${text}</li>`).join('')}</ul>` : ''}
-        ${more ? `<p class="unwritten">${Icons.mark('lock')}아직 적지 않은 주 ${more}</p>` : ''}</div></article>`;
+        ${more ? `<p class="unwritten">${Icons.mark('lock')}남은 주석 ${more}</p>` : ''}</div></article>`;
     }).join('');
   }
 
@@ -47,7 +47,7 @@
     // 'saga'나 'saga/flame'이면 연대기, 'people'이면 인물록의 내용을 돌려준다. 소설이면 null이다.
     chronicle(id) {
       const [tab, hero] = id.split('/');
-      if (tab === 'people') return { tab, title: '인물록', sub: '왕국의 기록 옆에 기록관이 주를 달았습니다. 이야기를 볼수록 주가 늘어납니다.', html: people() };
+      if (tab === 'people') return { tab, title: '인물록', sub: '왕국의 기록에 기록관이 주석을 달았습니다. 본편을 읽다 보면 새로운 주석이 열립니다.', html: people() };
       if (tab !== 'saga') return null;
       last = hero || last || FT.Game.run.heroId;
       return { tab, title: FT.SAGA.title, sub: '지나온 장면을 다시 봅니다. 누가 대장이었는지에 따라 같은 밤이 다르게 보입니다.', html: chronicle(last) };
@@ -58,7 +58,7 @@
       if (run.status !== 'won') return [['기록관의 말', `${FT.Saga.lostLine(run.stage)}<br>${S.rewrite}`]];
       if (!run.ending) return [];
       const n = FT.Saga.proofs().length;
-      return [['남은 것', run.ending === 1 ? '연대기에 적힌 이름 반 줄' : `${S.proofs[run.heroId]} · 증거 ${n} / ${heroes().length}`]];
+      return [['남은 것', run.ending === 1 ? '연대기에 반 줄로 남은 이름' : `${S.proofs[run.heroId]} · 증거 ${n} / ${heroes().length}`]];
     }
   });
 })();

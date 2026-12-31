@@ -36,6 +36,7 @@
         const j = FT.JOBS.mystic;
         for (const a of b.livingAllies()) if (FT.dist(a, u) <= j.radius && (!a.ward || a.ward.until <= b.time || a.ward.left < j.ward)) {
           a.ward = { left: j.ward, until: b.time + j.stay, by: b.hero };
+          if (!u.hidden) b.emit({ type: 'jobArt', id: 'mystic', x: u.x, y: u.y, to: { x: a.x, y: a.y } });
           b.emit({ type: 'ward', unit: a });
         }
       }

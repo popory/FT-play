@@ -1,0 +1,8 @@
+/* 병사를 조작하는 동안 위급해진 영웅의 부대 카드. 누르면 바로 영웅을 조작한다. 카드 목록이 넘친 그림을 자르므로 빛은 안쪽에 둔다. */
+#bottom .squad .card.sos { background: #a32347; border-color: #ffd0d8; box-shadow: inset 0 0 0 1px #ff8fa8, inset 0 0 10px 2px #ff5f86; }
+#bottom .squad .card.sos .state { color: #ffe3e3; font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+  #bottom .squad .card.sos { animation: hero-sos .7s ease-in-out infinite alternate; }
+  body.modal #bottom .squad .card.sos { animation: none; }
+  @keyframes hero-sos { to { background: #d93a63; border-color: #fff; } }
+}

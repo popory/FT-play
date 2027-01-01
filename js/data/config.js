@@ -15,6 +15,9 @@ FT.CONFIG = {
   // wounded: 아군의 체력 막대를 보이기 시작하는 체력 비율. struck: 맞은 적의 체력 막대가 남아 있는 시간(전투 초). 고르는 규칙은 ui/renderer/focus.js에 있다.
   cues: { combine: 0.3, damage: 0.75, command: 0.85, critical: 0.2, urgent: 0.32, wounded: 0.5, struck: 1 },
 
+  // 병사를 조작하는 동안 영웅의 위급을 알리는 때. 영웅의 체력이 hp 비율 이하이고 fight초 안에 싸웠으면 알리고, 글은 again초에 한 번만 띄운다.
+  heroAlarm: { hp: 0.4, fight: 3, again: 12 },
+
   jobArt: { duration: 0.58, entrance: 1.1 },
 
   // 전투 잔광의 길이(초)와 강조 구간 비율, 도트 원화 수, 동시 타격 수와 간격(px)

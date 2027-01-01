@@ -95,6 +95,7 @@
     // 놓치기 쉬운 것을 알려준다: 아직 굴러 보지 않았는데 영웅이 위험할 때, 슬롯이 처음 찼을 때, 자리만 지켜서 남은 적과 끝이 나지 않을 때
     hint() {
       const b = this.b, c = b.controlled, left = b.enemiesLeft();
+      this.heroHint(); // hud/hero-alarm.js
       if (b.status !== 'playing') return;
       if (b.stats.rolls) this.knowsRoll = true;
       this.touchHint();

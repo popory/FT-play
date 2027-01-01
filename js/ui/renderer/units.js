@@ -5,8 +5,7 @@
 
   // 전직 시 영웅 외형과 직업 무기를 따로 고른다. 쓰러진 뒤에도 출전한 모습으로 남는다.
   function spriteId(u, def) {
-    const n = u.isHero ? FT.Sprites.outfit(u.typeId, def) : -1;
-    return n < 0 ? u.typeId : 'job-' + n;
+    return u.isHero ? FT.Sprites.actor(u.typeId, def) : u.typeId;
   }
 
   FT.extend(FT.Renderer, class {
@@ -111,6 +110,9 @@
 
       if (u.isHero && this.b.jobField?.id === 'dragon') {
         y -= 32 * Math.sin(Math.PI * (this.b.jobField.until - this.b.time) / FT.JOBS.dragon.duration);
+      }
+      if (u.isHero && this.b.def.skin && (moving || frame === 5 || u.roll)) {
+        this.drawSkinTrail(ctx, u, x, y, frame === 5);
       }
       if (u.roll) { // 몸을 말아 한 바퀴 돈다. 무기는 잠시 보이지 않는다
         const turn = Math.min(1, u.roll.t / u.type.roll.time) * Math.PI * 2 * (u.roll.x < 0 ? -1 : 1), lift = 13 * scale;

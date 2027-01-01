@@ -48,7 +48,7 @@
 
   const bodies = new Map();
   function body(who, frame, light) {
-    const job = who.look ? -1 : FT.Sprites.outfit(who.unit, who.def), id = who.look || (job < 0 ? who.unit : 'job-' + job);
+    const id = who.look || FT.Sprites.actor(who.unit, who.def);
     const key = [id, frame, light ? light.join() : ''].join('/');
     if (bodies.has(key)) return bodies.get(key);
     const out = canvas(CELL, CELL), g = out.getContext('2d');

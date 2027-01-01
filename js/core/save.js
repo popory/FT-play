@@ -29,6 +29,18 @@
       return FT.jobProfile({ levels: raw?.levels, id: own?.id ?? raw?.id,
         look: own?.look ?? raw?.look, original: own?.original, armed: own?.armed });
     },
+    // 스킨은 직업 숙련도와 진행 중인 원정에 손대지 않고 영웅별로만 저장한다.
+    skins() {
+      const raw = read('nanjeon.skins');
+      return Object.fromEntries(Object.keys(FT.HEROES).filter(id => FT.SKIN_IDS.includes(raw?.[id])).map(id => [id, raw[id]]));
+    },
+    saveSkin(hero, skin) {
+      if (!Object.hasOwn(FT.HEROES, hero) || (skin !== null && !FT.SKIN_IDS.includes(skin))) return false;
+      const current = this.skins();
+      if (skin === null) delete current[hero];
+      else current[hero] = skin;
+      return write('nanjeon.skins', current);
+    },
     saveJobs(jobs, heroId) {
       const raw = read('nanjeon.jobs'), { levels } = FT.jobProfile(raw);
       for (const id of FT.JOB_IDS) levels[id] = Math.max(levels[id], jobs.levels[id]);

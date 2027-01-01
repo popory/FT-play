@@ -40,6 +40,7 @@
   <link rel="stylesheet" href="css/haven.css">
   <link rel="stylesheet" href="css/growth.css">
   <link rel="stylesheet" href="css/special.css">
+  <link rel="stylesheet" href="css/skins.css">
 </head>
 <body class="modal">
   <canvas id="view"></canvas>
@@ -138,6 +139,7 @@
       </div>
     </div>
     <nav aria-label="게임 메뉴">
+      <button id="open-skins" aria-haspopup="dialog"><i data-icon="crown"></i>영웅 스킨</button>
       <button aria-haspopup="dialog" aria-controls="guide"><i data-icon="book"></i>조작법</button>
       <button id="open-story" aria-haspopup="dialog" data-act="story" data-arg="saga"><i data-icon="quill"></i>이야기 <i id="title-story-count"></i></button>
       <button aria-haspopup="dialog" aria-controls="collection"><i data-icon="crest"></i>해금 도감 <i id="title-unlock-count"></i></button>
@@ -152,7 +154,7 @@
       </header>
       <div id="company-body">
         <section>
-          <h2 id="hero-heading">영웅 선택</h2>
+          <h2 id="hero-heading">영웅 선택<button id="company-skins" class="small" aria-haspopup="dialog">스킨 변경</button></h2>
           <div id="title-heroes" class="roster-cards" role="group" aria-labelledby="hero-heading"></div>
           <div id="title-hero-info" aria-live="polite"></div>
         </section>
@@ -300,6 +302,38 @@
     </footer>
   </dialog>
 
+  <dialog id="skins" class="sheet roster" aria-labelledby="skins-heading">
+    <header class="camp-top">
+      <h1 id="skins-heading">영웅 스킨</h1>
+      <span id="skin-owner"></span>
+      <b id="skin-count"></b>
+      <button class="close" aria-label="닫기" data-icon="close"></button>
+    </header>
+    <div id="skin-room">
+      <section id="skin-scene" aria-labelledby="skin-name">
+        <div class="skin-insignia" aria-hidden="true"><i></i></div>
+        <div id="skin-intro"><small id="skin-title"></small><h2 id="skin-name"></h2></div>
+        <div id="skin-stage" aria-hidden="true"><canvas width="480" height="360"></canvas><i id="skin-model"></i></div>
+        <p id="skin-line"></p>
+        <div id="skin-poses" role="group" aria-label="동작 미리보기">
+          <button data-pose="idle">대기</button><button data-pose="run">달리기</button><button data-pose="attack">공격</button>
+          <button id="skin-turn" aria-label="보는 방향 변경">↻ 방향</button>
+        </div>
+      </section>
+      <div id="skin-catalog">
+        <h2>왕국의 수호자</h2>
+        <div class="skin-cards" role="group" aria-label="왕국의 수호자"></div>
+        <h2>설화의 방랑자</h2>
+        <div class="skin-cards" role="group" aria-label="설화의 방랑자"></div>
+      </div>
+    </div>
+    <footer>
+      <div><b id="skin-active"></b><p id="skin-note" role="status"></p></div>
+      <button id="skin-remove" class="small">스킨 해제</button>
+      <button id="skin-apply" class="primary">장착</button>
+    </footer>
+  </dialog>
+
   <dialog id="job-dialog" class="sheet roster" aria-labelledby="job-heading">
     <header class="camp-top">
       <h1 id="job-heading">직업 변경</h1>
@@ -315,6 +349,7 @@
       <div id="job-side">
         <div id="job-detail">
           <h2 id="job-title"></h2>
+          <button id="job-skins" aria-haspopup="dialog"></button>
           <div id="job-looks" class="roster-cards" aria-label="외형 선택"></div>
           <div id="job-attack">
             <button type="button" id="job-demo" aria-label="기본 공격, X 기술, E 고유기 미리보기 전환"><canvas id="job-preview" width="160" height="112" aria-hidden="true"></canvas><small></small></button>
@@ -476,6 +511,7 @@
   <script src="js/data/camp-talk.js"></script>
   <script src="js/data/brace.js"></script>
   <script src="js/data/jobs.js"></script>
+  <script src="js/data/skins.js"></script>
   <script src="js/data/specials.js"></script>
   <script src="js/data/unit-skills.js"></script>
   <script src="js/data/job-skills.js"></script>
@@ -593,6 +629,7 @@
   <script src="js/ui/renderer.js"></script>
   <script src="js/ui/renderer/ground.js"></script>
   <script src="js/ui/renderer/units.js"></script>
+  <script src="js/ui/renderer/skin-effects.js"></script>
   <script src="js/ui/renderer/status.js"></script>
   <script src="js/ui/renderer/horn.js"></script>
   <script src="js/ui/renderer/keg.js"></script>
@@ -634,6 +671,7 @@
   <script src="js/ui/screens/career.js"></script>
   <script src="js/ui/screens/skill-preview.js"></script>
   <script src="js/ui/screens/title.js"></script>
+  <script src="js/ui/screens/skins.js"></script>
   <script src="js/ui/screens/muster.js"></script>
   <script src="js/ui/screens/camp-cast.js"></script>
   <script src="js/ui/screens/haven.js"></script>

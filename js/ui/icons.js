@@ -47,6 +47,8 @@
       return `<span class="art" ${label} style="background-position:${position(slot, 4)}"></span>`;
     },
     portrait(id, def) {
+      const skin = FT.Sprites.skin(id, def);
+      if (skin >= 0) return `<span class="face portrait skin-face" data-skin-id="${def.skin}" aria-hidden="true" style="background-position:${skin % 5 * 25}% ${skin < 5 ? 0 : 100}%"></span>`;
       const n = def ? FT.Sprites.outfit(id, def) : -1;
       if (n >= 0) {
         // 48칸 안에서 얼굴과 양어깨가 보이는 26칸만 확대한다.
@@ -74,6 +76,8 @@
     },
     // 로컬 파일에서도 캔버스의 픽셀을 다시 읽지 않고 첫 칸을 보여 준다.
     face(typeId, def) {
+      const skin = FT.Sprites.skin(typeId, def);
+      if (skin >= 0) return `<span class="face skin-body" data-skin-id="${def.skin}" aria-hidden="true" style="background-position:${skin * 100 / 9}% 0"></span>`;
       const n = FT.Sprites.outfit(typeId, def);
       if (n >= 0) return `<span class="face job-body" aria-hidden="true" style="background-position:${n % 4 * 800 / 31}% ${Math.floor(n / 4) * 300 / 29}%"></span>`;
       return `<span class="face" aria-hidden="true" style="background-image:url('${FT.Sprites.portrait(typeId)}')"></span>`;

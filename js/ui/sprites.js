@@ -7,7 +7,7 @@
   const tiles = ['grove', 'hill', 'road', 'water', 'bridge'];
   const bushes = ['fern', 'berries'];
   const flowers = ['daisies', 'poppies'];
-  const WEIGHT = { grassland: 200, objects: 210, jobs: 40 }; // 받는 정도를 어림하는 크기. 나머지 그림은 모두 작아 1로 친다
+  const WEIGHT = { grassland: 200, objects: 210, jobs: 40, 'skin-motion': 85 }; // 받는 정도를 어림하는 크기. 나머지 그림은 모두 작아 1로 친다
 
   function canvas(w, h) {
     const c = document.createElement('canvas');
@@ -55,6 +55,7 @@
     };
     return Promise.all([
       fetch('characters', 'jobs', scenery, 32, 30),
+      fetch('characters', 'skin-motion', scenery, 10, 15),
       ...types.map(id => fetch('characters', id, characters)),
       ...Array.from(gear, id => fetch('weapons', id, weapons)),
       ...[...tiles, ...bushes, ...flowers, 'grassland', 'objects'].map(id => fetch('backgrounds', id, scenery))
@@ -81,7 +82,14 @@
     if (cache.has(key)) return cache.get(key);
     const out = canvas(size, size), g = out.getContext('2d');
     if (!style) {
-      if (id.startsWith('job-')) {
+      if (id.startsWith('skin-')) {
+        // 시트의 기본·달리기 두 발·준비·타격 다섯 포즈를 기존 전투의 여덟 동작에 맞춘다.
+        const n = Number(id.slice(5)), row = [0, 1, 2, 0, 3, 4, 0, 3][frame];
+        const dx = frame === 6 && dir === 'right' ? -2 : frame === 7 && dir === 'right' ? 1 : 0;
+        const dy = frame === 6 || frame === 2 ? -2 : frame === 7 ? -1 : 0;
+        const h = frame === 3 ? 47 : 48;
+        g.drawImage(scenery['skin-motion'], n * size, (row * 3 + rows[dir]) * size, size, size, dx, dy + size - h, size, h);
+      } else if (id.startsWith('job-')) {
         const n = Number(id.slice(4));
         g.drawImage(scenery.jobs, (n % 4 * 8 + frame) * size, (Math.floor(n / 4) * 3 + rows[dir]) * size, size, size, 0, 0, size, size);
       } else g.drawImage(characters[id], frame * size, rows[dir] * size, size, size, 0, 0, size, size);
@@ -124,6 +132,15 @@
 
   FT.Sprites = {
     footX: 18, footY: 32, drawSize: 36, canvas, get, pose, prepare,
+    skin(id, def) {
+      return def?.skin && FT.isHero(id) ? FT.SKIN_IDS.indexOf(def.skin) : -1;
+    },
+    actor(id, def) {
+      const skin = this.skin(id, def);
+      if (skin >= 0) return 'skin-' + skin;
+      const n = this.outfit(id, def);
+      return n < 0 ? id : 'job-' + n;
+    },
     // 영웅 선택, 전장, 상태창에서 같은 외형 번호를 쓴다. -1은 원래 영웅이다.
     outfit(id, def) {
       if (!def || !FT.isHero(id) || ![0, 1].includes(def.jobLook)) return -1;

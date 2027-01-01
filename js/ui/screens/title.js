@@ -115,12 +115,14 @@
       preview.setAttribute('aria-label', `새 원정의 영웅과 부대 변경 · ${H.job} ${H.name} · ${current.name}`);
       $('company-current').textContent = selection;
       $('company-count').textContent = `부대 해금 ${pool.parties.length} / ${Object.keys(FT.PARTIES).length}`;
+      const skins = FT.Game.skins();
+      $('company-skins').textContent = skins[hero] ? FT.SKINS[skins[hero]].name + ' ›' : '스킨 변경 ›';
       redraw($('title-heroes'), Object.entries(FT.HEROES).map(([id, h]) =>
-        `<button class="hero-card" data-act="hero" data-arg="${id}" data-focus="h-${id}" aria-pressed="${id === hero}">${Icons.portrait(id)}<b>${h.name}</b><span>${h.job}</span></button>`).join(''));
+        `<button class="hero-card" data-act="hero" data-arg="${id}" data-focus="h-${id}" aria-pressed="${id === hero}">${Icons.portrait(id, { skin: skins[id] })}<b>${h.name}</b><span>${h.job}</span></button>`).join(''));
       const skill = FT.UNIT_TYPES[hero].skill;
       $('title-hero-info').innerHTML = `
         <div class="hero-intro">
-          <button type="button" class="hero-scene" aria-label="${skill.name} 미리보기">${Icons.face(hero)}<canvas width="180" height="144" aria-hidden="true"></canvas><small>▶ E</small></button>
+          <button type="button" class="hero-scene" aria-label="${skill.name} 미리보기">${Icons.face(hero, { skin: skins[hero] })}<canvas width="180" height="144" aria-hidden="true"></canvas><small>▶ E</small></button>
           <div><b>${H.name}</b><strong>${H.role}</strong><span class="hero-start-job">출전 직업 · ${FT.JOBS[FT.Game.run.jobs.id].name}</span><p>${H.desc}</p></div>
         </div>
         <div class="hero-skill"><b><kbd>E</kbd> ${skill.name} · ${skill.cooldown}초</b><p>${H.skill}</p></div>`;

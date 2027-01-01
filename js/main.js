@@ -53,6 +53,7 @@
   G.bindSettings();
   G.showSpeed();
   FT.Screens.setupTitle();
+  FT.Screens.setupSkins();
   FT.Screens.setupHaven();
   FT.Screens.setupJobs();
   FT.Screens.setupGrowth();

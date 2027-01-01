@@ -22,7 +22,9 @@
 
   FT.extend(FT.Run, class {
     get outfit() {
-      return { jobId: this.jobs.id, jobLook: this.jobs.original ? -1 : this.jobs.look };
+      const outfit = { jobId: this.jobs.id, jobLook: this.jobs.original ? -1 : this.jobs.look };
+      if (this.skin) outfit.skin = this.skin;
+      return outfit;
     }
     jobOpen(id) { return open(this.jobs.levels, id); }
     changeJob(id, look, original = false) {

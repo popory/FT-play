@@ -64,7 +64,7 @@
       const type = { ...FT.UNIT_TYPES[typeId], attackProfile: a, weapon: a.weapon, ranged: !!a.shot, range: a.range };
       const hero = { id: 0, isHero: true, team: 'ally', typeId, type, facing: 0, x, px: x, y: 44, py: 44 };
       baseX = x; mode = 0;
-      view.b = { def: { jobId: id, jobLook: look, armed: true }, hero, controlled: hero };
+      view.b = { def: { jobId: id, jobLook: look, armed: true, skin: g.run.skin }, hero, controlled: hero };
       $('job-range').textContent = (a.shot ? '원거리' : '근접') + ' 기본 공격';
       $('job-weapon').textContent = a.name;
       // 녹스가 원거리 무기를 들면 달라지는 점을 함께 알린다.
@@ -75,7 +75,7 @@
   FT.extend(FT.Screens, {
     jobBadge(run) {
       const { id, levels, look, original } = run.jobs;
-      const body = original ? FT.Icons.face(run.heroId) : icon(id, look);
+      const body = run.skin ? FT.Icons.face(run.heroId, run.outfit) : original ? FT.Icons.face(run.heroId) : icon(id, look);
       $('change-job').innerHTML = body + `<span>${jobs[id].name} Lv.${levels[id]}<small>${levels[id] === FT.JOB_MAX ? '◆ 달인 · ' : ''}직업 변경 ›</small></span>`;
     },
     setupJobs() {
@@ -98,6 +98,8 @@
         for (const el of list.children) el.setAttribute('aria-pressed', el.dataset.job === pick);
         const hero = FT.HEROES[run.heroId].name;
         $('job-current').textContent = hero + ' · ' + jobs[profile.id].name + ' Lv.' + levels[profile.id];
+        $('job-skins').innerHTML = run.skin ? FT.Icons.portrait(run.heroId, run.outfit) + '<b>' + FT.SKINS[run.skin].name + '</b> · 스킨 변경 ›' : '영웅 스킨 10종 보기 ›';
+        $('job-looks').hidden = !!run.skin;
         $('job-looks').innerHTML = [0, 1].map(n =>
           `<button aria-label="외형 ${n + 1}" aria-pressed="${!original && n === look}" data-look="${n}">${icon(pick, n)}<small>외형 ${n + 1}</small></button>`
         ).join('') + `<button aria-label="${hero} 원래 모습" aria-pressed="${original}" data-look="hero">${FT.Icons.face(run.heroId)}<small>${hero}</small></button>`;
@@ -115,6 +117,9 @@
           `<button data-need="${k}" class="small${levels[k] >= v ? ' met' : ''}">${levels[k] >= v ? '✓' : '›'} ${jobs[k].name} ${run.jobOpen(k) ? levels[k] : 0}/${v}</button>`).join('') || '기본 직업';
         apply.disabled = !ok;
         apply.textContent = !ok ? '조건 미달' : pick === profile.id && profile.armed ? '외형 적용' : job.name + ' 전직';
+      };
+      $('job-skins').onclick = () => {
+        if (canChange()) this.openSkins(render);
       };
       $('change-job').onclick = () => {
         if (!canChange()) return;
@@ -134,7 +139,7 @@
         const { job = btn.dataset.route, look: n, need } = btn.dataset;
         if (job || need) {
           pick = job || need;
-          original = false;
+          if (!g.run.skin) original = false;
           render();
           if (need) view(!tree.hidden, true);
         } else if (n != null) {

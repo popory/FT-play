@@ -11,7 +11,9 @@
       $('brief-lineup').classList.toggle('duel', !!boss);
       $('brief-lineup').innerHTML = boss
         ? Icons.portrait(run.heroId, b.def) + slot + Icons.portrait(b.def.boss)
-        : slot + lineup(run.option);
+        : slot + `<span class="foes">${lineup(run.option, true)}</span>`;
+      const foes = $('brief-lineup').querySelector('.foes');
+      if (foes) foes.style.setProperty('--n', foes.children.length);
       fieldMaps($('brief-lineup'), run);
       $('brief-legend').innerHTML = mapLegend([run.option]);
       $('brief-track').innerHTML = track(run.stage);

@@ -17,8 +17,20 @@
 .map-legend .point { width: 12px; height: 12px; border-radius: 50%; background: #6f9150; border: 2px solid #fff8e0; box-shadow: 0 0 0 1px #17131c; }
 .map-legend .flag { width: 12px; height: 9px; background: #ffd95a; border-left-width: 3px; }
 #brief .map-legend { margin: 0 0 8px; }
-/* 새 거점 범례가 적 초상화의 그림자에 가려지지 않게 한다. */
-#brief-lineup[data-map="forest"] + #brief-legend { padding-top: 8px; }
+/* 출전 안내의 적 얼굴은 띠 안에 두어 아래의 범례를 가리지 않는다. 자리가 모자라면 겹치는 폭만 늘린다. --n은 적의 종류 수다. */
+#brief .foes { flex: 1 1 0; min-width: 0; display: flex; justify-content: flex-end; padding-left: 8px; }
+#brief .foes .foe { position: relative; flex: none; margin: 0 0 7px; }
+#brief .foes .foe + .foe { margin-left: min(-10px, calc((100% - 40px * var(--n)) / (var(--n) - 1))); }
+/* 다음 얼굴이 오른쪽을 덮으므로 인원수는 왼쪽 아래에 적는다. */
+#brief .foes b {
+  position: absolute; left: -3px; bottom: -4px; min-width: 16px; padding: 0 1px; letter-spacing: -1px; border: 1px solid #d9b276; border-radius: 2px;
+  background: #17131c; color: #fff4d2; font: 700 11px/13px var(--pixel); text-align: center;
+}
+
+/* 가로로 눕힌 작은 화면에서는 숫자가 출전 버튼 위에서 잘리지 않도록 얼굴을 띠 위에 맞춘다. */
+@media (max-width: 537px) and (max-height: 340px) {
+  #brief .foes { align-self: flex-start; }
+}
 
 /* 넓은 창에서는 카드를 넓혀 글의 줄을 줄이고 그만큼 지도에 쓴다. */
 @media (min-width: 1200px) {

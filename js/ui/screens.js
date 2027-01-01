@@ -12,10 +12,11 @@
     const n = i + 1, cls = [n < stage || done ? 'done' : n === stage ? 'now' : '', FT.STAGES[i].boss ? 'boss' : ''].join(' ');
     return `<li class="${cls}">${FT.STAGES[i].boss ? '보스' : n}</li>`;
   }).join('');
-  const lineup = option => {
+  // counted면 얼굴마다 인원수를 적는다. 바로 옆에 인원을 글로 적지 않는 출전 안내의 띠에서 쓴다.
+  const lineup = (option, counted) => {
     const roster = FT.enemyRoster(option);
     const types = Object.keys(roster).filter(id => roster[id]).sort((a, b) => roster[b] - roster[a]);
-    return types.map(t => `<span class="foe" title="${typeName(t)} ${roster[t]}명">${Icons.portrait(t)}</span>`).join('');
+    return types.map(t => `<span class="foe" title="${typeName(t)} ${roster[t]}명">${Icons.portrait(t)}${counted ? `<b>${roster[t]}</b>` : ''}</span>`).join('');
   };
   const rosterText = roster => Object.entries(roster).filter(([t, n]) => n && !FT.UNIT_TYPES[t].boss).map(([t, n]) => `${typeName(t)} ${n}${FT.UNIT_TYPES[t].loot ? ` (잡고 이기면 금화 ${FT.UNIT_TYPES[t].loot})` : ''}`).join(', ');
   const levelText = m => (m.level > 1 ? ` 레벨 ${m.level}` : '');

@@ -3,6 +3,42 @@
   const { SQUAD_COLOR, ENEMY_COLOR } = FT;
   const UPRIGHT = ['staff', 'censer', 'sprig', 'orb', 'lantern'];
 
+  // 수호사가 여러 명을 지킬 때도 얼굴과 무기가 비치도록 양옆에만 수정 조각을 찍는다.
+  const wardFrames = new Map();
+  function wardFrame(r) {
+    if (wardFrames.has(r)) return wardFrames.get(r);
+    const img = FT.Sprites.canvas(48, 48), g = img.getContext('2d');
+    g.translate(24, 24);
+    for (const side of [-1, 1]) {
+      g.save();
+      g.scale(side, 1);
+      for (let i = -18; i <= 18; i++) {
+        const d = Math.abs(i);
+        const x = r - Math.max(0, d - 8) - Math.max(0, d - 15);
+        if (x < 1) continue;
+        const width = d > 13 ? 2 : d > 5 ? 4 : 3;
+        g.fillStyle = '#529de94d';
+        g.fillRect(x - width, i, width, 1);
+        g.fillStyle = '#395986bb';
+        g.fillRect(x, i, 1, 1);
+        g.fillStyle = d === 8 || d === 15 ? '#fffae2' : i < 0 ? '#c1f5ff' : '#91d5ff';
+        g.fillRect(x - 2, i, 2, 1);
+        if (d > 3 && d <= 11) {
+          g.fillStyle = '#99dbffc9';
+          g.fillRect(x - width, i, 1, 1);
+        }
+      }
+      // 양쪽 모서리에 작은 빛을 남긴다. 시간이 지나도 번쩍이지 않는다.
+      const y = side < 0 ? -8 : 8;
+      g.fillStyle = '#ebfcff';
+      g.fillRect(r - 3, y, 5, 1);
+      g.fillRect(r - 1, y - 2, 1, 5);
+      g.restore();
+    }
+    wardFrames.set(r, img);
+    return img;
+  }
+
   // 전직 시 영웅 외형과 직업 무기를 따로 고른다. 쓰러진 뒤에도 출전한 모습으로 남는다.
   function spriteId(u, def) {
     return u.isHero ? FT.Sprites.actor(u.typeId, def) : u.typeId;
@@ -154,6 +190,14 @@
     // 보호막은 남은 만큼 짙다.
     drawWard(ctx, u, x, y, shield) {
       const left = shield.left / (shield.by ? shield.by.type.atk : Math.round(u.type.hp * FT.GROWTH.mastery.vitality.shield));
+      if (shield.by?.typeId === 'warden') {
+        const img = wardFrame(Math.min(21, Math.round(u.r) + 7));
+        ctx.save();
+        ctx.globalAlpha *= 0.45 + Math.min(1, left) * 0.55;
+        ctx.drawImage(img, Math.round(x * this.k) / this.k - 24, Math.round(y * this.k) / this.k - 35);
+        ctx.restore();
+        return;
+      }
       ctx.fillStyle = `rgba(110, 180, 255, ${0.1 + left * 0.12})`;
       ctx.strokeStyle = `rgba(190, 225, 255, ${0.4 + left * 0.5})`;
       ctx.lineWidth = 1.5;

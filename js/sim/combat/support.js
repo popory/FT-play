@@ -49,6 +49,11 @@
         a => a.attackers + (1 - a.hp / a.type.hp) * 3 + (a.isHero ? 0.5 : 0) - (a.type.ranged ? 1 : 0)),
       cast(b, u, t) {
         let who = t;
+        // 손을 드는 사이 다른 사람이 먼저 지켰으면 아직 보호막이 없는 아군으로 바꾼다. 그런 아군이 없으면 아껴 두고 바로 다시 살핀다.
+        if (!b.legacyWard && warded(b, t)) {
+          who = SUPPORT.ward.pick(b, u, Combat.rangeOf(u));
+          if (!who) { u.cd = u.thinkT = 0; return; }
+        }
         for (let n = u.type.targets || 1; n > 0 && who; n--) {
           who.ward = { left: u.type.atk, until: b.time + u.type.wardTime, by: u };
           b.emit({ type: 'ward', unit: who });

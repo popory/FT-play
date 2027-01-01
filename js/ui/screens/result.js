@@ -65,11 +65,41 @@
     }
   };
 
-  function attackBadge({ name, area, x, y }) {
+  // 일반 공격은 적의 장비를 그린다. 보스 기술의 금빛 점처럼 피할 위치를 뜻하지 않는다.
+  const weaponBadges = {
+    axe: {
+      name: '도끼', area: 'M9 2h3v2h4V3h2v2h1v5h-2v1h-3V9h-2V7H9V6H6V4h3z',
+      shine: 'M9 6h3v2h-1v2h-1v2H9v2H6v-2h1v-2h1V8h1zM16 9h2V6h1v4h-2v1h-3v-1h2z'
+    },
+    bow: {
+      name: '화살', area: 'M2 4h3v1h2v2h6V4h2v1h2v1h2v1h2v2h-2v1h-2v1h-2v1h-2V9H7v2H5v1H2v-2h2V6H2z',
+      shine: 'M5 7h11v2H5zM14 5h1v1h2v1h-3zM2 4h3v1H2z'
+    },
+    spear: {
+      name: '창', area: 'M2 7h7V5h2v1h2V5h3v1h2v1h2v2h-2v1h-2v1h-3v-1h-2v1H9V9H2z',
+      shine: 'M2 7h6v1H2zM10 6h1v4h-1zM13 6h3v1h2v1h-5z'
+    },
+    mace: {
+      name: '철퇴', area: 'M12 2h3v1h3v3h1v2h-2v2h-4v1h-2V9H9V7h1V4h2zM8 8h3v3H9v2H7v1H4v-2h2v-2h2z',
+      shine: 'M12 4h4v1h-3v2h-2V5h1zM15 7h2v1h-2zM6 11h2v1H6z'
+    },
+    torch: {
+      name: '화약통', area: 'M6 5h10v2h1v5h-1v2H6v-2H5V7h1zM11 3h2v3h-2z',
+      shine: 'M5 7h12v1H5zM5 11h12v1H5zM13 3h2V1h1v2h2v1h-2v1h-1V4h-2zM7 9h2v1H7z'
+    }
+  };
+
+  function lastBadge(foe, move) {
+    if (move) return attackBadge(move);
+    const weapon = weaponBadges[FT.UNIT_TYPES[foe].weapon];
+    return weapon ? attackBadge(weapon) : '마지막 일격';
+  }
+
+  function attackBadge({ name, area, x = 0, y = 0, shine }) {
     return `<svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true" shape-rendering="crispEdges" style="vertical-align:middle">
       <path fill="#30263b" d="M2 0h18v2h2v12h-2v2H2v-2H0V2h2z"/>
       <path fill="#eb836d" d="${area}"/>
-      <path fill="#ffea9d" transform="translate(${x} ${y})" d="M-1 -2h2v1h1v2H1v1h-2v-1h-1v-2h1z"/>
+      <path fill="#ffea9d" transform="translate(${x} ${y})" d="${shine || 'M-1 -2h2v1h1v2H1v1h-2v-1h-1v-2h1z'}"/>
     </svg> 마지막 일격 · ${name}`;
   }
 
@@ -79,6 +109,17 @@
     const times = ['첫 교전 ' + stamp(record.firstHit), '첫 교대 ' + stamp(record.firstRotate)];
     if (Number.isFinite(record.planning)) times.push('출전 준비 ' + stamp(record.planning));
     return times.join(' · ');
+  }
+
+  // 다른 대원을 맡고 있었다면 먼저 영웅으로 돌아가는 방법을 짚어 준다.
+  // 적장이나 마지막 적과 함께 쓰러졌을 때는 승리 조건부터 설명한다.
+  function defeatAdvice(b, foe, move) {
+    const [progress, tip] = lossHint(b, foe, move);
+    if (!b.hero.dead || b.controlled === b.hero ||
+        (b.goal.kind === 'slay' && b.targets[0].dead) ||
+        (b.goal.kind === 'annihilate' && !b.enemiesLeft())) return [progress, tip];
+    const back = b.guided ? '위급할 때는 영웅 카드를 누르세요.' : '위급할 때는 H로 영웅에게 돌아가세요.';
+    return [progress, back + ' ' + tip];
   }
 
   // 패배 순간의 목표 진행도와 다음에 시도할 행동을 함께 보여 준다.
@@ -98,8 +139,13 @@
     if (b.goal.kind === 'slay') {
       const target = b.targets[0];
       if (target.dead) return ['적장 처치', '적장을 쓰러뜨린 순간에도 영웅이 살아 있어야 합니다.'];
+      // 큰 기술과 평타를 구별한다. 평타에 쓰러졌을 때는 돌진이나 내려찍기를 예고하지 않는다.
+      const weapon = !move && FT.UNIT_TYPES[foe]?.boss && weaponBadges[FT.UNIT_TYPES[foe].weapon];
+      const swing = weapon && (b.guided
+        ? `${josa(weapon.name, '이가')} 닿기 직전에 옆의 빈 땅을 빠르게 두 번 누르세요.`
+        : `${josa(weapon.name, '이가')} 닿기 직전에 옆으로 구르고(C) 반격하세요.`);
       return [`적장 체력 ${Math.ceil(goal.progress(b).value * 100)}%`,
-        (b.guided && move?.touch) || move?.tip || counter || target.type.tip?.match(/^[^.]+\./)?.[0] || '부하를 건너뛰고 적장만 쓰러뜨려도 승리합니다.'];
+        (b.guided && move?.touch) || move?.tip || swing || counter || target.type.tip?.match(/^[^.]+\./)?.[0] || '부하를 건너뛰고 적장만 쓰러뜨려도 승리합니다.'];
     }
     const left = b.enemiesLeft();
     if (!left) return ['적 전멸', '마지막 적을 쓰러뜨릴 때까지 영웅을 지켜야 합니다.'];
@@ -419,13 +465,13 @@
       const foe = won ? null : lastHit(b);
       const move = foe && Object.hasOwn(FT.UNIT_TYPES[foe].moves || {}, b.fatalBossMove) ? bossTips[b.fatalBossMove] : null;
       $('over-emblem').innerHTML = foe
-        ? `${Icons.portrait(foe)}<span><small>${move ? attackBadge(move) : '마지막 일격'}</small><b>${typeName(foe)}</b></span>`
+        ? `${Icons.portrait(foe)}<span><small>${lastBadge(foe, move)}</small><b>${typeName(foe)}</b></span>`
         : Icons.mark(won ? 'crown' : 'charge');
       $('over-title').textContent = won ? '모든 전장을 돌파했습니다' : `스테이지 ${run.stage}에서 패배`;
       const sub = $('over-sub');
       if (won) sub.textContent = `${josa(b.targets[0].name, ['과', '와'])}의 싸움이 끝나고, 닫혀 있던 관문이 열렸습니다.`;
       else {
-        const [progress, tip] = lossHint(b, foe, move), hint = FT.heroText(tip, run.heroId, run.jobs.armed);
+        const [progress, tip] = defeatAdvice(b, foe, move), hint = FT.heroText(tip, run.heroId, run.jobs.armed);
         const cause = b.hero.dead ? `영웅 ${b.hero.name} 전사` : '군기 함락';
         const summary = document.createElement('strong');
         summary.textContent = `${cause} · ${progress}`;

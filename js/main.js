@@ -2,15 +2,32 @@
 (async function () {
   const G = FT.Game;
   const title = document.getElementById('title');
-  title.inert = true;
+  const loading = document.getElementById('title-loading');
+  const showLoading = part => {
+    const percent = Math.floor(part * 100);
+    loading.setAttribute('aria-valuenow', percent);
+    loading.querySelector('b').textContent = percent + '%';
+    loading.querySelector('em').style.width = percent + '%';
+  };
+  // 준비 상태는 화면 읽기 도구에 남기고 아직 사용할 수 없는 메뉴만 잠근다.
+  const controls = title.querySelectorAll('.title-menu > :not(#title-loading), nav');
+  for (const el of controls) el.inert = true;
   try {
-    await FT.Sprites.prepare();
+    await FT.Sprites.prepare(showLoading);
   } catch (error) {
-    title.textContent = error.message + ' 파일을 확인하고 새로고침해 주세요.';
-    title.setAttribute('role', 'alert');
+    // 재시도까지 실패하면 배경과 제목은 남기고 새로고침만 열어 둔다.
+    title.dataset.failed = '';
+    const message = document.getElementById('title-error');
+    message.title = error.message;
+    message.textContent = location.protocol === 'file:' ? error.message : '전장 그림을 불러오지 못했습니다.';
+    const retry = document.querySelector('#title-retry button');
+    document.getElementById('title-retry').inert = false;
+    retry.onclick = () => location.reload();
+    retry.focus({ preventScroll: true });
     return;
   } finally {
-    title.inert = false;
+    if (!title.hasAttribute('data-failed')) for (const el of controls) el.inert = false;
+    delete title.dataset.loading;
   }
 
   // 확인용 주소: ?seed=21은 그 시드로, ?stage=5는 그 스테이지부터, ?unlock=all은 모두 해금한 상태로 시작한다. ?debug=1은 수치를 보여준다.
@@ -51,5 +68,9 @@
   G.newRun(null);
   G.enterTitle();
   G.startLoop();
-  setTimeout(FT.SceneStage.preload, 1500); // 장면 그림은 첫 화면이 뜬 뒤에 미리 받는다
+  // 장면과 보물 그림은 첫 화면이 뜬 뒤에 미리 받는다.
+  setTimeout(() => {
+    FT.SceneStage.preload();
+    new Image().src = 'assets/ui/treasures.png';
+  }, 1500);
 })();

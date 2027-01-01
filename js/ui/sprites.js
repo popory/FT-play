@@ -7,6 +7,7 @@
   const tiles = ['grove', 'hill', 'road', 'water', 'bridge'];
   const bushes = ['fern', 'berries'];
   const flowers = ['daisies', 'poppies'];
+  const WEIGHT = { grassland: 200, objects: 210, jobs: 40 }; // 받는 정도를 어림하는 크기. 나머지 그림은 모두 작아 1로 친다
 
   function canvas(w, h) {
     const c = document.createElement('canvas');
@@ -42,14 +43,21 @@
     });
   }
 
-  function prepare() {
+  // onProgress는 그림을 하나 받을 때마다 받은 정도(0~1)를 듣는다.
+  function prepare(onProgress = () => {}) {
     const types = Object.keys(FT.UNIT_TYPES);
     const gear = new Set(['arrow', 'varg', 'gordan', ...types.map(id => FT.UNIT_TYPES[id].weapon)]);
+    let all = 0, got = 0;
+    const fetch = (group, name, ...rest) => {
+      const weight = WEIGHT[name] || 1;
+      all += weight;
+      return load(group, name, ...rest).then(() => onProgress((got += weight) / all));
+    };
     return Promise.all([
-      load('characters', 'jobs', scenery, 32, 30),
-      ...types.map(id => load('characters', id, characters)),
-      ...Array.from(gear, id => load('weapons', id, weapons)),
-      ...[...tiles, ...bushes, ...flowers, 'grassland', 'objects'].map(id => load('backgrounds', id, scenery))
+      fetch('characters', 'jobs', scenery, 32, 30),
+      ...types.map(id => fetch('characters', id, characters)),
+      ...Array.from(gear, id => fetch('weapons', id, weapons)),
+      ...[...tiles, ...bushes, ...flowers, 'grassland', 'objects'].map(id => fetch('backgrounds', id, scenery))
     ]);
   }
 

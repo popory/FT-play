@@ -1,0 +1,19 @@
+/* 게임을 준비하는 동안의 타이틀. 아직 누를 수 없는 메뉴 대신 받은 정도를 보여 준다. */
+#title-loading, #title-retry { display: none; }
+#title:is([data-loading], [data-failed]) :is(.title-menu > *, nav) { visibility: hidden; }
+#title[data-loading] #title-loading, #title[data-failed] #title-retry {
+  position: absolute; inset-inline: 0; top: 50%; translate: 0 -50%; visibility: visible; padding: 12px 0;
+  background: linear-gradient(90deg, transparent, #061528cf 12% 88%, transparent);
+  display: grid; gap: 9px; text-align: center; text-shadow: 0 2px 3px #010916;
+}
+#title[data-loading] #title-loading { animation: loading-show .3s .35s backwards; } /* 금세 끝나면 보이지 않는다 */
+#title-retry { justify-items: center; }
+#title-error { font-size: 15px; font-weight: 700; padding-inline: 16px; word-break: keep-all; overflow-wrap: anywhere; }
+#title-retry button { max-width: 200px; }
+#title-loading p { font-size: 15px; font-weight: 700; }
+#title-loading b { display: inline-block; min-width: 2.6em; color: var(--gold); text-align: left; font-variant-numeric: tabular-nums; }
+#title-loading b:empty { display: none; }
+#title-loading .bar { height: 9px; border: 1px solid #ba8e57; background: #061528cf; }
+#title-loading .bar em { width: 0; background: var(--gold); }
+#title-loading small { font-size: 12px; word-break: keep-all; text-wrap: balance; animation: loading-show .3s 15s backwards; }
+@keyframes loading-show { from { opacity: 0; } }

@@ -1,4 +1,4 @@
-// 용병의 고유 기술은 직접 지시할 때만 사용한다. 기본 공격과 지원 행동은 계속 기존 병과 규칙을 따른다.
+// 용병의 고유 기술은 조작 중인 용병만 사용한다. 키보드는 E를 눌러야 하고 터치는 쓸 만한 때에 스스로 쓴다. 기본 공격과 지원 행동은 계속 기존 병과 규칙을 따른다.
 (function () {
   const C = FT.Combat;
   const wounded = (a, b) => a.hp / a.type.hp - b.hp / b.type.hp || a.id - b.id;
@@ -82,5 +82,21 @@
       else hit(b, u, s, t);
     }
     return true;
+  };
+
+  // 터치로 조작하는 용병이 스스로 쓸 만한 때인가. 재사용 시간만 드는 기술이라 헛되지 않으면 아끼지 않는다.
+  C.worthUnitSkill = function (b, u) {
+    const s = FT.UNIT_SKILLS[u.typeId];
+    if (!s || b.legacyUnitSelf || u.summoned || u.dead || u.skillCd > 0 || u.stun > 0 || u.roll) return false;
+    if (s.help) {
+      const list = allies(b, u, s);
+      // 대기 시간과 체력은 기술이 주는 만큼을 모두 받을 동료가 있어야 쓴다. 기절과 냉기는 바로 푼다.
+      if (s.restore) return list.some(a => a.skillCd >= s.restore);
+      // 성직자는 체력 비율이 낮은 두 명을 함께 치료한다. 두 번째만 충분히 다쳤어도 쓴다.
+      return list.some(a => (u.typeId === 'herbalist' && impaired(a)) || a.type.hp - a.hp >= u.type.atk * s.power);
+    }
+    // 여럿을 맞히는 기술은 영웅의 스킬처럼 둘 이상이거나 보스일 때, 하나를 노리는 기술은 닿는 적이 있을 때 쓴다.
+    const list = enemies(b, u, s);
+    return list.length >= (s.around || s.count > 1 ? FT.CONFIG.touch.skillFoes : 1) || list.some(e => e.type.boss);
   };
 })();

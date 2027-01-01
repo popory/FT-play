@@ -27,9 +27,7 @@
 #me button#me-skill:not(:disabled):hover { background: #83593677; }
 #me button#me-skill:not(:disabled):active { transform: translateY(1px); }
 .touch #me #me-skill { min-height: 26px; gap: 3px; }
-.touch #me #me-skill.manual kbd::after { content: '사용'; }
 #me #recharge { min-width: 8px; }
-.touch #me #me-skill.manual:disabled kbd::after { content: '대기'; }
 @media (max-width: 370px) {
   #me #me-skill .skill-ready { display: none; }
   .touch #me #me-skill kbd { min-width: 24px; }

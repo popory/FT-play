@@ -20,6 +20,8 @@
       this.silkFrom = saved ? saved.silkFrom ?? saved.tick : 0;
       // 이어 하기 전에 펼친 모래시계는 사라질 때까지 예전 규칙을 쓴다.
       this.hourglassFrom = saved ? saved.hourglassFrom ?? saved.tick : 0;
+      // 예전 터치 조작은 용병의 E를 스스로 쓰지 않았다. 저장한 시점까지는 그대로 재생한다.
+      this.unitSelfFrom = saved ? saved.unitSelfFrom ?? saved.tick : 0;
       // 멈춘 동안 같은 틱에 명령을 더 내릴 수 있어 협공은 틱 대신 입력 배열의 위치로 구분한다.
       this.pincerFrom = saved ? saved.pincerFrom ?? saved.log.length : 0;
       // 쇠뇌가 없던 보스전은 끝날 때까지 당시의 거점으로 진행한다. 다시 저장해도 이 선택을 유지한다.
@@ -37,6 +39,7 @@
       if (saved.skillFrom != null && (!natural(saved.skillFrom) || saved.skillFrom > tick)) return false;
       if (saved.silkFrom != null && (!natural(saved.silkFrom) || saved.silkFrom > tick)) return false;
       if (saved.hourglassFrom != null && (!natural(saved.hourglassFrom) || saved.hourglassFrom > tick)) return false;
+      if (saved.unitSelfFrom != null && (!natural(saved.unitSelfFrom) || saved.unitSelfFrom > tick)) return false;
       if (!natural(tick) || !natural(sum) || !natural(target) || target > 2) return false;
       if (!Array.isArray(log) || log.length % 3) return false;
       if (saved.pincerFrom != null && (!natural(saved.pincerFrom) || saved.pincerFrom % 3 || saved.pincerFrom > log.length)) return false;
@@ -169,10 +172,12 @@
         b.legacySkill = this.tick < this.skillFrom;
         b.legacySilk = this.tick < this.silkFrom;
         b.legacyHourglass = this.tick < this.hourglassFrom;
+        b.legacyUnitSelf = this.tick < this.unitSelfFrom;
         b.step(FT.CONFIG.step);
         b.legacySkill = false;
         b.legacySilk = false;
         b.legacyHourglass = false;
+        b.legacyUnitSelf = false;
         this.tick++;
         for (const e of b.events) if (e.type === 'death') this.deaths.push(e);
         b.events.length = 0;
@@ -187,6 +192,6 @@
       for (const u of this.b.units) h = FT.hash(h, u.id, Math.round(u.x * 16), Math.round(u.y * 16), Math.round(u.hp * 16));
       return h;
     }
-    toSave() { return { armed: !!this.b.def.armed, skillFrom: this.skillFrom, silkFrom: this.silkFrom, hourglassFrom: this.hourglassFrom, pincerFrom: this.pincerFrom, ballista: this.ballista, tick: this.tick, log: this.log, sum: this.digest(), target: this.b.orderTarget }; }
+    toSave() { return { armed: !!this.b.def.armed, skillFrom: this.skillFrom, silkFrom: this.silkFrom, hourglassFrom: this.hourglassFrom, unitSelfFrom: this.unitSelfFrom, pincerFrom: this.pincerFrom, ballista: this.ballista, tick: this.tick, log: this.log, sum: this.digest(), target: this.b.orderTarget }; }
   };
 })();

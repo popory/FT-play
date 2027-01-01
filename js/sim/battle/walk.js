@@ -43,7 +43,7 @@
     }
 
     guide(u, dt) {
-      if (Combat.worthSkill(this, u)) Combat.useSkill(this, u);
+      if (Combat.worthSkill(this, u) || Combat.worthUnitSkill(this, u)) Combat.useSkill(this, u);
       const walking = !!this.walk && this.walkOn(u, this.walk, dt), foe = this.walk && this.walk.foe;
       if (!walking && !u.swing && !u.type.support) {
         const t = foe || u.nearD < C.fatigue.safeDist && u.near && !u.near.dead && !u.near.hidden && u.near;

@@ -51,7 +51,7 @@ FT.RELICS = {
     hits: 3, needs: 'archer'
   },
   frost: {
-    name: '서리 화살', style: '원거리', desc: '화살에 맞은 적은 2초 동안 이동과 공격이 40% 느려집니다.',
+    name: '서리 화살', style: '원거리', desc: '화살에 맞은 적은 2초간 이동과 공격이 40% 느려집니다. 둔화가 2초 넘게 남았다면 그 시간을 유지합니다.',
     time: 2, slow: 0.4, needs: 'archer'
   },
   wolf: {

@@ -40,11 +40,12 @@
     linear-gradient(to right, transparent calc(100% - 1px), #966e45 0) 0 0 / calc(100% / var(--cells)) 100%,
     linear-gradient(to right, #379484 var(--filled), #d6bd94 0);
 }
-/* 기록이 길어져도 원정 종료 버튼은 항상 창 안에 둔다. */
+/* 기록이 길어지거나 전적을 펼쳐도 전투 결과와 원정 종료의 버튼은 항상 창 안에 둔다. */
 @media (min-width: 971px) and (min-height: 701px) {
-  #over > .sheet { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
-  #over .sheet-body { display: block; overflow: auto; scrollbar-width: thin; padding-inline: 6px; margin-inline: -6px; }
-  #over .sheet-actions { flex: none; padding-top: 10px; }
+  :is(#result, #over) > .sheet { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
+  :is(#result, #over) .sheet-body { display: block; overflow: auto; scrollbar-width: thin; padding-inline: 6px; margin-inline: -6px; }
+  :is(#result, #over) .sheet-actions { flex: none; padding-top: 10px; }
+  #result-note { margin-bottom: 0; }
   #over-unlocks { margin-bottom: 0; }
   #over-unlocks:has(.unlock-goal) { grid-template-columns: auto 1fr; align-items: center; gap: 12px; }
   #over-unlocks:has(.unlock-goal) h2, #over-unlocks .unlock-goal { grid-column: auto; margin: 0; }

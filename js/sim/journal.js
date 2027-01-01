@@ -18,6 +18,9 @@
       this.skillFrom = saved ? saved.skillFrom ?? saved.tick : 0;
       // 멈춘 동안 같은 틱에 명령을 더 내릴 수 있어 협공은 틱 대신 입력 배열의 위치로 구분한다.
       this.pincerFrom = saved ? saved.pincerFrom ?? saved.log.length : 0;
+      // 쇠뇌가 없던 보스전은 끝날 때까지 당시의 거점으로 진행한다. 다시 저장해도 이 선택을 유지한다.
+      this.ballista = !saved || saved.ballista === true;
+      if (!this.ballista && b.def.mapKind === 'arena') b.points = b.points.filter(p => p.load === undefined);
       this.at = 0;
       this.move = moveCode(b.input);
       this.deaths = [];                        // 되살리는 동안 쓰러진 병사. 바닥에 다시 눕히는 데 쓴다
@@ -31,6 +34,7 @@
       if (!natural(tick) || !natural(sum) || !natural(target) || target > 2) return false;
       if (!Array.isArray(log) || log.length % 3) return false;
       if (saved.pincerFrom != null && (!natural(saved.pincerFrom) || saved.pincerFrom % 3 || saved.pincerFrom > log.length)) return false;
+      if (saved.ballista != null && typeof saved.ballista !== 'boolean') return false;
       const limits = {
         [CANCEL_ACTIONS]: 0, [JOB]: 0, [SPECIAL]: 0,
         [MOVE]: 17, [SKILL]: 0, [ORDER]: ORDERS.length * 3 - 1, [ROTATE]: 0,
@@ -173,6 +177,6 @@
       for (const u of this.b.units) h = FT.hash(h, u.id, Math.round(u.x * 16), Math.round(u.y * 16), Math.round(u.hp * 16));
       return h;
     }
-    toSave() { return { armed: !!this.b.def.armed, skillFrom: this.skillFrom, pincerFrom: this.pincerFrom, tick: this.tick, log: this.log, sum: this.digest(), target: this.b.orderTarget }; }
+    toSave() { return { armed: !!this.b.def.armed, skillFrom: this.skillFrom, pincerFrom: this.pincerFrom, ballista: this.ballista, tick: this.tick, log: this.log, sum: this.digest(), target: this.b.orderTarget }; }
   };
 })();

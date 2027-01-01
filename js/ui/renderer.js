@@ -176,6 +176,7 @@
       this.drawCover(ctx, alpha);
       this.drawField(ctx);
       this.drawCurrent(ctx);
+      this.drawBallistas(ctx);
       this.drawBeacons(ctx);
       this.drawCorpses(ctx, dt);
       this.drawHoldSpots(ctx);
@@ -211,6 +212,7 @@
       if (b.def.mapKind === 'canyon' || b.def.mapKind === 'forest') this.drawPointLabels(ctx);
       this.drawArrowTrails(ctx, alpha);
       this.drawProjectiles(ctx, alpha);
+      this.drawBolts(ctx);
       this.drawBirds(ctx, alpha);
       this.drawFuses(ctx, alpha);
       this.drawFog(ctx, dt);

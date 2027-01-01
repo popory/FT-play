@@ -14,6 +14,7 @@
         }
       }
       if (kind === 'forest') FT.Snares.setup(b);
+      if (kind === 'arena') FT.Ballista.setup(b);
       if (kind !== 'river' && kind !== 'hills') return;
       const river = kind === 'river', tiles = [];
       for (let r = 0; r < m.rows; r++) for (let c = 0; c < m.cols; c++) {
@@ -61,17 +62,19 @@
           if (owner === 'ally') FT.Beacon.onCapture(b, p);
           if (owner === 'ally' && b.def.mapKind === 'hills') FT.Downhill.tell(b);
           if (owner === 'ally' && b.def.mapKind === 'river') FT.River.tell(b);
+          if (owner === 'ally' && p.load !== undefined) FT.Ballista.tell(b);
           if (b.def.mapKind === 'canyon' && !b.cliffTold && Field.holdsCliff(b)) {
             b.cliffTold = true;
             b.emit({ type: 'notice', text: '벼랑목을 더 많이 차지한 동안 낙석이 적 무리에 떨어집니다', within: FT.CONFIG.notice.news });
           }
         }
-        // 벼랑목은 낙석이 떨어질 곳만 바꾸고 사냥터는 덫만 깐다. 곁에 선 병사가 강해지지는 않는다.
-        if (owner && b.def.mapKind !== 'canyon' && b.def.mapKind !== 'forest') for (const u of b.units) {
+        // 벼랑목은 낙석이 떨어질 곳만 바꾸고 사냥터는 덫만 깔며 쇠뇌는 보스만 쏜다. 곁에 선 병사가 강해지지는 않는다.
+        if (owner && b.def.mapKind !== 'canyon' && b.def.mapKind !== 'forest' && p.load === undefined) for (const u of b.units) {
           if (u.team === owner && FT.dist(u, p) < p.radius + 46) u.outpost = true;
         }
       }
       FT.Snares.update(b);
+      FT.Ballista.update(b, dt);
     },
     // 우리가 벼랑목을 적보다 많이 차지했는가
     holdsCliff: b => b.points.reduce((n, p) => n + (p.owner === 'ally' ? 1 : p.owner === 'enemy' ? -1 : 0), 0) > 0,

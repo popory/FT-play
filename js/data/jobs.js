@@ -14,7 +14,7 @@ FT.JOBS = {
   dancer: { name: '무희', skill: '비단 걸음', desc: '이동한 자취에 띠를 남겨 통과하는 적의 발을 늦춘다.', needs: { geo: 5, dragon: 5 }, cd: 10, duration: 5, radius: 22, slow: 2, spacing: 12 },
   black: { name: '흑마도사', skill: '숯불 고리', desc: '원 둘레에 불씨를 놓고 가장자리를 지나는 적을 태운다.', needs: { chemist: 2 }, cd: 12, duration: 5, radius: 77, width: 19, power: 0.7, interval: 0.65 },
   white: { name: '백마도사', skill: '이어 닿는 빛', desc: '부상병을 회복하고 남은 치유량을 바로 옆 병사에게 보낸다.', needs: { chemist: 2 }, cd: 14, heal: 55, radius: 110 },
-  time: { name: '시마도사', skill: '모래시계', desc: '영역 안에서 날아오는 적 투사체를 늦춘다.', needs: { black: 3 }, cd: 12, duration: 6, radius: 145, speed: 0.2 },
+  time: { name: '시마도사', skill: '모래시계', desc: '6초간 적 화살을 느리게 하고, 끝날 때 원 안에 남은 화살을 쏜 적에게 돌려보낸다.', needs: { black: 3 }, cd: 12, duration: 6, radius: 145, speed: 0.06, legacySpeed: 0.2, power: 1, back: 420 },
   summon: { name: '소환사', skill: '돌다리의 수호수', desc: '돌짐승을 불러 전열의 빈틈을 잠시 막는다.', needs: { time: 3 }, cd: 22, duration: 14, armor: 14, hp: 145 },
   orator: { name: '화술사', skill: '거짓 전령', desc: '외곽의 적 일반병을 불러내 밀집한 대열을 가른다.', needs: { mystic: 3 }, cd: 8, range: 270, pull: 135, delay: 2 },
   mystic: { name: '음양사', skill: '뒤집힌 부적', desc: '표식이 붙은 적이 공격하면 주변 아군에게 보호막을 준다.', needs: { white: 3 }, cd: 11, range: 220, duration: 7, radius: 115, ward: 24, stay: 4 },

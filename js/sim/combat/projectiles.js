@@ -44,7 +44,7 @@
         b.emit({ type: 'jobArt', id: 'knight', x: p.x, y: p.y, angle: Math.atan2(-p.vy, -p.vx) });
         p.left = 0; continue;
       }
-      const step = f?.id === 'time' && FT.dist(p, f.center) <= FT.JOBS.time.radius ? dt * FT.JOBS.time.speed : dt;
+      const step = f?.id === 'time' && FT.dist(p, f.center) <= FT.JOBS.time.radius ? dt * (f.legacyHourglass ? FT.JOBS.time.legacySpeed : FT.JOBS.time.speed) : dt;
       p.x += p.vx * step; p.y += p.vy * step;
       p.left -= Math.hypot(p.vx, p.vy) * step;
       let hit = null, best = Infinity;

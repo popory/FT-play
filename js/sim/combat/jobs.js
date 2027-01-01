@@ -18,6 +18,20 @@
   const art = (b, id, p, more) => b.emit({ type: 'jobArt', id, ...pos(p), ...more });
   const burst = (b, p, radius) => b.emit({ type: 'blast', ...pos(p), radius, jobArt: true });
 
+  // 모래시계가 다하면 안에 남아 있던 적의 투사체가 쏜 적에게 되돌아간다. 쏜 적이 쓰러졌거나 보이지 않으면 온 길로 돌아간다.
+  function turnBack(b, p, j) {
+    const shots = b.projectiles.filter(s => s.team === 'enemy' && s.left > 0 && d(s, p) <= j.radius);
+    for (const s of shots) {
+      const foe = s.owner, seen = foe && !foe.dead && !foe.hidden, speed = Math.hypot(s.vx, s.vy);
+      const angle = seen ? Math.atan2(foe.y - s.y, foe.x - s.x) : Math.atan2(-s.vy, -s.vx);
+      Object.assign(s, { team: 'ally', owner: b.hero, angle, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        atk: b.hero.type.atk * j.power, left: j.back, seen: [], hits: 1 });
+    }
+    if (!shots.length) return;
+    art(b, 'time', p, { points: shots.map(pos) });
+    b.emit({ type: 'shoot', ...pos(p), mine: true });
+  }
+
   // 실패할 때만 안내 문구를 돌려준다. 이때 재사용 시간을 쓰지 않는다.
   const casts = {
     squire(b, h, j, [e]) {
@@ -95,7 +109,7 @@
       if (link) C.heal(b, other, left, h);
       art(b, 'white', first, { to: link && pos(other) });
     },
-    time() {},
+    time(b, h, j, list, f) { if (b.legacyHourglass) f.legacyHourglass = true; },
     summon(b, h, j) {
       const at = b.besideMe(0, FT.UNIT_TYPES.heavy.radius);
       const pet = b.makeUnit({ type: 'heavy', name: '돌짐승', at: [at.x / b.map.tile, at.y / b.map.tile] }, 'ally',
@@ -185,7 +199,7 @@
           for (const e of foes(this)) if (d(e, p) <= j.radius) hit(this, e, j);
           art(this, 'dragon', p);
           burst(this, p, j.radius);
-        }
+        } else if (f.id === 'time' && !f.legacyHourglass) turnBack(this, p, j);
         return;
       }
       if (f.id === 'archer') {

@@ -217,6 +217,13 @@
           ring(g, a.x, a.y, 19, gold); star(g, a.x - 15, a.y - 25 * q, mint, 7);
         }
         break;
+      case 'time': // 붙들린 화살마다 시곗바늘이 거꾸로 돈다
+        ring(g, x, y, FT.JOBS.time.radius * (1 - q), '#dfc4ff', 3);
+        for (const a of f.points) {
+          ring(g, a.x, a.y - 8, 11, '#ae93ff', 2, -PI / 2 - tau * q, -PI / 2);
+          star(g, a.x, a.y - 8, '#dabfff', 3 + 4 * h);
+        }
+        break;
       case 'summon':
         for (let i = 0; i < 9; i++) {
           const a = i * tau / 9, r = 38 - q * 25;

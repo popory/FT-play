@@ -2,6 +2,8 @@
 (async function () {
   const G = FT.Game;
   const title = document.getElementById('title');
+  // 필수 스크립트를 끝내 못 받으면 초기화와 저장을 시작하지 않고 새로고침 안내를 유지한다.
+  if (title.hasAttribute('data-failed')) return;
   const loading = document.getElementById('title-loading');
   const showLoading = part => {
     const percent = Math.floor(part * 100);

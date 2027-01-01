@@ -4,6 +4,45 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>하르벤의 종</title>
+  <script>
+    // 스크립트나 스타일 하나를 잠깐 받지 못해도 게임이 열리게 다시 받는다. 이 코드까지 못 받는 일이 없도록 파일로 나누지 않는다.
+    (function () {
+      const tries = 2, web = location.protocol !== 'file:';
+      addEventListener('error', e => {
+        const el = e.target;
+        // 본문을 읽는 중에 만난 일반 스크립트만 그 자리에 다시 넣는다. 뒤늦은 오류로 열린 화면을 덮지 않는다.
+        const script = el.tagName === 'SCRIPT' && !el.async && !el.defer && el.parentNode === document.body && document.readyState === 'loading';
+        if (!script && !(el.tagName === 'LINK' && el.rel === 'stylesheet')) return;
+        // 게임에 적힌 상대 경로와 다시 받기 횟수만 허용한다.
+        const file = /^((?:[\w-]+\/)+[\w-]+\.(?:js|css))(?:\?retry=([12]))?$/.exec(el.getAttribute(script ? 'src' : 'href') || '');
+        if (!file) return;
+        const path = file[1], next = Number(file[2] || 0) + 1;
+        if (web && next <= tries) {
+          const again = path + '?retry=' + next;
+          // 스크립트는 순서대로 실행되어야 하므로 실패한 바로 그 자리에 다시 넣는다.
+          if (script) document.write("<script src='" + again + "'><\/script>");
+          else setTimeout(() => { el.href = again; }, next * 350);
+        } else if (script) fail(path);
+      }, true);
+
+      // 하나라도 빠지면 눌러도 반응하지 않는 메뉴가 남는다. 메뉴를 잠근 채 새로고침만 열어 둔다.
+      function fail(path) {
+        const title = document.getElementById('title');
+        if ('failed' in title.dataset) return;
+        title.dataset.failed = '';
+        for (const el of title.querySelectorAll('.title-menu > *, nav')) el.inert = true;
+        addEventListener('DOMContentLoaded', () => {
+          const message = document.getElementById('title-error'), box = document.getElementById('title-retry'), retry = box.querySelector('button');
+          delete title.dataset.loading;
+          message.title = path;
+          message.textContent = web ? '게임 파일을 불러오지 못했습니다.' : '파일을 열 수 없습니다. ' + path;
+          box.inert = false;
+          retry.onclick = () => location.reload();
+          retry.focus({ preventScroll: true });
+        });
+      }
+    })();
+  </script>
   <link rel="preload" as="image" href="assets/characters/portraits.png">
   <!-- 이 셋을 다 받아야 타이틀을 누를 수 있으므로 먼저 받는다. 기다리는 동안은 #title-loading이 알린다. -->
   <link rel="preload" as="image" href="assets/backgrounds/grassland.png" fetchpriority="high">

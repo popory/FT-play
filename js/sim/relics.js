@@ -31,6 +31,7 @@
     // 매 틱: 위치와 명령에 따라 달라지는 배율을 다시 계산한다.
     refresh(b) {
       const hero = b.hero;
+      FT.Oath?.update(b);
       b.alone = b.has('wolf') && !hero.dead && !alliesNear(b, hero, R.wolf.radius).length;
       for (const u of b.allies) {
         if (u.dead) continue;

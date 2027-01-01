@@ -106,6 +106,7 @@
       this.drawRoused(ctx, u, x, top);
       this.drawMarked(ctx, u, x, top);
       this.drawBaited(ctx, u, x, top);
+      this.drawOath(ctx, u, x, top);
       this.drawSack(ctx, u, x, top);
       if (veteran) {
         ctx.save();

@@ -79,6 +79,11 @@
       if (!r.fx.some(f => f.linger && FT.dist(f, e.unit) < 90)) r.addFx('num', 0.9, { x: e.unit.x, y: e.unit.y - 40, text: `+${e.time}초`, color: '#fff3c4', linger: true });
     },
     mirage(r, e) { r.addFx('wave', 0.45, { x: e.x, y: e.y, r: e.radius, color: '#c9a4ff' }); },
+    oath(r, e) {
+      r.addFx('oath', 0.7, e);
+      r.addFx('num', 1, { x: e.from.x, y: e.from.y - 34, text: `-${e.lost}`, color: '#ffc58a' });
+      r.addFx('num', 1.1, { x: e.unit.x, y: e.unit.y - 40, text: `+${e.gained}`, color: '#9dff8a' });
+    },
 
     // ── 제 방법으로 싸우는 병과. 그림은 renderer/tactics.js에 있다 ──
     falcon(r, e) { for (let i = 0; i < 3; i++) r.spark(e.x, e.y - 20, i % 2 ? '#f3e6c8' : '#b98a55'); }, // 깃털

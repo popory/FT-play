@@ -119,12 +119,13 @@
     // 큰 기술을 멈출 수 없는 보스와, 수풀에 숨어 아직 보이지 않는 적은 빼고 기절시킨다.
     onDodge(b, u) {
       if (!b.has('cloak')) return;
+      const { radius, stun } = b.legacyCloak ? R.cloak.legacy : R.cloak;
       for (const e of b.units) {
-        if (e.team === u.team || e.dead || e.hidden || e.type.boss || FT.dist(e, u) > R.cloak.radius + e.r) continue;
-        e.stun = Math.max(e.stun, R.cloak.stun);
+        if (e.team === u.team || e.dead || e.hidden || e.type.boss || FT.dist(e, u) > radius + e.r) continue;
+        e.stun = Math.max(e.stun, stun);
         e.swing = null;
       }
-      b.emit({ type: 'mirage', x: u.x, y: u.y, radius: R.cloak.radius });
+      b.emit({ type: 'mirage', x: u.x, y: u.y, radius });
     },
 
     // 같은 명령을 다시 내려서는 효과가 새로 생기지 않는다.

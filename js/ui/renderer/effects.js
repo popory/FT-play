@@ -290,11 +290,44 @@
   const supportWave = f => f.color === herbs || f.color === song;
   // 큰 기술이 병사와 보스의 위험 경계를 덮지 않도록 먼저 그린다.
   const technique = f => f.kind === 'special' || f.kind === 'unitSkill' || f.kind === 'jobSkill';
-  const groundKinds = new Set(['unitSkill', 'jobSkill', 'special', 'flare', 'dust', 'blast', 'meteor', 'rain', 'radiance', 'cuts', 'streak', 'scrape']);
+  const groundKinds = new Set(['unitSkill', 'jobSkill', 'special', 'flare', 'mirage', 'dust', 'blast', 'meteor', 'rain', 'radiance', 'cuts', 'streak', 'scrape']);
   const groundSprite = f => groundKinds.has(f.kind) || (f.kind === 'wave' && (f.order || f.ground));
   const groundEffect = f => groundSprite(f) || (f.kind === 'wave' &&
     (f.color === dodgeBlue || f.color === wardBlue || supportWave(f)));
   const ranges = new Map();
+
+  // 신기루는 회피한 자리에서 즉시 적을 멈춘다. 실제 반경에 끊어진 호와 망토 문양의 별을 한 번만 찍어 둔다.
+  function mirageRing(r) {
+    const half = Math.ceil(r) + 10, img = FT.Sprites.canvas(half * 2 + 1, half * 2 + 1);
+    const g = img.getContext('2d');
+    g.translate(half, half);
+    const step = Math.PI / 4, dots = Math.ceil(r * step);
+    for (let i = 0; i < 8; i++) {
+      const a = i * step;
+      for (let j = 10; j < dots - 9; j++) {
+        const t = a + j / dots * step, x = Math.cos(t), y = Math.sin(t);
+        const dx = Math.round(x * r), dy = Math.round(y * r);
+        g.fillStyle = '#594872';
+        g.fillRect(dx - 1, dy, 3, 2);
+        g.fillStyle = j < dots / 3 ? '#f2e1ff' : '#c6a9ec';
+        g.fillRect(dx - 1, dy - 1, 3, 2);
+        // 양쪽 끝이 가늘어지는 안쪽 초승달.
+        const bend = Math.sin(j / dots * Math.PI);
+        if (bend < 0.54) continue;
+        g.fillStyle = '#ac90d9';
+        g.fillRect(Math.round(x * (r - 6 * bend)), Math.round(y * (r - 6 * bend)), 2, 2);
+      }
+      const x = Math.round(r * Math.cos(a)), y = Math.round(r * Math.sin(a));
+      for (let k = -8; k <= 8; k++) {
+        const w = [6, 4, 2, 2, 1, 1, 0, 0, 0][Math.abs(k)];
+        g.fillStyle = '#655183';
+        g.fillRect(x - w - 1, y + k, w * 2 + 3, 2);
+        g.fillStyle = Math.abs(k) < 3 ? '#fff1d0' : '#ebd5ff';
+        g.fillRect(x - w, y + k, w * 2 + 1, 1);
+      }
+    }
+    return img;
+  }
 
   function supportRing(f) {
     const size = Math.ceil(f.r) + 5, img = FT.Sprites.canvas(2 * size + 1, 2 * size + 1);
@@ -505,6 +538,23 @@
         ctx.restore();
       }
       ctx.restore();
+    },
+    mirage(ctx, f, p) {
+      const key = 'mirage/' + f.r;
+      if (!ranges.has(key)) ranges.set(key, mirageRing(f.r));
+      const img = ranges.get(key), half = (img.width - 1) / 2;
+      const x = Math.round(f.x), y = Math.round(f.y);
+      ctx.drawImage(img, x - half, y - half);
+      if (f.still) return;
+      // 잔광만 별에서 다음 별로 흐른다. 경계와 중심은 움직이지 않는다.
+      for (let i = 0; i < 8; i++) {
+        const a = (i + p) * Math.PI / 4;
+        for (let n = 0; n < 3; n++) {
+          const t = a - n * 0.045, size = 4 - n;
+          ctx.fillStyle = n ? '#ecd8ff' : '#fff7dc';
+          ctx.fillRect(x + Math.round(f.r * Math.cos(t) - size / 2), y + Math.round(f.r * Math.sin(t) - size / 2), size, size);
+        }
+      }
     },
     wave(ctx, f, p) {
       const r = f.r * (0.1 + p * 0.9);
@@ -830,7 +880,7 @@
       for (const f of this.fx) {
         if (!groundEffect(f)) continue;
         if (technique(f) && this.calm) continue;
-        const p = (f.t + (f.kind === 'flare' || technique(f) ? this.flareDt : dt)) / f.dur;
+        const p = (f.t + (f.kind === 'flare' || f.kind === 'mirage' || technique(f) ? this.flareDt : dt)) / f.dur;
         if (p >= 1) continue;
         // 기술 본체와 지면 효과는 뒤에, 튀는 불씨와 피해 숫자는 앞에 남긴다.
         if (groundSprite(f)) {
@@ -868,7 +918,7 @@
       for (const f of this.fx) {
         // 빠른 전투에서도 지시 표시는 읽을 수 있도록 실제 경과 시간을 쓴다. 정지 중에는 유지한다.
         if (f.kind === 'bossLight' || f.kind === 'jobArt') { f.t += this.flareDt; continue; }
-        if (f.kind === 'flare' || f.kind === 'riposte' || technique(f)) f.t += this.flareDt;
+        if (f.kind === 'flare' || f.kind === 'mirage' || f.kind === 'riposte' || technique(f)) f.t += this.flareDt;
         else f.t += f.kind === 'mark' && dt > 0 ? Math.min(dt, this.commandDt) : dt;
         if (groundEffect(f) || f.kind === 'mark') continue;
         const p = Math.min(1, f.t / f.dur);

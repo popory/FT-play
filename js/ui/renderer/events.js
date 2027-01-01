@@ -78,7 +78,9 @@
     linger(r, e) { // 여럿이 한꺼번에 늘어나면 글자가 겹치므로, 가까이에 이미 떠 있으면 줄인다
       if (!r.fx.some(f => f.linger && FT.dist(f, e.unit) < 90)) r.addFx('num', 0.9, { x: e.unit.x, y: e.unit.y - 40, text: `+${e.time}초`, color: '#fff3c4', linger: true });
     },
-    mirage(r, e) { r.addFx('wave', 0.45, { x: e.x, y: e.y, r: e.radius, color: '#c9a4ff' }); },
+    mirage(r, e) {
+      r.addFx('mirage', FT.RELICS.cloak.flash, { x: e.x, y: e.y, r: e.radius, still: r.calm || !!r.eye });
+    },
     oath(r, e) {
       r.addFx('oath', 0.7, e);
       r.addFx('num', 1, { x: e.from.x, y: e.from.y - 34, text: `-${e.lost}`, color: '#ffc58a' });

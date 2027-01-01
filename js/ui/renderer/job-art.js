@@ -33,15 +33,32 @@
     dot(g, x + 3, y - 5, c, 2, 10); dot(g, x + 5, y - 10, c, 6, 3);
   }
 
+  // 자취는 뒤에만 늘어난다. 새 지점이 생길 때만 띠의 면과 바깥쪽 점을 다시 계산한다.
+  const silkShapes = new WeakMap();
+  function silkShape(trail, radius) {
+    const cached = silkShapes.get(trail);
+    if (cached && cached.length === trail.length && cached.radius === radius) return cached;
+    const path = new Path2D(), dots = [], inner = (radius - 1) ** 2;
+    for (const a of trail) {
+      path.moveTo(a.x + radius, a.y);
+      path.arc(a.x, a.y, radius, 0, tau);
+      for (let i = 0; i < 16; i++) {
+        const x = a.x + cos(i * tau / 16) * radius, y = a.y + sin(i * tau / 16) * radius;
+        if (!trail.some(b => (b.x - x) ** 2 + (b.y - y) ** 2 < inner)) dots.push({ x, y });
+      }
+    }
+    const shape = { path, dots, radius, length: trail.length };
+    silkShapes.set(trail, shape);
+    return shape;
+  }
+
   function field(g, f, t, now, shots, look) {
     const j = FT.JOBS[f.id], { x, y } = f.center, r = j.radius;
     if (f.id === 'mystic' && f.center.hidden) return;
     if (f.id === 'dancer') {
-      const path = new Path2D();
-      for (const a of f.trail) {
-        path.moveTo(a.x + r, a.y); path.arc(a.x, a.y, r, 0, tau);
-      }
+      const { path, dots } = silkShape(f.trail, f.silkRadius ?? r);
       g.fillStyle = '#ff9fc24a'; g.fill(path);
+      for (const point of dots) dot(g, point.x, point.y, '#ffccdf');
       const head = f.trail[0];
       star(g, head.x, head.y, '#ff99c7', 7);
       for (let i = 1; i < f.trail.length; i++) {

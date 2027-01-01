@@ -11,7 +11,8 @@ FT.JOBS = {
   ninja: { name: '닌자', skill: '바꿔치기', desc: '구른 뒤 4초 안에 사용하면 출발점에 잔상을 남긴다. 4초 안에 다시 눌러 돌아간다.', needs: { geo: 2, archer: 4, thief: 5 }, cd: 8, duration: 4 },
   dragon: { name: '용기사', skill: '낙하창', desc: '뛰어오른 뒤 가까운 적이 있던 자리 주변을 창으로 내리찍는다.', needs: { thief: 4 }, cd: 11, range: 210, radius: 65, duration: 0.45, power: 2.2 },
   samurai: { name: '사무라이', skill: '칼집의 숨', desc: '칼을 거둔 동안 맞을 공격을 한 번 받아넘기고 정면을 벤다.', needs: { dragon: 2, knight: 4, monk: 5 }, cd: 10, duration: 3, radius: 105, power: 2.6 },
-  dancer: { name: '무희', skill: '비단 걸음', desc: '이동한 자취에 띠를 남겨 통과하는 적의 발을 늦춘다.', needs: { geo: 5, dragon: 5 }, cd: 10, duration: 5, radius: 22, slow: 2, spacing: 12 },
+  // 근접한 창병의 사거리(42px)까지 닿게 한다. 이전 기록의 자취에는 시전 당시 반경을 쓴다.
+  dancer: { name: '무희', skill: '비단 걸음', desc: '이동한 자취에 넓은 띠를 남겨 그 안에 든 적의 발과 공격을 늦춘다.', needs: { geo: 5, dragon: 5 }, cd: 10, duration: 5, radius: 44, legacyRadius: 22, slow: 2, spacing: 12 },
   black: { name: '흑마도사', skill: '숯불 고리', desc: '원 둘레에 불씨를 놓고 가장자리를 지나는 적을 태운다.', needs: { chemist: 2 }, cd: 12, duration: 5, radius: 77, width: 19, power: 0.7, interval: 0.65 },
   white: { name: '백마도사', skill: '이어 닿는 빛', desc: '부상병을 회복하고 남은 치유량을 바로 옆 병사에게 보낸다.', needs: { chemist: 2 }, cd: 14, heal: 55, radius: 110 },
   time: { name: '시마도사', skill: '모래시계', desc: '6초간 적 화살을 느리게 하고, 끝날 때 원 안에 남은 화살을 쏜 적에게 돌려보낸다.', needs: { black: 3 }, cd: 12, duration: 6, radius: 145, speed: 0.06, legacySpeed: 0.2, power: 1, back: 420 },

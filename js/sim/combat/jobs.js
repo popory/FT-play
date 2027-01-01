@@ -97,7 +97,10 @@
       h.swing = null;
     },
     samurai(b, h, j, list, f) { f.center = h; },
-    dancer(b, h, j, list, f) { f.trail = [pos(h)]; },
+    dancer(b, h, j, list, f) {
+      f.trail = [pos(h)];
+      f.silkRadius = b.legacySilk ? j.legacyRadius : j.radius;
+    },
     black(b, h, j, list, f) { f.next = b.time; },
     white(b, h, j) {
       const wounded = b.livingAllies().filter(a => a.hp < a.type.hp).sort((a, c) => a.hp / a.type.hp - c.hp / c.type.hp);
@@ -213,7 +216,7 @@
         }
       } else if (f.id === 'dancer') {
         if (d(h, f.trail.at(-1)) > j.spacing) f.trail.push(pos(h));
-        for (const e of foes(this)) if (f.trail.some(t => d(t, e) < j.radius)) e.chill = Math.max(e.chill, j.slow);
+        for (const e of foes(this)) if (f.trail.some(t => d(t, e) < f.silkRadius)) e.chill = Math.max(e.chill, j.slow);
       } else if (f.id === 'black' && this.time >= f.next) {
         f.next += j.interval;
         for (const e of foes(this)) if (Math.abs(d(e, p) - j.radius) <= j.width) hit(this, e, j);

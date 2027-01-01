@@ -349,6 +349,7 @@
 
     drawHoldSpots(ctx) {
       if (this.b.orders[1].name !== 'hold' && this.b.orders[2].name !== 'hold') return;
+      this.drawPincer(ctx);
       ctx.save();
       for (const s of [1, 2]) {
         const o = this.b.orders[s];

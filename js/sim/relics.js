@@ -136,7 +136,7 @@
         order.haste = R.horn.speed;
         order.hasteUntil = b.time + R.horn.time;
         for (const u of members) u.opening = true;
-        b.emit({ type: 'shout', unit: members[0] || b.hero, text: '돌격이다!' });
+        b.emit({ type: 'shout', unit: members[0] || b.hero, text: '돌격이다!', chargeHorn: true });
       }
     },
 

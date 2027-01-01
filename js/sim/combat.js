@@ -53,6 +53,7 @@
       return false;
     }
     FT.Bait.strike(b, attacker, target); // 유인에 걸린 적은 여기서 기절해 방어력을 잃는다
+    if (melee) FT.Pincer.strike(b, attacker, target, fromX, fromY); // 협공당한 적도 같다
     atk *= attacker.boost.attack;
     if (attacker.hidden || b.time < attacker.ambushUntil) {
       atk *= 1.3;

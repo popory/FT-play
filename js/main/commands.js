@@ -37,6 +37,7 @@
   function orderName(name, squad) {
     const b = G.battle;
     if (name === 'charge' && b.allies.some(u => (!squad || u.squad === squad) && !u.dead && u.downhill && b.time <= u.downhill.until)) return '내리닫이 돌격';
+    if (name === 'charge' && squad && b.allies.some(u => u.squad === squad && FT.Pincer.ready(b, u)) && FT.Pincer.held(b, squad).length) return '협공 돌격';
     if (name === 'retreat' && b.orders[squad]?.luring) return '유인 후퇴';
     return FT.ORDERS[name].name;
   }

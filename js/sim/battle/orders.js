@@ -29,6 +29,7 @@
         order.rushUntil = this.time + 3;
         this.marchReady[squad] = this.time + 12;
         FT.Downhill.start(this, members);
+        FT.Pincer.start(this, members);
       }
       if (name === 'retreat' && changed && this.time >= order.coverReady) {
         order.coverUntil = this.time + 3;
@@ -48,7 +49,7 @@
         u.thinkT = u.pathT = 0;
         u.path = null;
         if (changed) u.flanked = false;
-        if (name !== 'charge') u.downhill = null; // 돌격을 거두면 고지에서 달리던 힘도 사라진다
+        if (name !== 'charge') u.downhill = u.pincer = null; // 돌격을 거두면 고지에서 달리던 힘과 협공할 힘도 사라진다
         u.brashUntil = -1;
         if (name === 'retreat') u.fresh = false;
         else if (wasResting && u.spent && u.fatigue <= C.rally.returnBelow) { u.spent = false; u.fresh = true; }

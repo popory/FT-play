@@ -123,6 +123,7 @@
       this.updateAwareness(dt);
       FT.Field.update(this, dt);
       FT.Relics.refresh(this);
+      FT.Pincer.update(this);
       if (this.input.special) { this.input.special = false; this.castSpecial(); }
       if (this.followUp && this.followUp.at <= this.time) {
         const h = this.hero, target = Combat.findInFront(this, h, h.facing, 14);

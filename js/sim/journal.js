@@ -16,6 +16,8 @@
       this.saved = saved;
       // 예전 전투에서는 용병 E와 전직 효과가 없었다. 이어서 플레이한 틱부터만 새 규칙을 적용한다.
       this.skillFrom = saved ? saved.skillFrom ?? saved.tick : 0;
+      // 멈춘 동안 같은 틱에 명령을 더 내릴 수 있어 협공은 틱 대신 입력 배열의 위치로 구분한다.
+      this.pincerFrom = saved ? saved.pincerFrom ?? saved.log.length : 0;
       this.at = 0;
       this.move = moveCode(b.input);
       this.deaths = [];                        // 되살리는 동안 쓰러진 병사. 바닥에 다시 눕히는 데 쓴다
@@ -28,6 +30,7 @@
       if (saved.skillFrom != null && (!natural(saved.skillFrom) || saved.skillFrom > tick)) return false;
       if (!natural(tick) || !natural(sum) || !natural(target) || target > 2) return false;
       if (!Array.isArray(log) || log.length % 3) return false;
+      if (saved.pincerFrom != null && (!natural(saved.pincerFrom) || saved.pincerFrom % 3 || saved.pincerFrom > log.length)) return false;
       const limits = {
         [CANCEL_ACTIONS]: 0, [JOB]: 0, [SPECIAL]: 0,
         [MOVE]: 17, [SKILL]: 0, [ORDER]: ORDERS.length * 3 - 1, [ROTATE]: 0,
@@ -145,7 +148,12 @@
     replay(more = () => true) {
       const b = this.b, log = this.log, end = this.saved.tick;
       for (let n = 0; ; n++) {
-        while (this.at < log.length && log[this.at] <= this.tick) { this.apply(log[this.at + 1], log[this.at + 2]); this.at += 3; }
+        while (this.at < log.length && log[this.at] <= this.tick) {
+          b.legacyPincer = this.at < this.pincerFrom;
+          this.apply(log[this.at + 1], log[this.at + 2]);
+          b.legacyPincer = false;
+          this.at += 3;
+        }
         if (this.tick >= end || b.status !== 'playing') return true;
         if (n % 8 === 7 && !more()) return false;
         b.legacySkill = this.tick < this.skillFrom;
@@ -165,6 +173,6 @@
       for (const u of this.b.units) h = FT.hash(h, u.id, Math.round(u.x * 16), Math.round(u.y * 16), Math.round(u.hp * 16));
       return h;
     }
-    toSave() { return { armed: !!this.b.def.armed, skillFrom: this.skillFrom, tick: this.tick, log: this.log, sum: this.digest(), target: this.b.orderTarget }; }
+    toSave() { return { armed: !!this.b.def.armed, skillFrom: this.skillFrom, pincerFrom: this.pincerFrom, tick: this.tick, log: this.log, sum: this.digest(), target: this.b.orderTarget }; }
   };
 })();

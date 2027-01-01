@@ -72,7 +72,7 @@
     const order = b.orders[u.squad];
     const hp = u.hp / u.type.hp;
     if (u.fleeing) { if (hp >= pers.returnAt) u.fleeing = false; }
-    else if (hp <= pers.retreatAt) { u.fleeing = true; b.emit({ type: 'shout', unit: u, text: '물러난다!' }); }
+    else if (hp <= pers.retreatAt) { u.fleeing = true; u.pincer = null; b.emit({ type: 'shout', unit: u, text: '물러난다!' }); }
 
     if (u.type.skill && u.skillCd <= 0 && (Combat.skillRange(b, u) ? Combat.worthSkill(b, u) : u.surrounded)) Combat.useSkill(b, u);
 

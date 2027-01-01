@@ -183,7 +183,11 @@
     },
 
     // ── 부대 ──
-    shout(r, e) { r.shout(e.unit, e.text, 1.3, { avoidLead: e.avoidLead }); },
+    shout(r, e) {
+      // 돌격 직후 같은 자리에 협공이 뜨면 나팔 구호만 거둔다.
+      if (e.pincer) r.fx = r.fx.filter(f => !f.chargeHorn || Math.abs(f.unit.x - e.unit.x) > 60 || Math.abs(f.unit.y - e.unit.y) > 22);
+      r.shout(e.unit, e.text, 1.3, { avoidLead: e.avoidLead, chargeHorn: e.chargeHorn });
+    },
     order(r, e) { r.showOrder(e.target ? [e.target] : [1, 2], e.name); },
     rotate(r, e) {
       r.showOrder([e.out], 'retreat');

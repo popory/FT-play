@@ -21,6 +21,52 @@
     return list;
   }
 
+  // 화약통은 조작 대원이 범위 안에 있을 때만 짧은 불씨로 경계를 다시 잇는다.
+  // 폭발 반경에 맞춘 평시와 직전 그림을 한 번씩만 만든다.
+  const fuseRings = new Map();
+  function fuseRing(r, urgent) {
+    const key = r + ':' + urgent;
+    if (fuseRings.has(key)) return fuseRings.get(key);
+    const mid = r + 4, img = FT.Sprites.canvas(2 * mid + 1, 2 * mid + 1);
+    const g = img.getContext('2d');
+    const ink = '#602d3a', glow = urgent ? '#fff0ad' : '#ff9474';
+    // 어두운 외곽선을 먼저 찍고 그 위에 밝은 심지와 네 방향의 마름모를 놓는다.
+    for (const pad of [1, 0]) {
+      g.fillStyle = pad ? ink : glow;
+      for (let i = 0; i < 24; i++) {
+        const a = i * Math.PI / 12;
+        if (i % 6 === 0) {
+          const x = mid + Math.round(r * Math.cos(a)), y = mid + Math.round(r * Math.sin(a));
+          const size = (urgent ? 3 : 2) + pad;
+          for (let j = -size; j <= size; j++) {
+            const half = size - Math.abs(j);
+            g.fillRect(x - half, y + j, 2 * half + 1, 1);
+          }
+        } else {
+          for (let j = -5; j <= 5; j++) {
+            const t = a + j / r;
+            const x = Math.round(r * Math.cos(t)), y = Math.round(r * Math.sin(t));
+            g.fillRect(mid + x - 1 - pad, mid + y - 1 - pad, 2 + 2 * pad, 2 + 2 * pad);
+          }
+        }
+      }
+    }
+    fuseRings.set(key, img);
+    return img;
+  }
+
+  function drawFuseRing(ctx, keg, lead, urgent) {
+    const img = fuseRing(keg.r, urgent), mid = (img.width - 1) / 2;
+    ctx.save();
+    // 경계에 걸쳐도 내 얼굴을 가리지 않는다. 발밑은 피할 거리 판단에 필요하다.
+    const mask = new Path2D();
+    mask.rect(-mid, -mid, img.width, img.height);
+    mask.rect(lead.x - keg.x - 12, lead.y - keg.y - 35, 24, 25);
+    ctx.clip(mask, 'evenodd');
+    ctx.drawImage(img, -mid, -mid);
+    ctx.restore();
+  }
+
   // 바깥의 어두운 선은 밝은 길에서도 보인다. 범위와 판정은 안쪽 선의 중심에 맞춘다.
   function warningEdge(ctx) {
     ctx.fill();
@@ -380,13 +426,17 @@
       ctx.restore();
     }
 
-    // 보스 기술 예고. 안쪽이 다 차면 맞는다.
+    // 보스 기술과 자신에게 닿는 화약통의 예고.
     // 1차 예고의 좌표와 잘린 돌진 거리를 그대로 써서 병사들 위에 윤곽만 다시 찍는다.
     drawDangerRims(ctx) {
       if (!this.dangerRims || this.eye) return;
       ctx.save();
-      for (const { path, matrix, urgent } of this.dangerRims) {
+      for (const { path, matrix, urgent, keg } of this.dangerRims) {
         ctx.setTransform(matrix);
+        if (keg) {
+          drawFuseRing(ctx, keg, this.b.controlled, urgent);
+          continue;
+        }
         ctx.lineWidth = 3;
         ctx.strokeStyle = '#491a29ae';
         ctx.stroke(path);
@@ -450,7 +500,8 @@
           rim?.rect(0, -t.width / 2, t.len, t.width);
           lineWarning(ctx, 0, t.len, t.width / 2, false, p);
         }
-        if (rim) (this.dangerRims ??= []).push({ path: rim, matrix: ctx.getTransform(), urgent });
+        const keg = hit && move === 'keg' && t.kind === 'circle' ? t : null;
+        if (rim || keg) (this.dangerRims ??= []).push({ path: rim, matrix: ctx.getTransform(), urgent, keg });
         // 먼저 터져도 내 발밑에 닿지 않는 공격은 머리 위 경고를 재촉하지 않는다.
         if (hit && wait < this.leadWait) {
           this.leadWarning = 'boss';

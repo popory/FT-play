@@ -418,6 +418,37 @@
           if (spot) break;
         }
       }
+      // 문양과 이름이 병사를 가리면 가장자리를 따라 가까운 빈칸부터 찾는다.
+      if (cues && spot) {
+        const { footY, drawSize } = FT.Sprites;
+        const covered = (x, y, iconOnly = false) => b.units.some(u => {
+          if (u.dead || u.hidden || u === b.controlled) return false;
+          const size = u.type.scale || 1, dy = u.y - v.y - y;
+          const top = shift ? 20 : iconOnly ? 10 : 24;
+          const bottom = shift && !iconOnly ? 30 : Math.max(16, 25 * uy);
+          return Math.abs(u.x - v.x - x) < cues.r + 12 * size &&
+            dy > -top - (drawSize - footY) * size && dy < bottom + footY * size;
+        });
+        if (covered(spot.x, spot.y)) {
+          const vertical = Math.min(spot.x, w - spot.x) <= Math.min(spot.y, h - spot.y);
+          let spare;
+          const vacant = (x, y) => {
+            if (!fits(x, y)) return;
+            if (!covered(x, y)) return { x, y };
+            // 이름까지 놓을 곳이 없는 난전에서도 문양과 막대는 병사를 피한다.
+            if (!spare && !covered(x, y, true)) spare = { x, y };
+          };
+          let next;
+          for (const d of [15, 30, 48, 72, 96]) {
+            const x = vertical ? 0 : d, y = vertical ? d : 0;
+            next = vacant(spot.x + x, spot.y + y) || vacant(spot.x - x, spot.y - y);
+            if (next) break;
+          }
+          // 옆이 막혔으면 한 칸 안쪽까지 살피되 경고를 없애지는 않는다.
+          if (!next && spot.d >= cues.r * 2) next = vacant(spot.x - ux * cues.r * 2, spot.y - uy * cues.r * 2);
+          spot = next || spare || spot;
+        }
+      }
       return spot && { x: spot.x, y: spot.y, ux, uy, a, gap, shift };
     }
 

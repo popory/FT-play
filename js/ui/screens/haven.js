@@ -1,7 +1,7 @@
 // 원정의 단계와 저장 형식은 유지하고, 부대와 대화는 같은 야영지에 남긴다.
 (function () {
   const { $, Icons, campProfile } = FT.ScreenParts;
-  let members = [], speaker, turn = 0;
+  let members = [], speaker, turn = 0, briefing;
 
   function speak(run, m, index) {
     speaker = m;
@@ -10,7 +10,7 @@
     $('haven-portrait').innerHTML = Icons.portrait(m.type, run.outfit);
     $('haven-speaker').textContent = m.name;
     $('haven-role').textContent = m.squad + '군 · ' + role + ' Lv.' + level;
-    $('haven-speech').textContent = FT.campTalk(run, m, index);
+    $('haven-speech').textContent = FT.campTalk(run, m, index, briefing);
   }
 
   FT.extend(FT.Screens, {
@@ -85,7 +85,12 @@
       const role = FT.HEROES[run.heroId].name + ' · 직업 ' + FT.JOBS[run.jobs.id].name + ' · 길 ' + FT.PATHS[run.path].name;
       $('change-job').title = role;
       this.campCast($('camp-cast'), run, members);
-      const keep = members.includes(speaker);
+      // 출전할 전장이 달라지면 영웅에게 돌아간다. 같은 카드를 누르거나 편성을 고쳐도 대화가 이어진다.
+      const option = night ? null : run.option;
+      const changed = !!option && option !== briefing;
+      briefing = option;
+      if (changed && speaker) $('camp-cast').dispatchEvent(new Event('camp-clear'));
+      const keep = !changed && members.includes(speaker);
       speak(run, keep ? speaker : members.find(m => FT.isHero(m.type)) || members[0], keep ? turn : 0);
     }
   });

@@ -100,6 +100,95 @@
     assassin: '이번엔 종이 울려도 도망치지 않아.'
   };
 
+  // 출전 아침의 작전 대화. 영웅이 전직해도 본래 말투로 이야기한다.
+  const tactics = {
+    hero: {
+      river: '다리부터 차지하자. 거기선 덜 다친다.',
+      hills: '고지를 차지하고 거기서 돌격하자.',
+      forest: '사냥터를 잡자. 적이 덫에 걸리면 쳐라.',
+      canyon: '주황색 원이 보이면 비켜라. 낙석이다.',
+      bossVarg: '바위를 등져라. 바르그가 달려들면 비켜!',
+      bossGordan: '고르단이 도끼를 들면 원 밖으로 빠져라.',
+      ambush: '매복에 당했군. 다친 사람부터 뒤로!',
+      elite: '대장이 하나 더 있다. 호령부터 끊어라.',
+      rush: '다음 놈들이 바로 온다. 멀리 쫓지 마라.',
+      cutoff: '지원병은 못 온다. 대열을 지켜라.',
+      wind: '맞바람이다. 궁수도 좀 더 다가서라.',
+      heat: '이 더위엔 금방 지친다. 교대로 싸우자.',
+      fog: '안개가 짙군. 거점을 잡아 시야를 넓히자.',
+      wounds: '험한 길이다. 이겨도 상처는 그대로다.',
+      barren: '저 폐허에선 새 용병을 구할 수 없다.'
+    },
+    flame: {
+      river: '다리를 차지해요. 그 곁에선 덜 다쳐요.',
+      hills: '고지를 잡으면 불꽃도 더 세져요!',
+      forest: '사냥터를 차지하면 덫이 깔린대요.',
+      canyon: '저 주황색 원에서 나와요! 돌이 떨어져요.',
+      bossVarg: '바르그가 바위에 부딪힐 때를 노려요!',
+      bossGordan: '불비가 쏟아지기 전에 원 밖으로 피해요!',
+      ambush: '매복이었어요. 다들 어디 다친 데 없어요?',
+      elite: '대장 목소리가 하나 더 들려요!',
+      rush: '숨 돌릴 틈도 없이 다음 무리가 와요!',
+      cutoff: '신호를 보내도 지원병이 못 온대요.',
+      wind: '맞바람에 불꽃이 멀리 안 날아가요.',
+      heat: '저도 이런 더위엔 금세 지쳐요.',
+      fog: '안개가 짙어도 거점에선 멀리 보여요.',
+      wounds: '험로에선 이겨도 상처가 낫지 않아요.',
+      barren: '폐허까지 와 줄 용병은 없대요.'
+    },
+    ranger: {
+      river: '다리를 잡고 거기서 버텨. 덜 다칠 거야.',
+      hills: '고지를 잡자. 화살이 더 깊이 박힐 거야.',
+      forest: '수풀에 숨어. 첫 화살에 힘을 싣는 거야.',
+      canyon: '주황색 원 밖으로! 위에서 돌이 쏟아져.',
+      bossVarg: '바위를 등지고 기다려. 돌진하면 옆으로!',
+      bossGordan: '십자 공격은 붉은 선 사이로 피해.',
+      ambush: '매복에 당했어. 다친 사람부터 뒤로 빼.',
+      elite: '저기 대장이 하나 더 있어. 먼저 노리자.',
+      rush: '발자국이 끊이질 않아. 바로 또 올 거야.',
+      cutoff: '지원병이 올 길이 막혔어. 우리끼리 가자.',
+      wind: '맞바람이 세. 한 발짝 더 다가가야겠어.',
+      heat: '이 볕엔 금세 지쳐. 힘을 아껴 둬.',
+      fog: '안개 속에선 거점이 우리 눈이야.',
+      wounds: '길이 험해. 하룻밤 쉬어도 덜 풀릴 거야.',
+      barren: '저긴 빈집뿐이야. 용병은 못 구해.'
+    },
+    paladin: {
+      river: '다리를 확보하면 부상도 가벼워집니다.',
+      hills: '고지를 차지하면 일격에 힘이 실립니다.',
+      forest: '사냥터를 지키세요. 덫이 적을 묶어 줍니다.',
+      canyon: '주황색 원을 벗어나세요. 낙석입니다!',
+      bossVarg: '바르그가 바위에 부딪히면 그때 치세요.',
+      bossGordan: '도끼가 떨어지기 전에 원 밖으로 피하세요.',
+      ambush: '매복에 당했군요. 부상자는 제 곁으로!',
+      elite: '약탈대장이 하나 더 있습니다. 호령을 막죠.',
+      rush: '곧바로 다음 무리가 옵니다. 뭉쳐 계세요.',
+      cutoff: '지원병은 올 수 없습니다. 서로 지켜 줍시다.',
+      wind: '맞바람입니다. 궁수와 함께 전진하세요.',
+      heat: '더위에 지친 분은 뒤로 빠져 쉬세요.',
+      fog: '거점을 확보하면 안개 너머가 보입니다.',
+      wounds: '길이 험하니 쉬어도 피로가 덜 풀리겠군요.',
+      barren: '폐허에선 새 용병을 구할 수 없습니다.'
+    },
+    assassin: {
+      river: '다리를 빼앗아. 그래야 덜 아프지.',
+      hills: '고지를 잡으면 칼이 더 깊이 들어가.',
+      forest: '수풀에 몸을 숨겨. 첫 칼이 더 깊이 박혀.',
+      canyon: '주황색 원이 보이면 비켜. 돌 맞기 싫으면.',
+      bossVarg: '바르그는 바위에 맡겨. 부딪히면 내 차례야.',
+      bossGordan: '십자로 갈라져도 선 사이엔 틈이 있어.',
+      ambush: '우리가 매복에 당하다니. 다들 괜찮아?',
+      elite: '대장이 하나 더 있군. 입부터 막아야겠어.',
+      rush: '뒤가 바짝 붙었어. 하나씩 빨리 끝내자.',
+      cutoff: '지원병은 안 와. 뒤는 내가 볼게.',
+      wind: '맞바람이군. 화살이 짧게 떨어지겠어.',
+      heat: '더위엔 장사 없어. 지치기 전에 교대해.',
+      fog: '안개 속이라도 거점에선 멀리 보여.',
+      wounds: '험로야. 이겨도 상처까지 사라지진 않아.',
+      barren: '폐허에서 용병을 구하겠다고? 그건 무리야.'
+    }
+  };
+
   function greeting(run, m) {
     if (FT.isHero(m.type)) return run.stage === FT.LAST_STAGE ? last[m.type] : null;
     if (m.hp < run.typeOf(m).hp * 0.5) return '붕대가 또 젖어서 잠깐 쉬어야겠어요.';
@@ -110,13 +199,19 @@
     return null;
   }
 
-  // 같은 병과여도 이름에 따라 첫마디를 달리한다. 전투 난수나 저장에는 손대지 않는다.
-  FT.campTalk = function (run, m, index = 0) {
+  // 전장에서 겪을 악조건, 지형이나 적장, 평소 대화 순서다. 마지막 출전의 인사는 그대로 앞에 둔다.
+  FT.campTalk = function (run, m, index = 0, option = null) {
     const choices = lines[m.type] || lines.sword;
-    const hello = greeting(run, m);
-    const turn = Math.abs(index) % (choices.length + (hello ? 1 : 0));
-    if (hello && !turn) return hello;
+    const opening = [greeting(run, m)];
+    const advice = tactics[m.type];
+    if (advice && option) {
+      for (const id of option.perils) opening.push(advice[id]);
+      opening.push(advice[option.boss || option.map]);
+    }
+    const topics = opening.filter(Boolean);
+    const turn = Math.abs(index) % (topics.length + choices.length);
+    if (turn < topics.length) return topics[turn];
     const offset = FT.isHero(m.type) ? 0 : m.name.charCodeAt(0);
-    return choices[(offset + turn - (hello ? 1 : 0)) % choices.length];
+    return choices[(offset + turn - topics.length) % choices.length];
   };
 })();

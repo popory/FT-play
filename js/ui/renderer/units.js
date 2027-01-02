@@ -265,8 +265,22 @@
         ctx.save();
         ctx.translate(p.px + (p.x - p.px) * alpha, p.py + (p.y - p.py) * alpha - 8);
         ctx.rotate(p.angle);
-        ctx.fillStyle = p.frost ? 'rgba(150, 225, 255, .55)' : 'rgba(255, 246, 220, .28)'; // 날아온 자국
-        ctx.fillRect(-22, -0.5, 16, 1);
+        if (p.team === 'ally' && p.owner?.spirit) {
+          // 혼령이 쏜 화살에만 몸과 같은 청록색 자국을 남긴다. 밝은 눈밭에서도 보이도록 테두리를 두른다.
+          ctx.fillStyle = '#244442';
+          ctx.fillRect(-23, -1, 3, 3);
+          ctx.fillRect(-18, -2, 11, 4);
+          ctx.fillStyle = '#7ff0c4';
+          ctx.fillRect(-22, 0, 1, 1);
+          ctx.fillRect(-17, -1, 9, 2);
+          if (p.frost) {
+            ctx.fillStyle = '#afe6ff';
+            ctx.fillRect(-14, -1, 6, 2);
+          }
+        } else {
+          ctx.fillStyle = p.frost ? 'rgba(150, 225, 255, .55)' : 'rgba(255, 246, 220, .28)'; // 날아온 자국
+          ctx.fillRect(-22, -0.5, 16, 1);
+        }
         ctx.drawImage(img, -9, -7);
         ctx.restore();
       }

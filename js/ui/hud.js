@@ -131,6 +131,7 @@
       $('me-type').textContent = `${c.squad}군 ${c.isHero ? FT.PATHS[b.path].name + ' · ' + (FT.JOBS[b.def.jobId]?.name || '') : c.type.name}`;
       $('me-hp').style.width = pct(c.hp / c.type.hp);
       $('me-hp-text').textContent = `${Math.ceil(c.hp)} / ${c.type.hp}`;
+      this.showCharm();
       $('me-ft').style.width = pct(c.fatigue / 100);
       $('me-ft-text').textContent = c.fatigue >= F.exhausted ? '탈진: 공격·이동 절반' : c.fatigue >= F.tired ? '지침: 공격 느려짐' : `${Math.round(c.fatigue)}`;
       const action = $('job-action'), job = FT.JOBS[b.def.jobId];

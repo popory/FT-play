@@ -6,3 +6,21 @@
   body.modal #bottom .squad .card.sos { animation: none; }
   @keyframes hero-sos { to { background: #d93a63; border-color: #fff; } }
 }
+
+/* 유물 줄이 숨는 가로 화면에서도 남은 보호 횟수는 체력 옆에 둔다. */
+#charm-count {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 1px;
+  padding: 0 2px 0 1px;
+  border-radius: 3px;
+  background: #152236;
+  color: #93ead6;
+  font: 700 12px/1 var(--ui-font);
+  font-variant-numeric: tabular-nums;
+}
+#charm-count b { min-width: 1ch; text-align: center; }
+#charm-count[data-left="1"] { color: #ffcd79; }
+#charm-count[data-left="0"] { color: #b1bdc9; }
+#charm-count[data-left="0"] svg { opacity: .65; }

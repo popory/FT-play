@@ -13,6 +13,10 @@
 #me #special-action:disabled { color: #c8cedb; background: #1b273c; border-color: #697084; opacity: 1; }
 #me #special-action:not(:disabled):hover { filter: brightness(1.22); }
 #me #special-action:not(:disabled):active { transform: translateY(1px); }
+#me #special-action b { flex: none; min-width: 1.3em; padding: 1px 2px; border-radius: 3px; background: #101c30; color: var(--gem); font: inherit; line-height: 1.1; text-align: center; }
+#me #special-action b:empty { display: none; }
+#me #special-action[data-reach="0"] { color: #b9c3d2; border-color: #8d8672; background: linear-gradient(#263c4b 0 46%, #1d2d40 48% 100%); }
+#me #special-action[data-reach="0"] b { color: #b9c3d2; }
 #me #special-action[hidden] { display: none; }
 .touch #me #special-action kbd { font-size: 0; }
 .touch #special-action kbd::before { content: ''; display: block; width: 7px; height: 7px; background: var(--gem); transform: rotate(45deg); box-shadow: inset 0 0 0 1px #162039, 0 0 0 1px var(--gem); }
@@ -29,6 +33,8 @@
 .touch #me #me-skill { min-height: 26px; gap: 3px; }
 #me #recharge { min-width: 8px; }
 @media (max-width: 370px) {
+  /* 좁은 터치 화면에서는 직업 기술 옆의 마름모 장식만 덜어 두 자리 숫자와 기술명을 남긴다. */
+  .touch #me #job-action:not([hidden]) + #special-action:not(:disabled) kbd { display: none; }
   #me #me-skill .skill-ready { display: none; }
   .touch #me #me-skill kbd { min-width: 24px; }
   #me button#me-skill { gap: 2px; padding-inline: 2px; }

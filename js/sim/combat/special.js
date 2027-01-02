@@ -113,6 +113,14 @@
   }
 
   FT.extend(FT.Battle, class {
+    // 지금 쓰면 닿을 자리와 대상. 전투를 바꾸지 않으므로 화면도 같은 계산으로 몇 명에게 닿는지 미리 센다.
+    specialPlan(u = this.controlled) {
+      const s = u && !u.dead && !u.summoned && FT.SPECIALS[u.typeId];
+      if (!s) return null;
+      const plan = s.shape === 'support' ? support(this, u, s) : offensive(this, u, s);
+      return plan?.targets.length ? plan : null;
+    }
+
     castSpecial() {
       const u = this.controlled;
       if (!u) return false;
@@ -123,8 +131,8 @@
       if (u.stun > 0 || u.roll) return fail('동작이 끝나면 사용하세요');
       if (this.time < (this.specialReady || 0)) return fail('스페셜 준비 중');
       const helping = s.shape === 'support';
-      const plan = helping ? support(this, u, s) : offensive(this, u, s);
-      if (!plan?.targets.length) return fail(helping ? '도울 아군이 없습니다' : '사거리 안에 적이 없습니다');
+      const plan = this.specialPlan(u);
+      if (!plan) return fail(helping ? '도울 아군이 없습니다' : '사거리 안에 적이 없습니다');
       const { at, targets } = plan;
       const points = [];
       this.specialReady = this.time + FT.SPECIAL_RULE.cooldown;

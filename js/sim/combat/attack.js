@@ -9,7 +9,8 @@
   Combat.startAttack = function (b, u, target, angle) {
     if (u.fresh && target) {
       u.fresh = false;
-      u.rallyUntil = b.time + C.rally.time;
+      // 교대의 북처럼 더 오래 남은 기세는 줄이지 않는다.
+      u.rallyUntil = Math.max(b.legacyKeep ? -1 : u.rallyUntil, b.time + C.rally.time);
       b.emit({ type: 'rally', unit: u });
     }
     const speed = Combat.attackSpeedMult(u) * (Combat.rallied(b, u) ? C.rally.speedMult : 1);
@@ -35,7 +36,8 @@
       if (b.jobField?.id === 'mystic' && b.jobField.center === u) {
         const j = FT.JOBS.mystic;
         for (const a of b.livingAllies()) if (FT.dist(a, u) <= j.radius && (!a.ward || a.ward.until <= b.time || a.ward.left < j.ward)) {
-          a.ward = { left: j.ward, until: b.time + j.stay, by: b.hero };
+          // 얇아진 보호막을 다시 채워도 더 오래 남은 시간은 줄이지 않는다.
+          a.ward = { left: j.ward, until: Math.max(b.legacyKeep ? 0 : a.ward?.until || 0, b.time + j.stay), by: b.hero };
           if (!u.hidden) b.emit({ type: 'jobArt', id: 'mystic', x: u.x, y: u.y, to: { x: a.x, y: a.y } });
           b.emit({ type: 'ward', unit: a });
         }

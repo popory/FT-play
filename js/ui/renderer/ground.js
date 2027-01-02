@@ -133,8 +133,10 @@
     const inset = rounded ? r : 0;
     const span = length - 2 * inset;
     const count = Math.floor(span / 56);
+    // 좁은 띠에서도 양쪽 화살촉이 포개지지 않도록 폭에 맞춰 줄인다.
+    const steps = r < 14 ? 1 : 3;
     for (const side of [-1, 1]) {
-      const y = side * (r - 7);
+      const y = side * (r - (steps * 2 + 1));
       ctx.fillStyle = '#783938b0';
       ctx.fillRect(x + inset, y - 2, span, 4);
       ctx.fillStyle = '#ffdf9b';
@@ -144,10 +146,24 @@
         const at = x + inset + fraction * span;
         for (let pad = 1; pad >= 0; pad--) {
           ctx.fillStyle = pad ? '#733638' : fraction <= p ? '#ffe6af' : '#ff9680';
-          for (let d = -3; d <= 3; d++) {
-            ctx.fillRect(at + 1 - 2 * Math.abs(d) - pad, y + d * 2 - 1 - pad, 5 + 2 * pad, 2 + 2 * pad);
+          for (let d = -steps; d <= steps; d++) {
+            ctx.fillRect(at + 1 - 2 * Math.abs(d) - pad, y + d * 2 - 1 - pad, steps + 2 + 2 * pad, 2 + 2 * pad);
           }
         }
+      }
+      // 끝이 고정된 공격은 두 모서리에 꺾쇠를 찍어 진행 중인 눈금과 실제 사거리 끝을 구분한다.
+      if (!rounded) {
+        const arm = Math.min(10, r - 2);
+        ctx.save();
+        ctx.translate(x + length, side * r);
+        ctx.scale(-1, -side);
+        ctx.fillStyle = '#733638';
+        ctx.fillRect(0, 0, arm, 4);
+        ctx.fillRect(0, 0, 4, arm);
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.fillRect(1, 1, arm - 2, 2);
+        ctx.fillRect(1, 1, 2, arm - 2);
+        ctx.restore();
       }
       // 막히는 쪽은 양옆 눈금 끝에 짧은 두 줄과 부딪히는 불꽃을 찍는다.
       if (blocked) {

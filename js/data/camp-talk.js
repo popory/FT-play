@@ -189,6 +189,78 @@
     }
   };
 
+  // 승전 뒤 정비하는 밤에만, 결과창에서 뽑힌 수훈병에게 말을 건넨다.
+  const thanks = {
+    hero: {
+      rest: n => `${n}, 오늘은 훈련 말고 쉬어라. 보초는 내가 서마.`,
+      rank: n => `${n}, 승급을 축하한다. 내일은 네 옆에 서마.`,
+      again: n => `${n}, 두 번 연달아 수훈을 세웠군. 든든하다.`,
+      aid: n => `${n}, 네가 뒤를 봐 준 덕에 한 발 더 나갔다.`,
+      field: n => `${n}, 네가 버텨 준 덕에 전열을 지켰다.`
+    },
+    flame: {
+      rest: n => `${n}, 오늘은 좀 쉬어요. 빵은 제가 가져갈게요.`,
+      rank: n => `${n}, 승급했으니 빵 한 조각 더 드릴게요!`,
+      again: n => `${n}, 장부를 잘못 쓴 줄 알았어요. 또 수훈병이네요!`,
+      aid: n => `${n}, 제 몫의 빵도 받아요. 아까 정말 고마웠어요.`,
+      field: n => `${n}, 오늘 장부 첫 줄에 누구 이름을 썼게요?`
+    },
+    ranger: {
+      rest: n => `${n}, 오늘은 푹 쉬어. 네 짐은 내가 챙길게.`,
+      rank: n => `${n}, 승급했다며? 내일은 나랑 앞장을 서자.`,
+      again: n => `${n}, 또 너야? 이젠 눈 감고도 네 발소릴 알겠어.`,
+      aid: n => `${n}, 네가 뒤를 지켜 주니 활 쏘기가 한결 낫더라.`,
+      field: n => `${n}, 멀리서도 네가 제일 먼저 보이더라.`
+    },
+    paladin: {
+      rest: n => `${n}, 오늘은 쉬세요. 따뜻한 자리를 비워 뒀어요.`,
+      rank: n => `${n}, 승급을 축하합니다. 다 같이 축배를 들죠.`,
+      again: n => `${n}, 두 번 연달아 당신 이름을 부르니 기쁘네요.`,
+      aid: n => `${n}, 동료들을 돌봐 주셔서 고맙습니다.`,
+      field: n => `${n}, 오늘 당신의 용기를 오래 기억하겠습니다.`
+    },
+    assassin: {
+      rest: n => `${n}, 이제 쉬어. 오늘 몫은 차고도 넘쳤어.`,
+      rank: n => `${n}, 승급 소식 들었어. …축하해.`,
+      again: n => `${n}, 또 네 차례군. 이번엔 나도 박수를 치지.`,
+      aid: n => `${n}, 뒤를 맡길 사람이 있으니 편하더군.`,
+      field: n => `${n}, 아까는 제법이던데. 한 수 배워야겠어.`
+    }
+  };
+  const replies = {
+    sword: '손이 떨리길래 칼자루를 더 꽉 쥐었죠.',
+    heavy: '방패에 난 흠집 좀 보세요. 잘 버텼죠?',
+    archer: '활시위를 놓을 때마다 앞줄이 길을 터 줬어요.',
+    spear: '옆에서 보폭을 맞춰 준 덕분입니다.',
+    mage: '손끝이 아직 뜨거워요. 물 한 잔만 주세요.',
+    cleric: '불가에서 웃는 소리가 나니 이제야 안심이 돼요.',
+    herbalist: '오늘은 쓴 약도 다들 한 번에 삼키더군요.',
+    bard: '다들 후렴을 불러 줘서 목이 덜 쉬었어요.',
+    warden: '빛이 꺼질 때마다 다음 사람이 앞을 막아 줬죠.',
+    falconer: '제 몫의 고기는 이 녀석한테 주시겠어요?',
+    trapper: '돌아오는 길엔 제가 놓은 덫을 다 거뒀습니다.',
+    chainer: '사슬을 당길 때 누가 제 허리띠를 잡아 줬어요.',
+    necromancer: '혼들도 들었을까요? 한 번 더 말씀해 주세요.'
+  };
+
+  function commend(run, m) {
+    if (run.phase !== 'camp' || run.camp?.visit) return;
+    const record = run.history.at(-1), honors = record?.honors;
+    if (!record?.won || record.stage !== run.stage || !honors?.mvp) return;
+    const card = honors.roster?.find(u => u.name === honors.mvp);
+    if (!card || card.dead || FT.isHero(card.type)) return;
+    const best = run.party.find(u => u.name === card.name && u.type === card.type);
+    if (!best) return;
+    if (m === best) return replies[m.type];
+    const lines = thanks[m.type];
+    if (!lines) return;
+    const tired = best.hp < run.typeOf(best).hp * 0.5 || best.fatigue >= FT.CONFIG.fatigue.tired;
+    const previous = run.history.at(-2);
+    const again = previous?.won && previous.honors?.mvp === best.name;
+    const topic = tired ? 'rest' : card.promotion ? 'rank' : again ? 'again' : card.healed > card.damage ? 'aid' : 'field';
+    return lines[topic](best.name);
+  }
+
   function greeting(run, m) {
     if (FT.isHero(m.type)) return run.stage === FT.LAST_STAGE ? last[m.type] : null;
     if (m.hp < run.typeOf(m).hp * 0.5) return '붕대가 또 젖어서 잠깐 쉬어야겠어요.';
@@ -202,7 +274,9 @@
   // 전장에서 겪을 악조건, 지형이나 적장, 평소 대화 순서다. 마지막 출전의 인사는 그대로 앞에 둔다.
   FT.campTalk = function (run, m, index = 0, option = null) {
     const choices = lines[m.type] || lines.sword;
-    const opening = [greeting(run, m)];
+    const praise = !option && commend(run, m);
+    // 밤에도 부상과 피로에 관한 인사는 병과별 대답보다 먼저 듣는다.
+    const opening = praise && FT.isHero(m.type) ? [praise] : [greeting(run, m), praise];
     const advice = tactics[m.type];
     if (advice && option) {
       for (const id of option.perils) opening.push(advice[id]);

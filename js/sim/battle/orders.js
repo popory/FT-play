@@ -99,6 +99,11 @@
 
     // ── 집결 대형: 근접은 앞과 옆, 원거리는 뒤 ──
     slotFor(u) {
+      // 깃발 가장자리에 선 용병의 뒤나 옆은 돌파 구역 밖일 수 있다. 영웅은 깃발 안에서 합류한다.
+      if (u === this.hero && u !== this.controlled && !this.legacyHome && this.goal.kind === 'breakthrough' &&
+          u.nearD > C.ai.retreatDist && FT.dist(this.controlled, this.goal) < C.goals.breakthrough.radius) {
+        return { x: this.goal.x, y: this.goal.y };
+      }
       let front = 0, back = 0, idx = 0;
       for (const a of this.allies) {
         if (a.dead || a.spirit || a === this.controlled || this.orders[a.squad].name !== this.orders[u.squad].name) continue;

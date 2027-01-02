@@ -10,6 +10,10 @@
     // actions: { order(name), target(n), rotate(), summon(), control(unit) }
     constructor(actions) {
       this.actions = actions;
+      const fatigue = FT.CONFIG.fatigue, track = $('me-ft').parentElement;
+      track.style.setProperty('--tired', pct(fatigue.tired / 100));
+      track.style.setProperty('--exhausted', pct(fatigue.exhausted / 100));
+      track.parentElement.title = `피로 ${fatigue.tired}부터 지침(공격 속도 감소), ${fatigue.exhausted}부터 탈진(공격·이동 속도 절반). 후퇴해 쉬면 회복됩니다.`;
       this.timer = 0;
       window.addEventListener('resize', () => this.inspect(null));
       const box = $('orders');
@@ -132,8 +136,11 @@
       $('me-hp').style.width = pct(c.hp / c.type.hp);
       $('me-hp-text').textContent = `${Math.ceil(c.hp)} / ${c.type.hp}`;
       this.showCharm();
-      $('me-ft').style.width = pct(c.fatigue / 100);
-      $('me-ft-text').textContent = c.fatigue >= F.exhausted ? '탈진: 공격·이동 절반' : c.fatigue >= F.tired ? '지침: 공격 느려짐' : `${Math.round(c.fatigue)}`;
+      // 피로가 경계를 넘기 전에 숫자가 먼저 오르거나 긴 안내 때문에 막대가 줄지 않게 한다.
+      const meter = $('me-ft'), level = c.fatigue >= F.exhausted ? 'bad' : c.fatigue >= F.tired ? 'warn' : '';
+      meter.style.width = Math.floor(c.fatigue) + '%';
+      meter.className = level;
+      $('me-ft-text').textContent = (level === 'bad' ? '탈진 ' : level ? '지침 ' : '') + Math.floor(c.fatigue);
       const action = $('job-action'), job = FT.JOBS[b.def.jobId];
       action.hidden = !job || !c.isHero;
       if (!action.hidden) {
@@ -251,7 +258,7 @@
       const tip = $('unit-info');
       tip.querySelector('i').textContent = this.cards.get(u).state.textContent + ' · ' + u.kills + '처치' +
         (FT.service(u.member) >= 2 ? ' · ' + (FT.service(u.member) >= 4 ? '◆ ' : '') + FT.traits[u.personality].name : '');
-      tip.querySelector('.vitals').textContent = `체력 ${Math.ceil(Math.max(0, u.hp))}/${u.type.hp}  ·  피로 ${Math.round(u.fatigue)}`;
+      tip.querySelector('.vitals').textContent = `체력 ${Math.ceil(Math.max(0, u.hp))}/${u.type.hp}  ·  피로 ${Math.floor(u.fatigue)}`;
     }
 
     updateSlot() {

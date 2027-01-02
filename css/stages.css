@@ -3,7 +3,8 @@
 #over.lost .sheet { border-top-color: var(--enemy); }
 #result-note { font-size: 13px; margin-bottom: 16px; }
 .stage-no { color: var(--gold); font-size: 13px; font-weight: 700; }
-.warn { margin-bottom: 18px; padding: 8px 12px; background: rgba(240, 96, 90, .16); border-radius: 4px; }
+/* 출전 안내의 여백이 병사 막대와 피로 아이콘에 적용되지 않게 한다. */
+p.warn { margin-bottom: 18px; padding: 8px 12px; background: rgba(240, 96, 90, .16); border-radius: 4px; }
 .picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 16px 0 20px; }
 .pick { display: flex; flex-direction: column; gap: 6px; padding: 16px; text-align: left; background: rgba(255, 255, 255, .05); border-radius: 6px; word-break: keep-all; }
 .pick .art { margin-bottom: 4px; }
@@ -66,7 +67,7 @@
 .track li.done { background: #275053; color: #aff7ce; border-color: #62a38c; }
 .track li.now { color: #372011; border-color: #fff4b5; background: linear-gradient(#ffeab0, #e3a348); box-shadow: 0 0 0 3px #473924, 0 0 12px #f9c44f88; }
 .stage-no { letter-spacing: .09em; color: var(--gold); margin: 4px 0 6px; }
-.sheet .warn { padding: 10px 15px; color: #ffc8a7; border-left: 3px solid #df7a50; text-align: left; }
+.sheet p.warn { padding: 10px 15px; color: #ffc8a7; border-left: 3px solid #df7a50; text-align: left; }
 #brief .sheet { width: min(570px, 100%); }
 .lineup {
   display: flex; justify-content: flex-end; align-items: end; height: 96px;

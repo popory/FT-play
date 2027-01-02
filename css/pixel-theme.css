@@ -54,7 +54,7 @@ body { font-weight: 500; }
 .sheet p, .sheet dd i, .rows dd span, .party i, .tips, #paused span, .settings, .fresh i,
 .path-effects, .man-who i, .acts span, .ledger table, .laurels span, .ledger th, .career-stats { color: #563933; }
 .sheet h2, .stage-no, .rows dt, .party b, .party .mark, .close, .settings output, .tips ::marker,
-.ledger summary, .camp-grid :is(.market, .night, .smith) h2, #brief .peril, #brief .peril em, .condition b, .sheet .warn, .fresh b,
+.ledger summary, .camp-grid :is(.market, .night, .smith) h2, #brief .peril, #brief .peril em, .condition b, .sheet p.warn, .fresh b,
 #over.lost h1, #over.lost .mark, #result-note.toll, #title-unlocks .open b { color: var(--wine); }
 .path-effects .learned, .veteran, .sheet .awards, .laurels, .career-stats b, #result-note,
 #title-unlocks .open > span:last-child, .emblem .mark, #camp-slot p.jackpot, #loading b { color: var(--pine); }
@@ -102,6 +102,16 @@ h2.s2 { color: var(--pine); }
 #orders .order.on small, #orders .order.on kbd { color: #ffe598; }
 #me-hp { background-color: #f47874; }
 #me-ft { background-color: #65cdde; }
+/* 현재 조작하는 대원의 피로 막대에 지침과 탈진이 시작되는 위치를 새긴다. */
+#me .bar.ft { position: relative; }
+#me .bar.ft::before, #me .bar.ft::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 1px;
+  background: #fff0ca; box-shadow: -1px 0 #302738ae; pointer-events: none;
+}
+#me .bar.ft::before { left: var(--tired); }
+#me .bar.ft::after { left: var(--exhausted); }
+#me-ft.warn { background-color: #efba68; }
+#me-ft.bad { background-color: #f28377; }
 
 /* 작은 조작부에도 같은 모서리와 위쪽 빛을 사용한다. */
 #seed { color: #432821; background: #fff5df; border-color: #96633f; font-variant-numeric: tabular-nums; }

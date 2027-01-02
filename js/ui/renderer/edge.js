@@ -1,4 +1,4 @@
-// 가장자리 신호: 화면 밖에 있는 위급한 영웅과 호령, 화약통, 우리 낙석, 달아나는 짐꾼의 방향과 남은 시간을 알려준다.
+// 화면 밖의 위급한 영웅과 호령, 화약통, 우리 낙석, 달아나는 짐꾼을 알린다. 화면 안에서는 호령을 부는 대장을 짚는다.
 // 무엇을 알릴지는 js/sim/signals.js가 고르고, 여기서는 그리기만 한다. 목표를 가리키는 길잡이(guide.js)와 자리를 나눠 쓴다.
 (function () {
   const MAX = 3; // 동시에 알리는 신호 수
@@ -36,6 +36,15 @@
     return img;
   }
 
+  // 대장 곁과 가장자리에 같은 문양과 남은 시간 막대를 쓴다.
+  function drawSignal(ctx, s, x, y) {
+    ctx.drawImage(badge(s.kind), x - 10, y - 10);
+    ctx.fillStyle = DARK;
+    ctx.fillRect(x - 11, y + 11, 23, 5);
+    ctx.fillStyle = KINDS[s.kind].ink;
+    ctx.fillRect(x - 10, y + 12, Math.ceil(21 * s.left), 3);
+  }
+
   FT.extend(FT.Renderer, class {
     drawEdgeCues(ctx) {
       const signals = FT.Signals.list(this.b);
@@ -57,9 +66,19 @@
       const cues = { panels, taken, r: 26 };
       let shown = 0;
       for (const s of signals) {
-        if (shown === MAX) break;
+        if (shown === MAX && s.kind !== 'horn') continue;
         const spot = this.edgeSpot(s, cues);
         if (!spot) continue;
+        if (spot.local) {
+          taken.push({ x: spot.x, y: spot.y, r: 19 });
+          const x = Math.round(v.x + spot.x), y = Math.round(v.y + spot.y);
+          drawSignal(ctx, s, x, y);
+          // 짧은 금빛 촉만 대장 쪽으로 향하게 한다.
+          ctx.fillStyle = '#ffe098';
+          for (let i = 0; i < 3; i++) ctx.fillRect(x - 2 + i, y + (spot.below ? -11 - i : 16 + i), 5 - i * 2, 1);
+          continue;
+        }
+        if (shown === MAX) continue;
         shown++;
         taken.push({ x: spot.x, y: spot.y + spot.shift, r: cues.r });
         this.drawEdgeCue(ctx, s, spot, Math.round(v.x + spot.x), Math.round(v.y + spot.y));
@@ -76,12 +95,7 @@
         ctx.beginPath(); ctx.moveTo(tip, -r); ctx.lineTo(tip + r, 0); ctx.lineTo(tip, r); ctx.fill();
       }
       ctx.restore();
-      ctx.drawImage(badge(s.kind), x - 10, y - 10);
-      // 남은 시간은 문양 아래의 막대가 줄어드는 것으로 보인다.
-      ctx.fillStyle = DARK;
-      ctx.fillRect(x - 11, y + 11, 23, 5);
-      ctx.fillStyle = K.ink;
-      ctx.fillRect(x - 10, y + 12, Math.ceil(21 * s.left), 3);
+      drawSignal(ctx, s, x, y);
       // 위를 가리킬 때는 이름을 아래에 써서 화살촉을 가리지 않는다.
       this.label(ctx, K.text, x, up ? y + 23 : y - 17, 10, '#fff3c4');
     }

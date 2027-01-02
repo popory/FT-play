@@ -331,7 +331,7 @@
   }
 
   FT.extend(FT.Renderer, class {
-    // 화면 밖이나 정보창 뒤에 있는 곳 t를 가리킬 가장자리의 빈자리(화면 기준). 이미 보이거나 자리가 없으면 돌려주지 않는다.
+    // 화면 밖이나 정보창 뒤의 목표와 신호는 가장자리, 화면 안의 호령은 대장 곁에서 빈자리를 찾는다.
     // 신호를 그릴 때만 전장 알림과 이미 그린 표시의 자리까지 피한다.
     edgeSpot(t, cues) {
       const b = this.b;
@@ -341,17 +341,30 @@
         x >= p.left * scale - m && x <= p.right * scale + m &&
         y >= p.top * scale - m && y <= p.bottom * scale + m);
       const tx = t.x - v.x, ty = t.y - v.y;
-      if (tx > 10 && tx < w - 10 && ty > 10 && ty < h - 10 && !panel(tx, ty, 5)) return;
+      const visible = tx > 10 && tx < w - 10 && ty > 10 && ty < h - 10 && !panel(tx, ty, 5);
+      if (visible && (!cues || t.kind !== 'horn' || !t.left)) return;
 
       // 전장 끝이나 조작 교대 중에는 병사와 화면 중심이 다르다.
       const cx = b.controlled.x - v.x, cy = b.controlled.y - v.y;
-      const dx = tx - cx, dy = ty - cy, distance = Math.hypot(dx, dy);
-      if (!distance) return;
-      const ux = dx / distance, uy = dy / distance, a = Math.atan2(dy, dx);
       const clear = (x, y, m) => x >= m && x <= w - m && y >= m && y <= h - m &&
         !panel(x, y, m) && (!cues || cues.taken.every(p => Math.abs(p.x - x) >= m + p.r || Math.abs(p.y - y) >= m + p.r)) &&
         (Math.abs(x - cx) > 18 + m || y < cy - 55 - m || y > cy + 7 + m);
 
+      if (visible) {
+        // 호령은 대사의 윗줄에 둔다. 조작 병사나 위급한 아군의 체력을 가리면 발밑을 먼저 살핀다.
+        const above = ty - Math.round(37 * FT.UNIT_TYPES.captain.scale) - 29;
+        for (const y of [above, ty + 24]) {
+          if (!clear(tx, y, 19)) continue;
+          if (b.allies.some(u => !u.dead && u.hp <= u.type.hp * FT.CONFIG.cues.critical &&
+            Math.abs(u.x - t.x) < 28 && Math.abs(u.y - Math.round(37 * (u.type.scale || 1)) - v.y - y) < 23)) continue;
+          return { x: tx, y, local: true, below: y > ty };
+        }
+        return;
+      }
+
+      const dx = tx - cx, dy = ty - cy, distance = Math.hypot(dx, dy);
+      if (!distance) return;
+      const ux = dx / distance, uy = dy / distance, a = Math.atan2(dy, dx);
       // 대각선에서도 글자가 문양의 가로 또는 세로 경계 밖에 오도록 거리를 정한다.
       const gap = Math.min(27 / Math.abs(ux), 22 / Math.abs(uy));
       // 신호의 이름은 목표와 달리 항상 수평으로 붙는다. 위쪽 화살촉이면 아래에 놓인 이름까지 피한다.

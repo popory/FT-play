@@ -110,6 +110,7 @@
       bossVarg: '바위를 등져라. 바르그가 달려들면 비켜!',
       bossGordan: '고르단이 도끼를 들면 원 밖으로 빠져라.',
       ambush: '매복에 당했군. 다친 사람부터 뒤로!',
+      earlyElite: '도끼 든 대장이다. 흩어지지 말고 함께 쳐라.',
       elite: '대장이 하나 더 있다. 호령부터 끊어라.',
       rush: '다음 놈들이 바로 온다. 멀리 쫓지 마라.',
       cutoff: '지원병은 못 온다. 대열을 지켜라.',
@@ -127,6 +128,7 @@
       bossVarg: '바르그가 바위에 부딪힐 때를 노려요!',
       bossGordan: '불비가 쏟아지기 전에 원 밖으로 피해요!',
       ambush: '매복이었어요. 다들 어디 다친 데 없어요?',
+      earlyElite: '도끼 든 대장이 보여요! 제가 멀리서 막을게요.',
       elite: '대장 목소리가 하나 더 들려요!',
       rush: '숨 돌릴 틈도 없이 다음 무리가 와요!',
       cutoff: '신호를 보내도 지원병이 못 온대요.',
@@ -144,6 +146,7 @@
       bossVarg: '바위를 등지고 기다려. 돌진하면 옆으로!',
       bossGordan: '십자 공격은 붉은 선 사이로 피해.',
       ambush: '매복에 당했어. 다친 사람부터 뒤로 빼.',
+      earlyElite: '도끼 든 대장부터 노리자. 거리는 좀 두고.',
       elite: '저기 대장이 하나 더 있어. 먼저 노리자.',
       rush: '발자국이 끊이질 않아. 바로 또 올 거야.',
       cutoff: '지원병이 올 길이 막혔어. 우리끼리 가자.',
@@ -161,7 +164,8 @@
       bossVarg: '바르그가 바위에 부딪히면 그때 치세요.',
       bossGordan: '도끼가 떨어지기 전에 원 밖으로 피하세요.',
       ambush: '매복에 당했군요. 부상자는 제 곁으로!',
-      elite: '약탈대장이 하나 더 있습니다. 호령을 막죠.',
+      earlyElite: '대장의 도끼를 조심하세요. 제가 앞에 서죠.',
+      elite: '적의 대장이 한 명 더 있군요. 호령을 끊죠.',
       rush: '곧바로 다음 무리가 옵니다. 뭉쳐 계세요.',
       cutoff: '지원병은 올 수 없습니다. 서로 지켜 줍시다.',
       wind: '맞바람입니다. 궁수와 함께 전진하세요.',
@@ -178,6 +182,7 @@
       bossVarg: '바르그는 바위에 맡겨. 부딪히면 내 차례야.',
       bossGordan: '십자로 갈라져도 선 사이엔 틈이 있어.',
       ambush: '우리가 매복에 당하다니. 다들 괜찮아?',
+      earlyElite: '도끼 든 대장이군. 내가 뒤로 돌아가겠어.',
       elite: '대장이 하나 더 있군. 입부터 막아야겠어.',
       rush: '뒤가 바짝 붙었어. 하나씩 빨리 끝내자.',
       cutoff: '지원병은 안 와. 뒤는 내가 볼게.',
@@ -261,6 +266,11 @@
     return lines[topic](best.name);
   }
 
+  // 호령을 쓰기 전의 대장에게는 도끼 공격에 대비한다.
+  function perilTopic(id, n) {
+    return id === 'elite' && n < FT.UNIT_TYPES.captain.horn.from ? 'earlyElite' : id;
+  }
+
   function greeting(run, m) {
     if (FT.isHero(m.type)) return run.stage === FT.LAST_STAGE ? last[m.type] : null;
     if (m.hp < run.typeOf(m).hp * 0.5) return '붕대가 또 젖어서 잠깐 쉬어야겠어요.';
@@ -279,7 +289,7 @@
     const opening = praise && FT.isHero(m.type) ? [praise] : [greeting(run, m), praise];
     const advice = tactics[m.type];
     if (advice && option) {
-      for (const id of option.perils) opening.push(advice[id]);
+      for (const id of option.perils) opening.push(advice[perilTopic(id, option.n)]);
       opening.push(advice[option.boss || option.map]);
     }
     const topics = opening.filter(Boolean);

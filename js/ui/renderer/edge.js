@@ -1,4 +1,4 @@
-// 화면 밖의 위급한 영웅과 호령, 화약통, 우리 낙석, 달아나는 짐꾼을 알린다. 화면 안에서는 호령을 부는 대장을 짚는다.
+// 화면 밖의 위급한 영웅과 호령, 화약통, 우리 낙석, 달아나는 짐꾼을 알린다. 화면 안에서는 위급한 영웅과 호령을 부는 대장을 짚는다.
 // 무엇을 알릴지는 js/sim/signals.js가 고르고, 여기서는 그리기만 한다. 목표를 가리키는 길잡이(guide.js)와 자리를 나눠 쓴다.
 (function () {
   const MAX = 3; // 동시에 알리는 신호 수
@@ -36,7 +36,7 @@
     return img;
   }
 
-  // 대장 곁과 가장자리에 같은 문양과 남은 시간 막대를 쓴다.
+  // 전장 안과 가장자리에서 같은 문양을 쓴다. 심장 아래는 남은 체력, 나머지는 시간이나 거리다.
   function drawSignal(ctx, s, x, y) {
     ctx.drawImage(badge(s.kind), x - 10, y - 10);
     ctx.fillStyle = DARK;
@@ -73,9 +73,12 @@
           taken.push({ x: spot.x, y: spot.y, r: 19 });
           const x = Math.round(v.x + spot.x), y = Math.round(v.y + spot.y);
           drawSignal(ctx, s, x, y);
-          // 짧은 금빛 촉만 대장 쪽으로 향하게 한다.
-          ctx.fillStyle = '#ffe098';
-          for (let i = 0; i < 3; i++) ctx.fillRect(x - 2 + i, y + (spot.below ? -11 - i : 16 + i), 5 - i * 2, 1);
+          // 짧은 도트 화살촉으로 문양의 주인을 가리킨다.
+          ctx.fillStyle = s.kind === 'hero' ? KINDS.hero.edge : '#ffe098';
+          for (let i = 0; i < 3; i++) {
+            if (spot.side) ctx.fillRect(x + spot.side * (11 + i), y - 2 + i, 1, 5 - i * 2);
+            else ctx.fillRect(x - 2 + i, y + (spot.below ? -11 - i : 16 + i), 5 - i * 2, 1);
+          }
           continue;
         }
         if (shown === MAX) continue;

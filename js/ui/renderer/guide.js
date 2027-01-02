@@ -331,7 +331,7 @@
   }
 
   FT.extend(FT.Renderer, class {
-    // 화면 밖이나 정보창 뒤의 목표와 신호는 가장자리, 화면 안의 호령은 대장 곁에서 빈자리를 찾는다.
+    // 화면 밖이나 정보창 뒤의 목표와 신호는 가장자리, 화면 안의 심장과 피리는 영웅과 대장 곁에서 빈자리를 찾는다.
     // 신호를 그릴 때만 전장 알림과 이미 그린 표시의 자리까지 피한다.
     edgeSpot(t, cues) {
       const b = this.b;
@@ -342,7 +342,8 @@
         y >= p.top * scale - m && y <= p.bottom * scale + m);
       const tx = t.x - v.x, ty = t.y - v.y;
       const visible = tx > 10 && tx < w - 10 && ty > 10 && ty < h - 10 && !panel(tx, ty, 5);
-      if (visible && (!cues || t.kind !== 'horn' || !t.left)) return;
+      const hero = t.kind === 'hero';
+      if (visible && (!cues || !t.left || (!hero && t.kind !== 'horn'))) return;
 
       // 전장 끝이나 조작 교대 중에는 병사와 화면 중심이 다르다.
       const cx = b.controlled.x - v.x, cy = b.controlled.y - v.y;
@@ -351,15 +352,27 @@
         (Math.abs(x - cx) > 18 + m || y < cy - 55 - m || y > cy + 7 + m);
 
       if (visible) {
-        // 호령은 대사의 윗줄에 둔다. 조작 병사나 위급한 아군의 체력을 가리면 발밑을 먼저 살핀다.
-        const above = ty - Math.round(37 * FT.UNIT_TYPES.captain.scale) - 29;
-        for (const y of [above, ty + 24]) {
-          if (!clear(tx, y, 19)) continue;
+        // 심장은 영웅의 왕관 위, 피리는 대사의 윗줄부터 살핀다. 둘 다 조작 병사와 위급한 아군의 체력을 피한다.
+        const unitScale = hero ? b.hero.type.scale || 1 : FT.UNIT_TYPES.captain.scale;
+        const above = ty - Math.round(37 * unitScale) - (hero ? 38 : 29);
+        const spots = [[tx, above], [tx, ty + (hero ? 28 : 24)]];
+        // 영웅의 위아래가 모두 가리면 옆에 붙이고, 멀리 떨어진 빈칸에는 그리지 않는다.
+        if (hero) spots.push([tx + 32, ty - 13], [tx - 32, ty - 13]);
+        let crowded;
+        for (const [x, y] of spots) {
+          if (!clear(x, y, 19)) continue;
           if (b.allies.some(u => !u.dead && u.hp <= u.type.hp * FT.CONFIG.cues.critical &&
-            Math.abs(u.x - t.x) < 28 && Math.abs(u.y - Math.round(37 * (u.type.scale || 1)) - v.y - y) < 23)) continue;
-          return { x: tx, y, local: true, below: y > ty };
+            Math.abs(u.x - v.x - x) < 28 && Math.abs(u.y - Math.round(37 * (u.type.scale || 1)) - v.y - y) < 23)) continue;
+          const spot = { x, y, local: true, below: y > ty, side: Math.sign(tx - x) };
+          // 다른 병사를 덮지 않는 칸을 우선한다. 보이지 않는 적의 위치가 신호에 드러나서는 안 된다.
+          if (!hero || !b.units.some(u => {
+            if (u === b.hero || u.dead || u.hidden) return false;
+            const size = u.type.scale || 1, dy = u.y - v.y - y;
+            return Math.abs(u.x - v.x - x) < 12 + 12 * size && dy > -15 && dy < 16 + 32 * size;
+          })) return spot;
+          crowded ??= spot;
         }
-        return;
+        return crowded;
       }
 
       const dx = tx - cx, dy = ty - cy, distance = Math.hypot(dx, dy);

@@ -32,6 +32,7 @@
     refresh(b) {
       const hero = b.hero;
       FT.Oath?.update(b);
+      FT.Rebound?.update(b);
       b.alone = b.has('wolf') && !hero.dead && !alliesNear(b, hero, R.wolf.radius).length;
       for (const u of b.allies) {
         if (u.dead) continue;

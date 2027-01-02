@@ -81,6 +81,7 @@
     mirage(r, e) {
       r.addFx('mirage', FT.RELICS.cloak.flash, { x: e.x, y: e.y, r: e.radius, still: r.calm || !!r.eye });
     },
+    rebound(r, e) { r.addFx('rebound', 0.45, e); },
     oath(r, e) {
       r.addFx('oath', 0.7, e);
       r.addFx('num', 1, { x: e.from.x, y: e.from.y - 34, text: `-${e.lost}`, color: '#ffc58a' });

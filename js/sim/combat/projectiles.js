@@ -58,6 +58,7 @@
       if (p.blast) {
         if (hit || p.left <= 0) { explode(b, p); p.left = 0; }
       } else if (hit) {
+        if (p.reboundReady && FT.Rebound.turn(b, hit, p)) continue;
         // 스킬로 더 오래 느려진 적은 남은 시간을 줄이지 않는다.
         if (p.frost) hit.chill = Math.max(b.legacyFrost ? 0 : hit.chill, FT.RELICS.frost.time);
         Combat.damage(b, p.owner, hit, p.atk, p.x - p.vx * 0.1, p.y - p.vy * 0.1, C.combat.knockback * 0.5);

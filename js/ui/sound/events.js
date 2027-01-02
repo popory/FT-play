@@ -57,6 +57,7 @@
     shout(s, e) { if (e.roar) s.play('roar'); },
     rally(s, e) { s.play('rally', e.unit); },
     oath(s, e) { s.play('ward', e.unit); },
+    rebound(s, e) { s.play('block', e.unit); },
     advance(s, e) { if (e.boss) s.play('roar'); },
     end(s, e) { s.play(e.status === 'won' ? 'win' : 'lose'); }
   };

@@ -104,6 +104,11 @@
       'M37 52A26 26 0 0 0 42 86M83 52A26 26 0 0 1 78 86',
       'M44 41A29 29 0 0 0 33 76L41 72A20 20 0 0 1 50 49Z') +
       facet('M60 46 43 29 47 18 56 17 60 22 64 17 73 18 77 29Z', 'M60 22V46', 'M60 46 43 29 47 18 56 17 60 22Z') + star(28, 28, 7) + star(92, 28, 7),
+    rebound: facet(
+      'M52 27A33 33 0 1 1 52 93 33 33 0 1 1 52 27ZM52 34A26 26 0 1 0 52 86 26 26 0 1 0 52 34ZM52 43A17 17 0 1 1 52 77 17 17 0 1 1 52 43Z',
+      'M52 50A10 10 0 1 0 52 70 10 10 0 1 0 52 50Z',
+      'M52 27A33 33 0 0 0 19 60L26 60A26 26 0 0 1 52 34Z') +
+      facet('M64 57 92 29 84 24 106 15 99 38 94 32 67 60Z', '', 'M84 24 106 15 92 29Z') + star(97, 78, 8),
     wide: facet(
       'M18 74Q52 98 99 32 90 82 53 88 31 91 18 74ZM28 67Q58 77 90 31 60 85 28 67Z') + star(48, 44, 17) + star(66, 29, 6),
     quick: facet(
@@ -138,7 +143,7 @@
     boots: 'gust', drum: 'nova', stakes: 'bastion', thorns: 'throne', horn: 'flight',
     chalice: 'throne', dagger: 'gust', laststand: 'throne', vengeance: 'flight', banner: 'bastion',
     charm: 'nova', pierce: 'flight', frost: 'nova', wolf: 'bastion', ember: 'gust',
-    hourglass: 'nova', cloak: 'gust', snare: 'bastion', beacon: 'nova', oath: 'throne',
+    hourglass: 'nova', cloak: 'gust', snare: 'bastion', beacon: 'nova', oath: 'throne', rebound: 'bastion',
     wide: 'flight', quick: 'gust', twice: 'gust', daze: 'throne', leech: 'flight', cheer: 'nova'
   };
   let serial = 0;

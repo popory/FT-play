@@ -32,8 +32,15 @@
     G.hud.markTurns(battle);
     G.freeze = G.slow = 0;
     const boss = battle.def.boss && battle.targets[0];
-    const about = [boss ? boss.name : FT.GOALS[battle.goal.kind].name, FT.MAP_KINDS[battle.def.mapKind].name, ...run.option.perils.map(id => FT.PERILS[id].name)];
-    G.hud.banner(boss ? `스테이지 ${run.stage} 보스전` : `스테이지 ${run.stage}`, about.join(', '));
+    // 동작 줄이기로 날씨 그림을 꺼도 출전할 때 효과를 알 수 있게 한다.
+    const perils = run.option.perils.map(id => {
+      const p = FT.PERILS[id];
+      if (p.tire) return `${p.name}(피로 누적 +${Math.round((p.tire - 1) * 100)}%)`;
+      if (p.range) return `${p.name}(사거리 -${Math.round((1 - p.range) * 100)}%)`;
+      return p.name;
+    });
+    const about = [boss ? boss.name : FT.GOALS[battle.goal.kind].name, FT.MAP_KINDS[battle.def.mapKind].name, ...perils];
+    G.hud.banner(boss ? `스테이지 ${run.stage} 보스전` : `스테이지 ${run.stage}`, about.join(', '), perils.length ? 'perils' : '');
   };
 
   // 승패가 갈리면 잠깐 느리게 보여준 뒤 결과로 넘어간다.

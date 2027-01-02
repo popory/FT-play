@@ -26,6 +26,8 @@
       this.cloakFrom = saved ? saved.cloakFrom ?? saved.tick : 0;
       // 예전 서리 화살은 더 긴 둔화를 2초로 줄였다. 저장한 시점까지는 그대로 재생한다.
       this.frostFrom = saved ? saved.frostFrom ?? saved.tick : 0;
+      // 이전 전투는 저장할 때까지 원래 지정한 병사에게만 치유를 시도한다.
+      this.healFrom = saved ? saved.healFrom ?? saved.tick : 0;
       // 예전 수호사는 방금 보호막을 얻은 아군에게도 덧씌웠다. 저장한 시점까지는 그대로 재생한다.
       this.wardFrom = saved ? saved.wardFrom ?? saved.tick : 0;
       // 멈춘 동안 같은 틱에 명령을 더 내릴 수 있어 협공은 틱 대신 입력 배열의 위치로 구분한다.
@@ -48,6 +50,7 @@
       if (saved.unitSelfFrom != null && (!natural(saved.unitSelfFrom) || saved.unitSelfFrom > tick)) return false;
       if (saved.cloakFrom != null && (!natural(saved.cloakFrom) || saved.cloakFrom > tick)) return false;
       if (saved.frostFrom != null && (!natural(saved.frostFrom) || saved.frostFrom > tick)) return false;
+      if (saved.healFrom != null && (!natural(saved.healFrom) || saved.healFrom > tick)) return false;
       if (saved.wardFrom != null && (!natural(saved.wardFrom) || saved.wardFrom > tick)) return false;
       if (!natural(tick) || !natural(sum) || !natural(target) || target > 2) return false;
       if (!Array.isArray(log) || log.length % 3) return false;
@@ -184,6 +187,7 @@
         b.legacyUnitSelf = this.tick < this.unitSelfFrom;
         b.legacyCloak = this.tick < this.cloakFrom;
         b.legacyFrost = this.tick < this.frostFrom;
+        b.legacyHeal = this.tick < this.healFrom;
         b.legacyWard = this.tick < this.wardFrom;
         b.step(FT.CONFIG.step);
         b.legacySkill = false;
@@ -192,6 +196,7 @@
         b.legacyUnitSelf = false;
         b.legacyCloak = false;
         b.legacyFrost = false;
+        b.legacyHeal = false;
         b.legacyWard = false;
         this.tick++;
         for (const e of b.events) if (e.type === 'death') this.deaths.push(e);
@@ -207,6 +212,6 @@
       for (const u of this.b.units) h = FT.hash(h, u.id, Math.round(u.x * 16), Math.round(u.y * 16), Math.round(u.hp * 16));
       return h;
     }
-    toSave() { return { armed: !!this.b.def.armed, skillFrom: this.skillFrom, silkFrom: this.silkFrom, hourglassFrom: this.hourglassFrom, unitSelfFrom: this.unitSelfFrom, cloakFrom: this.cloakFrom, frostFrom: this.frostFrom, wardFrom: this.wardFrom, pincerFrom: this.pincerFrom, ballista: this.ballista, tick: this.tick, log: this.log, sum: this.digest(), target: this.b.orderTarget }; }
+    toSave() { return { armed: !!this.b.def.armed, skillFrom: this.skillFrom, silkFrom: this.silkFrom, hourglassFrom: this.hourglassFrom, unitSelfFrom: this.unitSelfFrom, cloakFrom: this.cloakFrom, frostFrom: this.frostFrom, healFrom: this.healFrom, wardFrom: this.wardFrom, pincerFrom: this.pincerFrom, ballista: this.ballista, tick: this.tick, log: this.log, sum: this.digest(), target: this.b.orderTarget }; }
   };
 })();

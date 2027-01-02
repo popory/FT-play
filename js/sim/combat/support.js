@@ -63,8 +63,22 @@
     }
   };
 
+  // 중심에 선 병사가 나아도 주위에 다친 병사가 있거나 강장 효과를 받을 수 있으면 원래 자리에 쓴다.
+  function needsCare(b, u, target) {
+    if (target.hp < target.type.hp) return true;
+    const { spread, tonic } = u.type;
+    return spread && near(b, target, spread).some(a => a.hp < a.type.hp || (tonic && a.fatigue > 0));
+  }
+
   Combat.assist = function (b, u, target) {
-    if (!target || target.dead || FT.dist(u, target) > Combat.rangeOf(u) + 20) return;
+    if (!target) return;
+    const missed = target.dead || FT.dist(u, target) > Combat.rangeOf(u) + 20;
+    if (!b.legacyHeal && u.type.support === 'heal' && (missed || !needsCare(b, u, target))) {
+      // 준비하는 사이에 치료할 수 없게 됐다. 새 대상에게는 기존 대상의 이동 여유 거리를 주지 않는다.
+      const resting = u !== b.controlled && u.state === 'rest';
+      target = Combat.findWounded(b, u, Combat.rangeOf(u), resting ? a => a.state === 'rest' : null);
+      if (!target) { u.cd = u.thinkT = 0; return; }
+    } else if (missed) return;
     Combat.addFatigue(u, C.fatigue.perAttack);
     u.lastCast = b.time;
     SUPPORT[u.type.support].cast(b, u, target);

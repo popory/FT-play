@@ -109,7 +109,9 @@
     p.x = to.x; p.y = to.y;
     Combat.damage(b, u, to, u.type.atk, u.x, u.y, 0);
     if (!to.dead) {
-      Object.assign(to, { markUntil: b.time + u.type.markTime, exposed: u.type.expose, markBy: u });
+      const until = b.time + u.type.markTime;
+      // 창공낙인처럼 더 오래 남고 약하지 않은 표적은 줄이지 않고, 더 들어간 피해의 지원 실적도 먼저 건 대원에게 둔다.
+      if (b.legacyMark || to.markUntil <= until || to.exposed < u.type.expose) Object.assign(to, { markUntil: until, exposed: u.type.expose, markBy: u });
       b.emit({ type: 'mark', unit: to });
     }
     p.seen.push(to);

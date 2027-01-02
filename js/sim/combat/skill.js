@@ -74,6 +74,10 @@
       if (walk && foes.includes(walk.foe)) return { x: walk.foe.x, y: walk.foe.y, foe: walk.foe, chosen: true };
       if (b.guided) foes = walk ? [] : foes.filter(e => FT.dist(u, e) <= sk.radius);
     }
+    // 후퇴 명령을 받은 영웅은 맡겨 둔 동안 먼 적에게 뛰어들지 않는다. 바로 곁의 적에게만 쓴다.
+    if (sk.blink && u !== b.controlled && !b.legacyLeap && b.orderOf(u).name === 'retreat') {
+      foes = foes.filter(e => FT.dist(u, e) <= sk.radius + e.r);
+    }
     let best = null;
     for (const foe of foes) {
       const count = weigh(b, u, foe), d = FT.dist(u, foe);
